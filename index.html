@@ -399,6 +399,11 @@ function pos(cs){if(cs.every(c=>!c.r||c.r==cs.find(x=>x.r).r))return 0;
 for(const a of[cs,[...cs].reverse()])for(const hi of[0,1]){const v=c=>c.r==1&&hi?14:c.r,i=a.findIndex(c=>c.r),st=v(a[i])-i;
 if(st>=1&&st+a.length-1<=14&&a.every((c,k)=>!c.r||(c.s==a[i].s&&v(c)==st+k)))return{a,st}}return 0}
 const addC=(cs,c)=>(pos([...cs,c])||pos([c,...cs])||{a:srm(cs.concat(c))}).a;
+function ply(m,c){const J=m.cs.find(x=>!x.r),R=m.cs.find(x=>x.r);if(c.r&&J&&R){const P=pos(m.cs);let i=-1;
+if(P)i=P.a.findIndex((x,k)=>!x.r&&c.s==R.s&&(c.r==P.st+k||c.r==1&&P.st+k==14));
+else if(m.cs.length==4&&c.r==R.r&&!m.cs.some(x=>x.r&&x.s==c.s))i=m.cs.indexOf(J);
+if(i>=0){const a=[...(P?P.a:m.cs)],j=a[i];a[i]=c;return{cs:a,j}}}
+return check(m.cs.concat(c))?{cs:addC(m.cs,c)}:0}
 function pts(cs){const t=check(cs),p=t&&pos(cs);if(!p)return t;let n=0;for(let r=p.st;r<p.st+cs.length;r++)n+=val(r);return n}
 function srm(cs){const P=pos(cs);if(P)return P.a;const R=cs.filter(c=>c.r),J=cs.filter(c=>!c.r),n=cs.length;if(R.every(c=>c.r==R[0].r))return cs;
 for(const hi of[0,1]){const v=c=>c.r==1&&hi?14:c.r,a=R.map(v).sort((x,y)=>x-y),lo=a[0],top=a[a.length-1],span=top-lo+1;if(new Set(a).size<a.length||span-a.length>J.length)continue;
@@ -471,7 +476,7 @@ pe.on('error',e=>console.error(e));cn.send({t:'join',uid:UID,name:S.name||'لا�
 function startOnline(){const L=PL.slice(0,S.n||4).map(x=>({uid:x.id,name:x.id==UID?(S.name||'انت'):(cl(x.name)||'لاعب')}));if(L.length<2)return toast('لازمك لاعب زيادة');
 SEATS=L.map(x=>x.uid);ST=1;bc({t:'start',seats:SEATS,S});newGame(L)}
 function newGame(L){hideHome();G={P:L.map(x=>({name:x.name,score:0,hand:[],pend:[],melded:0,bot:x.bot})),S:{...S},dealer:-1,vote:0,chat:[],sel:new Set()};deal(1)}
-function deal(q){const n=G.P.length;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.tookD=null;G.sel=new Set();
+function deal(q){const n=G.P.length;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.pick=0;G.tookD=null;G.sel=new Set();
 G.P.forEach(p=>{p.hand=G.stock.splice(0,14);p.melded=0;p.pend=[];p.ord=0});G.dealer=(G.dealer+1)%n;G.turn=G.dealer;G.phase='play';G.P[G.turn].hand.push(G.stock.pop());
 modal('');render();}
 
@@ -483,13 +488,13 @@ const used=new Set(),out=[],add=m=>{if(m.some(c=>used.has(c.id))||!check(m))retu
 C.sort((a,b)=>check(b)-check(a)).forEach(add);
 if(jk)h.filter(c=>!c.r).forEach(j=>{const f=R.filter(c=>!used.has(c.id));let best=0;f.forEach((a,i)=>f.slice(i+1).forEach(b=>{const v=check([a,b,j]);if(v&&(!best||v>best[0]))best=[v,[a,b,j]]}));if(best)add(best[1])});
 return out}
-const fits=c=>G.melds.find(m=>check(m.cs.concat(c)));
+const fits=c=>G.melds.find(m=>ply(m,c));
 function botTurn(){const p=G.P[G.turn],drop=cs=>p.hand=p.hand.filter(c=>!cs.includes(c));
 if(G.phase=='draw'){const t=G.disc[G.disc.length-1];if(t&&p.melded&&fits(t)){G.disc.pop();p.hand.push(t);G.tookD=t.id;G.tkBy=t.by}else drawS(p);G.phase='play'}
 const M=combos(p.hand,1);
 if(!p.melded){if(M.reduce((a,m)=>a+check(m),0)>=req()){M.forEach(cs=>{p.pend.push({cs,pts:check(cs)});drop(cs)});commit(p)}}
 else M.forEach(cs=>{G.melds.push({cs,o:p});drop(cs)});
-if(p.melded){let again=1;while(again){again=0;for(const c of p.hand){const m=fits(c);if(m){m.cs=addC(m.cs,c);drop([c]);again=1;break}}}if(fresh(p))return}
+if(p.melded){let again=1;while(again){again=0;if(S.fav&&p.hand.every(x=>!x.r))break;for(const c of p.hand){const m=fits(c);if(m){const y=ply(m,c);m.cs=y.cs;drop([c]);if(y.j)p.hand.push(y.j);again=1;break}}}if(fresh(p))return}
 const use=c=>c.r?p.hand.filter(x=>x!==c&&x.r&&((x.r==c.r&&x.s!=c.s)||(x.s==c.s&&x.r!=c.r&&Math.abs(x.r-c.r)<3))).length:99;
 const ok=p.hand.filter(c=>!p.melded||!fits(c)),L=(ok.length?ok:[...p.hand]).sort((a,b)=>use(a)-use(b)||val(b.r)-val(a.r));
 if(L[0])endTurn(p,L[0],!ok.length);else{next()}}
@@ -499,8 +504,9 @@ function render(){if(!G)return;const p=me(),X=T[S.table],n=G.P.length,pos=n==2?[
 const tb=$('#tb');tb.style.cssText=`background:${X[1]};border-color:${X[2]}`;
 tb.innerHTML=`<div class="wm"><div style="${X[3]}">LASMER<br>COMMUNITY</div></div><div class="sb">${G.P.map(q=>`<div><span>${q.name}</span><b>${q.score}</b></div>`).join('')}<small>الهدف ${S.target}</small><small>المنعة ${req()}</small></div><div class="dk pl"><div class="cd b" id="stk">${G.stock.length}</div><div id="dsc">${G.disc.length?G.disc.slice(-7).map(c=>`<div class="dp" style="transform:translate(${(c.id*7%9)-4}px,${(c.id*5%7)-3}px)">${card(c,0,1)}</div>`).join(''):'<div class="cd" style="opacity:.25"></div>'}</div></div>${G.P.map((q,i)=>`<div class="st s-${pos[(i-MY+n)%n]||'me'}${G.turn==i?' on':''}"><span class="av">${q.name[0]}</span><div><b>${q.name}</b><br>${q.score} ${q.melded?'✅':''}</div><span class="nb">${q.hand.length}</span></div>`).join('')}${G.P.map((q,i)=>`<div class="mzs z-${pos[(i-MY+n)%n]||'me'}">${G.melds.map((m,j)=>G.P.indexOf(m.o)==i?`<div class="mg sm" data-m="${j}">${srm(m.cs).map(c=>card(c,0,1)).join('')}</div>`:'').join('')}</div>`).join('')}`;
 tb.className='tb n'+n;document.body.classList.add('ing');
-const one=G.sel.size==1&&p.hand.find(c=>G.sel.has(c.id));if(one&&p.melded&&G.turn==MY&&G.phase=='play')tb.querySelectorAll('[data-m]').forEach(e=>check(G.melds[e.dataset.m].cs.concat(one))&&e.classList.add('ok'));
+const one=G.sel.size==1&&p.hand.find(c=>G.sel.has(c.id));if(one&&p.melded&&G.turn==MY&&G.phase=='play')tb.querySelectorAll('[data-m]').forEach(e=>ply(G.melds[e.dataset.m],one)&&e.classList.add('ok'));
 const v=G.vote;$('#vb').style.display=v?'flex':'none';if(v)$('#vb').innerHTML=`<span>✋ ${G.P[v.by].name} طلب فريش — ${v.ok.length}/${G.P.length} · ${v.s}ث</span>${v.ok.includes(MY)?'':`<button class="bt" onclick="act({k:'vok'})">قبول</button><button class="bt g" onclick="act({k:'rej'})">رفض</button>`}`;
+if(G.pick){$('#vb').style.display='flex';$('#vb').innerHTML=G.pick.w==MY?'<span>لشكون تفضّل الجوكر؟</span>'+G.P.map((q,i)=>i==MY?'':`<button class="bt" onclick="act({k:'fv',t:${i}})">${q.name}</button>`).join(''):`<span>${G.P[G.pick.w].name} يختار لشكون الجوكر...</span>`}
 $('#st').textContent=G.over?'':G.turn!=MY?`دور ${G.P[G.turn].name}...`:G.phase=='draw'?'اسحب من الكادوس ولا هز الورقة اللي طيّشها اللي قبلك':'نزّل تركيبات، بلّص، ولا طيّش ورقة';
 const ps=p.pend.reduce((a,m)=>a+m.pts,0);$('#pn').innerHTML='';G.P.forEach((q,i)=>{const z=tb.querySelectorAll('.mzs')[i];q.pend.forEach(m=>z.insertAdjacentHTML('beforeend',`<div class="mg sm pd">${m.cs.map(c=>card(c,0,1)).join('')}</div>`))});
 $('#mnb').disabled=!p.pend.length;$('#mnb').textContent='منعة'+(p.pend.length?' ('+ps+')':'');
@@ -512,26 +518,26 @@ function drawS(p){if(!G.stock.length&&G.disc.length>1){const t=G.disc.pop();G.st
 function next(){G.turn=(G.turn+1)%G.P.length;G.phase='draw';G.tookD=null;G.sel=new Set();render();}
 function endTurn(p,c,f){if(!p.melded&&p.pend.length){const s0=p.pend.reduce((a,m)=>a+m.pts,0);if(s0>=req()){commit(p);toast('منعة '+s0+' ✅')}else{p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[]}}
 if(G.tookD!=null&&!G.melds.some(m=>m.cs.some(x=>x.id==G.tookD))){const t=p.hand.find(x=>x.id==G.tookD);if(t){p.hand=p.hand.filter(x=>x!==t);G.disc.push(t)}pen(p,100,'هزّيت ورقة وما منعتش بيها');next();return 1}
-if(!f&&p.melded&&G.melds.some(m=>check(m.cs.concat(c)))){pen(p,100,'طيّشت ورقة تخدم تركيبة');return 0}
-p.hand=p.hand.filter(x=>x!==c);c.by=p;G.disc.push(c);next();return 1}
+if(!f&&p.melded&&!p.hand.every(x=>x===c||!x.r)&&G.melds.some(m=>ply(m,c))){pen(p,100,'طيّشت ورقة تخدم تركيبة');return 0}
+p.hand=p.hand.filter(x=>x!==c);c.by=p;G.disc.push(c);if(p.melded&&(!p.hand.length||S.fav&&p.hand.every(x=>!x.r))){G.sel=new Set();fresh(p);return 1}next();return 1}
 function commit(p){const s=p.pend.reduce((a,m)=>a+m.pts,0);if(s<req()){pen(p,100,'منعة أقل من '+req());p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];return 0}
 p.pend.forEach(m=>G.melds.push({cs:m.cs,o:p}));p.pend=[];p.melded=1;G.maxM=s;return 1}
 function fresh(p){if(!p.melded&&p.pend.length&&!p.hand.length&&!commit(p))return 0;const h=p.hand;if(!p.melded||(h.length&&!(S.fav&&h.every(c=>!c.r))))return 0;
 if(!h.length){endR(p,null,0);return 1}
-if(p===G.P[0]&&G.P.length>2){modal(`<h3>لشكون تفضّل الجوكر؟ (+100 ليه)</h3><div class="rw">${G.P.slice(1).map((q,i)=>`<button class="bt" onclick="endR(me(),G.P[${i+1}],${h.length})">${q.name}</button>`).join('')}</div>`);return 1}
-const o=G.P.filter(q=>q!==p);endR(p,o[Math.random()*o.length|0],h.length);return 1}
+const o=G.P.filter(q=>q!==p);if(o.length==1||p.bot)endR(p,o[Math.random()*o.length|0],h.length);else{G.over=1;G.pick={w:G.P.indexOf(p),n:h.length};render()}return 1}
+function fv(t){const k=G.pick;if(!k||MY!=k.w||t==k.w||!G.P[t])return;G.pick=0;endR(G.P[k.w],G.P[t],k.n)}
 function endR(w,tg,nj){G.over=1;const L=[];modal('');
 if(S.zlaa&&G.tookD!=null&&G.tkBy&&G.tkBy!==w&&G.melds.some(m=>m.cs.some(x=>x.id==G.tookD))){G.tkBy.score+=100;L.push(`${G.tkBy.name}: +100 زلعة`)}
 const d=-20-20*nj;w.score+=d;L.push(`${w.name}: ${d} فرشة 🏆`);if(tg){tg.score+=100*nj;L.push(`${tg.name}: +${100*nj} جوكر مفضّل عليه`)}
-G.P.forEach(p=>{if(p===w)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];const h=p.hand.reduce((a,c)=>a+(c.r?val(c.r):100),0);p.score+=h;L.push(`${p.name}: +${h} (وراق في الكف)`)});
+G.P.forEach(p=>{if(p===w)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];const h=p.melded?p.hand.reduce((a,c)=>a+(c.r?val(c.r):100),0):100;p.score+=h;L.push(`${p.name}: +${h} (${p.melded?'وراق في الكف':'ما منعش'})`)});
 const end=G.P.some(p=>p.score>=S.target),win=[...G.P].sort((a,b)=>a.score-b.score)[0];render();
 G.mod=(`<h3>${end?'🏁 ربح '+win.name:'فرشة من '+w.name}</h3>${L.map(l=>`<div>${l}</div>`).join('')}<h4>النقاط</h4>${G.P.map(p=>`<div>${p.name}: <b>${p.score}</b></div>`).join('')}<button class="bt" onclick="${end?'home()':"act({k:'dl'})"}">${end?'لعبة جديدة':'الجولة الجاية'}</button>`);modal(G.mod);sync()}
 function tap(t,i){const p=me();if(G.over||G.turn!=MY)return;
 if(t=='stk'&&G.phase=='draw'){drawS(p);G.phase='play'}
 else if(t=='dsc'&&G.phase=='draw'&&G.disc.length){const c=G.disc.pop();p.hand.push(c);G.tookD=c.id;G.tkBy=c.by;G.phase='play'}
-else if(t=='m'&&G.phase=='play'){const s=[...G.sel];if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];if(c&&m&&check(m.cs.concat(c))){m.cs=addC(m.cs,c);p.hand=p.hand.filter(x=>x!==c);G.sel.clear();render();fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast('اختار ورقة وحدة بعد المنعة')}
+else if(t=='m'&&G.phase=='play'){const s=[...G.sel];if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];const y=c&&m&&ply(m,c);if(y){m.cs=y.cs;p.hand=p.hand.filter(x=>x!==c);if(y.j)p.hand.push(y.j);G.sel.clear();render();if(y.j)toast('🃏 هزيت الجوكر');else if(m.cs.some(x=>!x.r)&&!pos(m.cs)&&m.cs.filter(x=>x.r).length>=2)toast('الجوكر مسكّر: كمّل كل الأنواع الناقصة (المسكر) باش تهزو');fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast('اختار ورقة وحدة بعد المنعة')}
 render()}
-function run(a){const m=MY,s=G.sel,own=a.seat==m,pq=TQ;TQ=[];MY=a.seat;G.sel=new Set((a.sel||[]).map(Number));const F={c:()=>tap(a.t,a.i),nz,mn,un,dis,reqF,vok,rej,dl:()=>G.over&&deal(1)};try{if(Object.prototype.hasOwnProperty.call(F,a.k))F[a.k]()}finally{const q=TQ;TQ=pq;MY=m;if(!own)G.sel=s;if(q.length&&ONL&&HOST)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:a.seat,m:q};render()}}
+function run(a){const m=MY,s=G.sel,own=a.seat==m,pq=TQ;TQ=[];MY=a.seat;G.sel=new Set((a.sel||[]).map(Number));const F={c:()=>tap(a.t,a.i),nz,mn,un,dis,reqF,vok,rej,fv:()=>fv(+a.t),dl:()=>G.over&&!G.pick&&deal(1)};try{if(Object.prototype.hasOwnProperty.call(F,a.k))F[a.k]()}finally{const q=TQ;TQ=pq;MY=m;if(!own)G.sel=s;if(q.length&&ONL&&HOST)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:a.seat,m:q};render()}}
 function act(a){if(!G)return;a.sel=(me().ord||[]).filter(i=>G.sel.has(i));a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}
 document.addEventListener('click',e=>{if(nc||!G||G.over||G.turn!=MY)return;const t=e.target.closest('[data-i],#stk,#dsc,[data-m]');if(!t)return;
 if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i,now=Date.now();if(LT.i===i&&now-LT.t<400){LT={};G.sel=new Set([i]);act({k:'dis'});return}LT={i,t:now};G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
