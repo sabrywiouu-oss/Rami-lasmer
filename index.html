@@ -356,7 +356,7 @@ P.destroy=()=>ws.close();P.reconnect=()=>{};return P};
 <button id="fb" onclick="act({k:'reqF'})">✋ فريش</button><div id="vb"></div>
 <div class="tb" id="tb"></div>
 <div id="st"></div><div id="pn"></div>
-<div class="bot"><div id="hand"></div><div class="ab"><button class="bt" onclick="act({k:'nz'})">نزّل تركيبة</button><button class="bt" id="mnb" onclick="act({k:'mn'})">منعة</button><button class="bt g" onclick="act({k:'un'})">رجّع</button><button class="bt" onclick="act({k:'dis'})">طيّش 🗑</button><button class="bt g" onclick="srt('s')">رتّب بالنوع</button><button class="bt g" onclick="srt('r')">رتّب بالرقم</button></div></div>
+<div class="bot"><div id="hand"></div><div class="ab"><button class="bt" onclick="act({k:'nz'})">نزّل تركيبة</button><button class="bt" id="mnb" onclick="act({k:'mn'})">منعة</button><button class="bt g" onclick="act({k:'un'})">رجّع</button><button class="bt" onclick="askDis()">طيّش 🗑</button><button class="bt g" onclick="srt('s')">رتّب بالنوع</button><button class="bt g" onclick="srt('r')">رتّب بالرقم</button></div></div>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="sp" viewBox="0 0 100 100"><path d="M50 4C88 38 98 58 80 74C66 85 54 78 52 68C53 82 58 90 68 96H32C42 90 47 82 48 68C46 78 34 85 20 74C2 58 12 38 50 4Z"/></symbol>
 <symbol id="he" viewBox="0 0 100 100"><path d="M50 94C8 62 0 38 18 18C34 4 48 14 50 28C52 14 66 4 82 18C100 38 92 62 50 94Z"/></symbol>
@@ -496,7 +496,7 @@ if(!p.melded){if(M.reduce((a,m)=>a+check(m),0)>=req()){M.forEach(cs=>{p.pend.pus
 else M.forEach(cs=>{G.melds.push({cs,o:p});drop(cs)});
 if(p.melded){let again=1;while(again){again=0;if(S.fav&&p.hand.every(x=>!x.r))break;for(const c of p.hand){const m=fits(c);if(m){const y=ply(m,c);m.cs=y.cs;drop([c]);if(y.j)p.hand.push(y.j);again=1;break}}}if(fresh(p))return}
 const use=c=>c.r?p.hand.filter(x=>x!==c&&x.r&&((x.r==c.r&&x.s!=c.s)||(x.s==c.s&&x.r!=c.r&&Math.abs(x.r-c.r)<3))).length:99;
-const ok=p.hand.filter(c=>!p.melded||!fits(c)),L=(ok.length?ok:[...p.hand]).sort((a,b)=>use(a)-use(b)||val(b.r)-val(a.r));
+const ok=p.hand.filter(c=>!fits(c)),L=(ok.length?ok:[...p.hand]).sort((a,b)=>use(a)-use(b)||val(b.r)-val(a.r));
 if(L[0])endTurn(p,L[0],!ok.length);else{next()}}
 function kick(){const g=G;if(!g||ONL||g.over||g.bt||!g.P[g.turn].bot)return;g.bt=1;setTimeout(()=>{g.bt=0;if(G===g&&!g.over&&g.P[g.turn].bot)botTurn()},900)}
 function startBot(){const L=[{name:S.name||'انت'}];for(let i=1;i<S.n;i++)L.push({name:'بوت '+i,bot:1});ONL=0;HOST=1;MY=0;newGame(L)}
@@ -504,7 +504,7 @@ function render(){if(!G)return;const p=me(),X=T[S.table],n=G.P.length,pos=n==2?[
 const tb=$('#tb');tb.style.cssText=`background:${X[1]};border-color:${X[2]}`;
 tb.innerHTML=`<div class="wm"><div style="${X[3]}">LASMER<br>COMMUNITY</div></div><div class="sb">${G.P.map(q=>`<div><span>${q.name}</span><b>${q.score}</b></div>`).join('')}<small>الهدف ${S.target}</small><small>المنعة ${req()}</small></div><div class="dk pl"><div class="cd b" id="stk">${G.stock.length}</div><div id="dsc">${G.disc.length?G.disc.slice(-7).map(c=>`<div class="dp" style="transform:translate(${(c.id*7%9)-4}px,${(c.id*5%7)-3}px)">${card(c,0,1)}</div>`).join(''):'<div class="cd" style="opacity:.25"></div>'}</div></div>${G.P.map((q,i)=>`<div class="st s-${pos[(i-MY+n)%n]||'me'}${G.turn==i?' on':''}"><span class="av">${q.name[0]}</span><div><b>${q.name}</b><br>${q.score} ${q.melded?'✅':''}</div><span class="nb">${q.hand.length}</span></div>`).join('')}${G.P.map((q,i)=>`<div class="mzs z-${pos[(i-MY+n)%n]||'me'}">${G.melds.map((m,j)=>G.P.indexOf(m.o)==i?`<div class="mg sm" data-m="${j}">${srm(m.cs).map(c=>card(c,0,1)).join('')}</div>`:'').join('')}</div>`).join('')}`;
 tb.className='tb n'+n;document.body.classList.add('ing');
-const one=G.sel.size==1&&p.hand.find(c=>G.sel.has(c.id));if(one&&p.melded&&G.turn==MY&&G.phase=='play')tb.querySelectorAll('[data-m]').forEach(e=>ply(G.melds[e.dataset.m],one)&&e.classList.add('ok'));
+const one=G.sel.size==1&&p.hand.find(c=>G.sel.has(c.id));if(one&&(p.melded||p.pend.reduce((a,m)=>a+m.pts,0)>=req())&&G.turn==MY&&G.phase=='play')tb.querySelectorAll('[data-m]').forEach(e=>ply(G.melds[e.dataset.m],one)&&e.classList.add('ok'));
 const v=G.vote;$('#vb').style.display=v?'flex':'none';if(v)$('#vb').innerHTML=`<span>✋ ${G.P[v.by].name} طلب فريش — ${v.ok.length}/${G.P.length} · ${v.s}ث</span>${v.ok.includes(MY)?'':`<button class="bt" onclick="act({k:'vok'})">قبول</button><button class="bt g" onclick="act({k:'rej'})">رفض</button>`}`;
 if(G.pick){$('#vb').style.display='flex';$('#vb').innerHTML=G.pick.w==MY?'<span>لشكون تفضّل الجوكر؟</span>'+G.P.map((q,i)=>i==MY?'':`<button class="bt" onclick="act({k:'fv',t:${i}})">${q.name}</button>`).join(''):`<span>${G.P[G.pick.w].name} يختار لشكون الجوكر...</span>`}
 $('#st').textContent=G.over?'':G.turn!=MY?`دور ${G.P[G.turn].name}...`:G.phase=='draw'?'اسحب من الكادوس ولا هز الورقة اللي طيّشها اللي قبلك':'نزّل تركيبات، بلّص، ولا طيّش ورقة';
@@ -516,9 +516,9 @@ for(let x=i;x<j;x++){E[x].classList.add('gr',...(x==i?['gf']:[]),...(x==j-1?['gl
 kick()}
 function drawS(p){if(!G.stock.length&&G.disc.length>1){const t=G.disc.pop();G.stock=sh(G.disc);G.disc=[t]}const c=G.stock.pop();if(c)p.hand.push(c);return c}
 function next(){G.turn=(G.turn+1)%G.P.length;G.phase='draw';G.tookD=null;G.sel=new Set();render();}
-function endTurn(p,c,f){if(!p.melded&&p.pend.length){const s0=p.pend.reduce((a,m)=>a+m.pts,0);if(s0>=req()){commit(p);toast('منعة '+s0+' ✅')}else{p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[]}}
+function endTurn(p,c,f){if(!p.melded&&p.pend.length){const s0=p.pend.reduce((a,m)=>a+m.pts,0);if(s0>=req()){commit(p);toast('منعة '+s0+' ✅')}else{p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];pen(p,100,'منعة أقل من '+req()+' — رجعولك وراقك');G.sel=new Set();render();return 0}}
 if(G.tookD!=null&&!G.melds.some(m=>m.cs.some(x=>x.id==G.tookD))){const t=p.hand.find(x=>x.id==G.tookD);if(t){p.hand=p.hand.filter(x=>x!==t);G.disc.push(t)}pen(p,100,'هزّيت ورقة وما منعتش بيها');next();return 1}
-if(!f&&p.melded&&!p.hand.every(x=>x===c||!x.r)&&G.melds.some(m=>ply(m,c))){pen(p,100,'طيّشت ورقة تخدم تركيبة');return 0}
+if(G.melds.some(m=>ply(m,c))&&!(p.melded&&p.hand.every(x=>x===c||!x.r))){pen(p,100,'طيّشت ورقة تركب في منعة — ترجعلو الورقة وتتعدّى للّي بعدو');G.sel=new Set();next();return 1}
 p.hand=p.hand.filter(x=>x!==c);c.by=p;G.disc.push(c);if(p.melded&&(!p.hand.length||S.fav&&p.hand.every(x=>!x.r))){G.sel=new Set();fresh(p);return 1}next();return 1}
 function commit(p){const s=p.pend.reduce((a,m)=>a+m.pts,0);if(s<req()){pen(p,100,'منعة أقل من '+req());p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];return 0}
 p.pend.forEach(m=>G.melds.push({cs:m.cs,o:p}));p.pend=[];p.melded=1;G.maxM=s;return 1}
@@ -535,17 +535,19 @@ G.mod=(`<h3>${end?'🏁 ربح '+win.name:'فرشة من '+w.name}</h3>${L.map(l
 function tap(t,i){const p=me();if(G.over||G.turn!=MY)return;
 if(t=='stk'&&G.phase=='draw'){drawS(p);G.phase='play'}
 else if(t=='dsc'&&G.phase=='draw'&&G.disc.length){const c=G.disc.pop();p.hand.push(c);G.tookD=c.id;G.tkBy=c.by;G.phase='play'}
-else if(t=='m'&&G.phase=='play'){const s=[...G.sel];if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];const y=c&&m&&ply(m,c);if(y){m.cs=y.cs;p.hand=p.hand.filter(x=>x!==c);if(y.j)p.hand.push(y.j);G.sel.clear();render();if(y.j)toast('🃏 هزيت الجوكر');else if(m.cs.some(x=>!x.r)&&!pos(m.cs)&&m.cs.filter(x=>x.r).length>=2)toast('الجوكر مسكّر: كمّل كل الأنواع الناقصة (المسكر) باش تهزو');fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast('اختار ورقة وحدة بعد المنعة')}
+else if(t=='m'&&G.phase=='play'){const s=[...G.sel];{const c0=p.hand.find(x=>x.id==s[0]),m0=G.melds[i];if(s.length==1&&!p.melded&&c0&&m0&&ply(m0,c0)&&p.pend.reduce((a,m)=>a+m.pts,0)>=req()){commit(p);toast('منعة '+G.maxM+' ✅')}}
+if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];const y=c&&m&&ply(m,c);if(y){m.cs=y.cs;p.hand=p.hand.filter(x=>x!==c);if(y.j)p.hand.push(y.j);G.sel.clear();render();if(y.j)toast('🃏 هزيت الجوكر');else if(m.cs.some(x=>!x.r)&&!pos(m.cs)&&m.cs.filter(x=>x.r).length>=2)toast('الجوكر مسكّر: كمّل كل الأنواع الناقصة (المسكر) باش تهزو');fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast(s.length==1&&!p.melded?'كمّل المنعة ('+req()+') قبل ما تبلّص':'اختار ورقة وحدة')}
 render()}
 function run(a){const m=MY,s=G.sel,own=a.seat==m,pq=TQ;TQ=[];MY=a.seat;G.sel=new Set((a.sel||[]).map(Number));const F={c:()=>tap(a.t,a.i),nz,mn,un,dis,reqF,vok,rej,fv:()=>fv(+a.t),dl:()=>G.over&&!G.pick&&deal(1)};try{if(Object.prototype.hasOwnProperty.call(F,a.k))F[a.k]()}finally{const q=TQ;TQ=pq;MY=m;if(!own)G.sel=s;if(q.length&&ONL&&HOST)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:a.seat,m:q};render()}}
 function act(a){if(!G)return;a.sel=(me().ord||[]).filter(i=>G.sel.has(i));a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}
 document.addEventListener('click',e=>{if(nc||!G||G.over||G.turn!=MY)return;const t=e.target.closest('[data-i],#stk,#dsc,[data-m]');if(!t)return;
-if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i,now=Date.now();if(LT.i===i&&now-LT.t<400){LT={};G.sel=new Set([i]);act({k:'dis'});return}LT={i,t:now};G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
+if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i;G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
 act({k:'c',t:t.id||'m',i:t.dataset.m})});
 function nz(){const p=me();if(!G||G.turn!=MY||G.phase!='play'||G.over)return;let cs=[...G.sel].map(i=>p.hand.find(c=>c.id===i)).filter(Boolean);const t=pts(cs);if(!t)return toast('تركيبة غالطة (سلسلة ولا 3-4 نفس الرقم)');
 p.hand=p.hand.filter(c=>!cs.includes(c));G.sel.clear();cs=srm(cs);p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:t});render();fresh(p)}
 function mn(){const p=me();if(G.turn!=MY||!p.pend.length)return;if(commit(p))toast('منعة '+G.maxM+' ✅');render();fresh(p)}
 function un(){const p=me();if(G.turn!=MY)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];render()}
+function askDis(){if(!G||G.over||G.turn!=MY||G.phase!='play')return;if(G.sel.size!=1)return toast('اختار ورقة وحدة باش تطيّشها');const c=me().hand.find(x=>G.sel.has(x.id));if(!c)return;modal(`<h3>متأكد تحب تطيّش هالورقة في الكدس؟</h3><div style="--u:13px;display:flex;justify-content:center;padding:8px">${card(c,0,1)}</div><div class="rw"><button class="bt" onclick="modal('');act({k:'dis'})">قبول ✅</button><button class="bt g" onclick="modal('')">رفض ❌</button></div>`)}
 function dis(){const p=me();if(G.turn!=MY||G.phase!='play'||G.over)return;if(G.sel.size!=1)return toast('اختار ورقة وحدة باش تطيّشها');const c=p.hand.find(x=>G.sel.has(x.id));G.sel.clear();if(!endTurn(p,c))render()}
 function endV(){const v=G.vote;if(v){clearTimeout(v.t);clearInterval(v.i)}G.vote=0}
 function reqF(){if(!G||G.over)return;if(!ONL){toast('فريش!');G.dealer=(G.dealer+G.P.length-1)%G.P.length;deal();return}if(G.vote)return toast('فما طلب فريش جاري');const v=G.vote={by:MY,ok:[MY],s:30};
