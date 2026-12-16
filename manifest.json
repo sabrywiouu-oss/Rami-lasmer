@@ -1,0 +1,17 @@
+{
+ "id": "/",
+ "name": "رامي LASMER",
+ "short_name": "Rami",
+ "start_url": "/",
+ "scope": "/",
+ "display": "fullscreen",
+ "background_color": "#12062b",
+ "theme_color": "#2e1060",
+ "icons": [
+  {
+   "src": "/icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

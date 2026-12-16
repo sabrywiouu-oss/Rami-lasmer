@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.json">
 <title>رامي LASMER</title>
 <meta name="claude:search" content="لعبة رامي تونسي (Rummy) بتصميم بنفسجي نيون لكومنتي LASMER. تتلعب في غرفة بكود 4 أرقام مع صحابك. منعة، فرشة، زلعة، تفضيل جوكر، تتلعب بالطول والعرض. تشبه لعبة رامي وكارطة أونلاين.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Orbitron:wght@800&family=Cinzel:wght@800&family=Pacifico&family=Bungee&family=Righteous&display=swap">
@@ -572,4 +573,37 @@ const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){const g
 if(g&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>G&&render());
 home();
-</script></body></html>
+</script><script>
+if('serviceWorker' in navigator&&'caches' in window){
+navigator.serviceWorker.register('/sw.js').catch(()=>{});
+let busy=0;
+const update=async()=>{
+if(busy||G||ONL)return;busy=1;let d;
+try{
+const next=(await(await fetch('/files.json?t='+Date.now(),{cache:'no-store'})).json()).files;
+const c=await caches.open('rami'),r=await c.match('/__files'),old=r?await r.json():{};
+const todo=Object.keys(next).filter(n=>old[n]!==next[n]),gone=Object.keys(old).filter(n=>!(n in next));
+if(todo.length||gone.length){
+d=document.createElement('div');
+d.style.cssText='position:fixed;inset:0;z-index:99;background:#12062b;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px';
+document.body.appendChild(d);
+const got=[];
+for(const n of todo){
+d.textContent='🔄 مزاجور '+(got.length+1)+' / '+todo.length;
+const f=await fetch(n+'?t='+Date.now(),{cache:'no-store'});
+if(!f.ok)throw n;
+got.push([n,f]);
+}
+for(const [n,f] of got)await c.put(n,f);
+for(const n of gone)await c.delete(n);
+await c.put('/__files',new Response(JSON.stringify(next)));
+if(r&&!G&&!ONL)location.reload();
+}
+}catch(e){}
+if(d)d.remove();busy=0;
+};
+update();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+}
+</script>
+</body></html>
