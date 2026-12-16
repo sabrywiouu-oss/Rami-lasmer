@@ -1,8 +1,9 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws');
 const root=__dirname,MT={'.html':'text/html; charset=utf-8','.png':'image/png','.jpg':'image/jpeg'};
+const EX={'sw.js':'text/javascript; charset=utf-8','files.json':'application/json; charset=utf-8','manifest.json':'application/manifest+json; charset=utf-8'};
 const srv=http.createServer((q,r)=>{let f;try{f=decodeURIComponent(q.url.split('?')[0])}catch(e){f='/'}
-f=path.join(root,path.normalize(f=='/'?'/index.html':f));if(!f.startsWith(root)||!MT[path.extname(f)])return r.writeHead(404).end();
-fs.readFile(f,(e,d)=>{if(e)return r.writeHead(404).end();r.writeHead(200,{'Content-Type':MT[path.extname(f)]||'application/octet-stream'});r.end(d)})});
+f=path.join(root,path.normalize(f=='/'?'/index.html':f));const type=EX[path.relative(root,f)]||MT[path.extname(f)];if(!f.startsWith(root)||!type)return r.writeHead(404).end();
+fs.readFile(f,(e,d)=>{if(e)return r.writeHead(404).end();r.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});r.end(d)})});
 const rooms=new Map(),tx=(w,m)=>w&&w.readyState==1&&w.send(JSON.stringify(m));let n=0;
 new WebSocketServer({server:srv,maxPayload:1e6}).on('connection',w=>{w.alive=1;w.on('pong',()=>w.alive=1);
 w.on('message',b=>{let m;try{m=JSON.parse(b)}catch(e){return}if(!m)return;
