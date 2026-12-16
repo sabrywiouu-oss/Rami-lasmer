@@ -541,7 +541,7 @@ render()}
 function run(a){const m=MY,s=G.sel,own=a.seat==m,pq=TQ;TQ=[];MY=a.seat;G.sel=new Set((a.sel||[]).map(Number));const F={c:()=>tap(a.t,a.i),nz,mn,un,dis,reqF,vok,rej,fv:()=>fv(+a.t),dl:()=>G.over&&!G.pick&&deal(1)};try{if(Object.prototype.hasOwnProperty.call(F,a.k))F[a.k]()}finally{const q=TQ;TQ=pq;MY=m;if(!own)G.sel=s;if(q.length&&ONL&&HOST)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:a.seat,m:q};render()}}
 function act(a){if(!G)return;a.sel=(me().ord||[]).filter(i=>G.sel.has(i));a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}
 document.addEventListener('click',e=>{if(nc||!G||G.over||G.turn!=MY)return;const t=e.target.closest('[data-i],#stk,#dsc,[data-m]');if(!t)return;
-if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i;G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
+if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i,now=Date.now();if(LT.i===i&&now-LT.t<400&&!t.classList.contains('gr')){LT={};G.sel=new Set([i]);act({k:'dis'});return}LT={i,t:now};G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
 act({k:'c',t:t.id||'m',i:t.dataset.m})});
 function nz(){const p=me();if(!G||G.turn!=MY||G.phase!='play'||G.over)return;let cs=[...G.sel].map(i=>p.hand.find(c=>c.id===i)).filter(Boolean);const t=pts(cs);if(!t)return toast('تركيبة غالطة (سلسلة ولا 3-4 نفس الرقم)');
 p.hand=p.hand.filter(c=>!cs.includes(c));G.sel.clear();cs=srm(cs);p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:t});render();fresh(p)}
