@@ -356,7 +356,7 @@ P.destroy=()=>ws.close();P.reconnect=()=>{};return P};
 <button id="fb" onclick="act({k:'reqF'})">✋ فريش</button><div id="vb"></div>
 <div class="tb" id="tb"></div>
 <div id="st"></div><div id="pn"></div>
-<div class="bot"><div id="hand"></div><div class="ab"><button class="bt" onclick="act({k:'nz'})">نزّل تركيبة</button><button class="bt" id="mnb" onclick="act({k:'mn'})">منعة</button><button class="bt g" onclick="act({k:'un'})">رجّع</button><button class="bt" onclick="askDis()">طيّش 🗑</button><button class="bt g" onclick="srt('s')">رتّب بالنوع</button><button class="bt g" onclick="srt('r')">رتّب بالرقم</button></div></div>
+<div class="bot"><div id="hand"></div><div class="ab"><button class="bt" onclick="act({k:'nz'})">نزّل تركيبة</button><button class="bt" id="mnb" onclick="act({k:'mn'})">منعة</button><button class="bt g" onclick="act({k:'un'})">رجّع</button><button class="bt" onclick="act({k:'dis'})">طيّش 🗑</button><button class="bt g" onclick="srt('s')">رتّب بالنوع</button><button class="bt g" onclick="srt('r')">رتّب بالرقم</button></div></div>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="sp" viewBox="0 0 100 100"><path d="M50 4C88 38 98 58 80 74C66 85 54 78 52 68C53 82 58 90 68 96H32C42 90 47 82 48 68C46 78 34 85 20 74C2 58 12 38 50 4Z"/></symbol>
 <symbol id="he" viewBox="0 0 100 100"><path d="M50 94C8 62 0 38 18 18C34 4 48 14 50 28C52 14 66 4 82 18C100 38 92 62 50 94Z"/></symbol>
@@ -541,13 +541,12 @@ render()}
 function run(a){const m=MY,s=G.sel,own=a.seat==m,pq=TQ;TQ=[];MY=a.seat;G.sel=new Set((a.sel||[]).map(Number));const F={c:()=>tap(a.t,a.i),nz,mn,un,dis,reqF,vok,rej,fv:()=>fv(+a.t),dl:()=>G.over&&!G.pick&&deal(1)};try{if(Object.prototype.hasOwnProperty.call(F,a.k))F[a.k]()}finally{const q=TQ;TQ=pq;MY=m;if(!own)G.sel=s;if(q.length&&ONL&&HOST)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:a.seat,m:q};render()}}
 function act(a){if(!G)return;a.sel=(me().ord||[]).filter(i=>G.sel.has(i));a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}
 document.addEventListener('click',e=>{if(nc||!G||G.over||G.turn!=MY)return;const t=e.target.closest('[data-i],#stk,#dsc,[data-m]');if(!t)return;
-if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i,now=Date.now();if(LT.i===i&&now-LT.t<400&&!t.classList.contains('gr')){LT={};G.sel=new Set([i]);act({k:'dis'});return}LT={i,t:now};G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
+if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i,now=Date.now();if(LT.i===i&&now-LT.t<500&&!t.classList.contains('gr')){LT={};G.sel=new Set([i]);act({k:'dis'});return}LT={i,t:now};G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
 act({k:'c',t:t.id||'m',i:t.dataset.m})});
 function nz(){const p=me();if(!G||G.turn!=MY||G.phase!='play'||G.over)return;let cs=[...G.sel].map(i=>p.hand.find(c=>c.id===i)).filter(Boolean);const t=pts(cs);if(!t)return toast('تركيبة غالطة (سلسلة ولا 3-4 نفس الرقم)');
 p.hand=p.hand.filter(c=>!cs.includes(c));G.sel.clear();cs=srm(cs);p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:t});render();fresh(p)}
 function mn(){const p=me();if(G.turn!=MY||!p.pend.length)return;if(commit(p))toast('منعة '+G.maxM+' ✅');render();fresh(p)}
 function un(){const p=me();if(G.turn!=MY)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];render()}
-function askDis(){if(!G||G.over||G.turn!=MY||G.phase!='play')return;if(G.sel.size!=1)return toast('اختار ورقة وحدة باش تطيّشها');const c=me().hand.find(x=>G.sel.has(x.id));if(!c)return;modal(`<h3>متأكد تحب تطيّش هالورقة في الكدس؟</h3><div style="--u:13px;display:flex;justify-content:center;padding:8px">${card(c,0,1)}</div><div class="rw"><button class="bt" onclick="modal('');act({k:'dis'})">قبول ✅</button><button class="bt g" onclick="modal('')">رفض ❌</button></div>`)}
 function dis(){const p=me();if(G.turn!=MY||G.phase!='play'||G.over)return;if(G.sel.size!=1)return toast('اختار ورقة وحدة باش تطيّشها');const c=p.hand.find(x=>G.sel.has(x.id));G.sel.clear();if(!endTurn(p,c))render()}
 function endV(){const v=G.vote;if(v){clearTimeout(v.t);clearInterval(v.i)}G.vote=0}
 function reqF(){if(!G||G.over)return;if(!ONL){toast('فريش!');G.dealer=(G.dealer+G.P.length-1)%G.P.length;deal();return}if(G.vote)return toast('فما طلب فريش جاري');const v=G.vote={by:MY,ok:[MY],s:30};
@@ -565,7 +564,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[onclick]');if(b
 function fs(){const d=document,e=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}const r=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>toast('الشاشة الكاملة ما خدمتش في المتصفح هذا'))}
 function srt(k){const p=me();p.ord=[...p.hand].sort(k=='s'?(a,b)=>(a.r?a.s:9)-(b.r?b.s:9)||a.r-b.r:(a,b)=>(a.r||99)-(b.r||99)||a.s-b.s).map(c=>c.id);render()}
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('#hand .cd');if(!el||!G||G.over)return;const r=el.getBoundingClientRect();D={el,sx:e.clientX,sy:e.clientY,ox:e.clientX-r.left-r.width/2,on:0}});
-document.addEventListener('pointermove',e=>{if(!D)return;const h=$('#hand'),el=D.el;if(!el.isConnected||el.parentNode!==h){D=null;return}if(!D.on){if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)<8)return;D.on=1;el.classList.add('dg')}
+document.addEventListener('pointermove',e=>{if(!D)return;const h=$('#hand'),el=D.el;if(!el.isConnected||el.parentNode!==h){D=null;return}if(!D.on){if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)<14)return;D.on=1;el.classList.add('dg')}
 el.style.transform='';let ref=null;for(const x of [...h.children].filter(x=>x!==el)){const r=x.getBoundingClientRect();if(e.clientX-D.ox<r.left+r.width/2){ref=x;break}}
 if(ref!==el.nextSibling)h.insertBefore(el,ref);const r=el.getBoundingClientRect();el.style.transform=`translate(${e.clientX-D.ox-r.left-r.width/2}px,${e.clientY-D.sy-14}px) scale(1.1)`});
 const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){const g=e.type=='pointerup'&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.m!=null);
