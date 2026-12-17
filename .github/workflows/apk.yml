@@ -93,7 +93,7 @@ jobs:
             // الأوراق تتقرا من وسط الابليكاسيون عوض ما تتهبط من السيرفر
             private WebResourceResponse local(WebResourceRequest r) {
               String p = r.getUrl().getPath();
-              if (!"rami-lasmer.onrender.com".equals(r.getUrl().getHost()) || p == null || !(p.equals("/") || p.endsWith(".png"))) return null;
+              if (!"rami-lasmer.onrender.com".equals(r.getUrl().getHost()) || p == null || !(r.getUrl().getQuery() == null && p.endsWith(".png"))) return null;
               boolean page = p.equals("/");
             try { return new WebResourceResponse(page ? "text/html" : "image/png", page ? "utf-8" : null, getAssets().open(page ? "index.html" : p.substring(1))); }
               catch (IOException e) { return null; }
