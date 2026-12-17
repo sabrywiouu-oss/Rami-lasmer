@@ -13,10 +13,40 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Create Android project
+        env:
+          KEY: ${{ secrets.KEYSTORE }}
         run: |
           mkdir -p a/app/src/main/java/com/lasmer/rami a/app/src/main/res/drawable-nodpi a/app/src/main/assets
           cp *.png a/app/src/main/assets/
-          python3 -c "import re;s=open('index.html',encoding='utf-8').read();open('a/app/src/main/assets/index.html','w',encoding='utf-8').write(re.sub(r'<script>\s*if\(\'serviceWorker\' in navigator[\s\S]*?</script>','',s))"
+          cat > prep.py <<'X'
+          import re, hashlib
+          src = open('index.html', encoding='utf-8', newline='').read()
+          pat = r"<script>\s*if\('serviceWorker' in navigator[\s\S]*?</script>"
+          ver = hashlib.md5(re.sub(pat, lambda m: '<script src="/update.js"></script>', src).encode()).hexdigest()
+          js = """<script>
+          (()=>{
+          const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false);
+          const mk=window.mkRoom, jr=window.joinRoom;
+          window.mkRoom=(...a)=>net()&&mk(...a);
+          window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
+          const b=document.createElement('button');b.className='bt';
+          b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';
+          document.body.appendChild(b);
+          setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(e){}
+          if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
+          const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
+          if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
+          fetch('/files.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
+          if(j.files['/']!=='VER')toast('فما نسخة جديدة من اللعبة، اصنع APK جديد')}).catch(()=>{});
+          })();
+          </script>""".replace('VER', ver)
+          out = re.sub(pat, '', src)
+          k = out.rindex('</body>')
+          open('a/app/src/main/assets/index.html', 'w', encoding='utf-8').write(out[:k] + js + '<script>' + open('app.js', encoding='utf-8').read() + '</script>' + out[k:])
+          X
+          python3 prep.py
+          echo "$KEY" | base64 -d > key.p12
+          test -s key.p12 || { echo "KEYSTORE secret ناقص"; exit 1; }
           cp icon.png a/app/src/main/res/drawable-nodpi/icon.png
           cat > a/settings.gradle <<'X'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
@@ -28,15 +58,21 @@ jobs:
           android {
             namespace 'com.lasmer.rami'
             compileSdk 35
-            defaultConfig { applicationId 'com.lasmer.rami'; minSdk 24; targetSdk 35; versionCode 1; versionName '1.0' }
+            defaultConfig { applicationId 'com.lasmer.rami'; minSdk 24; targetSdk 35; versionCode ${{ github.run_number }}; versionName '1.${{ github.run_number }}' }
+            signingConfigs { r { storeFile file('../../key.p12'); storePassword 'android'; keyAlias 'rami'; keyPassword 'android'; storeType 'pkcs12' } }
+            buildTypes { release { signingConfig signingConfigs.r } }
+            lint { checkReleaseBuilds false }
           }
           X
           cat > a/app/src/main/AndroidManifest.xml <<'X'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+            <uses-permission android:name="android.permission.VIBRATE"/>
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <application android:label="Rami LASMER" android:icon="@drawable/icon"
               android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
-              <activity android:name=".MainActivity" android:exported="true"
+              <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
                 android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -62,12 +98,53 @@ jobs:
             try { return new WebResourceResponse(page ? "text/html" : "image/png", page ? "utf-8" : null, getAssets().open(page ? "index.html" : p.substring(1))); }
               catch (IOException e) { return null; }
             }
+            private boolean front;
+            private ValueCallback<android.net.Uri[]> pick;
+            protected void onActivityResult(int q, int res, Intent d) {
+              if (q != 2 || pick == null) return;
+              pick.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d));
+              pick = null;
+            }
+            protected void onResume() { super.onResume(); front = true; }
+            protected void onPause() { super.onPause(); front = false; }
+            class Bridge {
+              @JavascriptInterface public void share(String t) {
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "شارك الكود"));
+              }
+              @JavascriptInterface public void turn() {
+                if (front) return;
+                android.app.NotificationManager m = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                android.app.Notification.Builder n;
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                  m.createNotificationChannel(new android.app.NotificationChannel("turn", "دورك", android.app.NotificationManager.IMPORTANCE_HIGH));
+                  n = new android.app.Notification.Builder(MainActivity.this, "turn");
+                } else n = new android.app.Notification.Builder(MainActivity.this);
+                Intent open = new Intent(MainActivity.this, MainActivity.class);
+                m.notify(1, n.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("رامي LASMER").setContentText("جا دورك!").setAutoCancel(true)
+                  .setContentIntent(android.app.PendingIntent.getActivity(MainActivity.this, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE)).build());
+              }
+            }
+            public void onBackPressed() {
+              new android.app.AlertDialog.Builder(this).setMessage("تحب تخرج من اللعبة؟")
+                .setPositiveButton("إيه", (d, x) -> finish()).setNegativeButton("لا", null).show();
+            }
             protected void onCreate(Bundle b) {
               super.onCreate(b);
+              getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
               WebView w = new WebView(this);
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
-              w.setWebChromeClient(new WebChromeClient());
+              w.setWebChromeClient(new WebChromeClient() {
+                public boolean onShowFileChooser(WebView v, ValueCallback<android.net.Uri[]> cb, FileChooserParams fp) {
+                  if (pick != null) pick.onReceiveValue(null);
+                  pick = cb;
+                  try { startActivityForResult(fp.createIntent(), 2); } catch (Exception e) { pick = null; return false; }
+                  return true;
+                }
+              });
+              w.getSettings().setMediaPlaybackRequiresUserGesture(false);
+              w.addJavascriptInterface(new Bridge(), "Android");
+              if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
               ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
                 public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return local(r); }
               });
@@ -84,9 +161,11 @@ jobs:
             }
           }
           X
-      - run: gradle -p a assembleDebug
+      - run: gradle -p a assembleRelease
+      - run: mv a/app/build/outputs/apk/release/app-release.apk Rami-LASMER.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: rami-apk
-          path: a/app/build/outputs/apk/debug/app-debug.apk
+          name: Rami-LASMER
+          path: Rami-LASMER.apk
+
           
