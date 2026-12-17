@@ -190,3 +190,18 @@ tr(document.body);new MutationObserver(()=>tr(document.body)).observe(document.b
 // التلفون يتقلب وحدو وقت اللعب
 (()=>{let on=false;setInterval(()=>{const g=!!G;if(g!=on&&window.Android){on=g;Android.land(g)}},200)})();
   
+
+// رجوع للغرفة (في الأبليكاسيون برك)
+if(window.Android)(()=>{
+const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false);
+const mk=window.mkRoom, jr=window.joinRoom;
+window.mkRoom=(...a)=>net()&&mk(...a);
+window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
+const b=document.createElement('button');b.className='bt';
+b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';
+document.body.appendChild(b);
+setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(e){}
+if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
+const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
+if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
+})();
