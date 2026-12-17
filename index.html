@@ -416,7 +416,7 @@ const CP='',CN={1:'ace',11:'jack',12:'queen',13:'king'},SN=['spades','hearts','d
 const card=(c,s,x)=>{const r=c.r,f=r?(CN[r]||r)+'_of_'+SN[c.s]+(r>10?'2':''):(c.s?'red_joker':'black_joker');
 const lab=r?({1:'A',11:'J',12:'Q',13:'K'}[r]||r)+['♠','♥','♦','♣'][c.s]:'🃏',red=r?(c.s==1||c.s==2):!!c.s;
 return `<div class="cd im${r?'':' j'}${s?' s':''}" data-l="${lab}" data-red="${red?1:0}"${x?'':` data-i="${c.id}"`}><img src="${CP}${f}.png" alt="" draggable="false" onerror="imgErr(this)"></div>`};
-window.imgErr=function(im){if(!im.dataset.t){im.dataset.t=1;const u=im.src.split('?')[0];setTimeout(()=>{im.src=u+'?r='+Date.now()},800);return}
+window.imgErr=function(im){if((+im.dataset.t||0)<5){im.dataset.t=(+im.dataset.t||0)+1;const u=im.src.split('?')[0];setTimeout(()=>{im.src=u+'?r='+Date.now()},600*im.dataset.t);return}
 const d=im.parentNode;if(!d)return;d.style.cssText='background:#fff!important;border:1px solid #bbb!important;display:flex;align-items:center;justify-content:center;font:700 1.2em Rubik,sans-serif;color:'+(d.dataset.red=='1'?'#c0152a':'#111');d.textContent=d.dataset.l};
 let MY=0,HOST=1,ONL=0;const me=()=>G.P[MY],req=()=>S.mane;
 let TQ=null,LTN=-1,HB=0;function toast(t,all){if(TQ)TQ.push({t,all});const e=$('#ts');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',2600)}
@@ -477,7 +477,7 @@ pe.on('error',e=>console.error(e));cn.send({t:'join',uid:UID,name:S.name||'لا�
 function startOnline(){const L=PL.slice(0,S.n||4).map(x=>({uid:x.id,name:x.id==UID?(S.name||'انت'):(cl(x.name)||'لاعب')}));if(L.length<2)return toast('لازمك لاعب زيادة');
 SEATS=L.map(x=>x.uid);ST=1;bc({t:'start',seats:SEATS,S});newGame(L)}
 function newGame(L){hideHome();G={P:L.map(x=>({name:x.name,score:0,hand:[],pend:[],melded:0,bot:x.bot})),S:{...S},dealer:-1,vote:0,chat:[],sel:new Set()};deal(1)}
-function deal(q){const n=G.P.length;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.pick=0;G.tookD=null;G.sel=new Set();
+function deal(q){const n=G.P.length;G.tn=0;G.tkM=0;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.pick=0;G.tookD=null;G.sel=new Set();
 G.P.forEach(p=>{p.hand=G.stock.splice(0,14);p.melded=0;p.pend=[];p.ord=0});G.dealer=(G.dealer+1)%n;G.turn=G.dealer;G.phase='play';G.P[G.turn].hand.push(G.stock.pop());
 modal('');render();}
 
@@ -493,7 +493,7 @@ const fits=c=>G.melds.find(m=>ply(m,c));
 function botTurn(){const p=G.P[G.turn],drop=cs=>p.hand=p.hand.filter(c=>!cs.includes(c));
 if(G.phase=='draw'){const t=G.disc[G.disc.length-1];if(t&&p.melded&&fits(t)){G.disc.pop();p.hand.push(t);G.tookD=t.id;G.tkBy=t.by}else drawS(p);G.phase='play'}
 const M=combos(p.hand,1);
-if(!p.melded){if(M.reduce((a,m)=>a+check(m),0)>=req()){M.forEach(cs=>{p.pend.push({cs,pts:check(cs)});drop(cs)});commit(p)}}
+if(!p.melded&&G.tn>=G.P.length){if(M.reduce((a,m)=>a+check(m),0)>=req()){M.forEach(cs=>{p.pend.push({cs,pts:check(cs)});drop(cs)});commit(p)}}
 else M.forEach(cs=>{G.melds.push({cs,o:p});drop(cs)});
 if(p.melded){let again=1;while(again){again=0;if(S.fav&&p.hand.every(x=>!x.r))break;for(const c of p.hand){const m=fits(c);if(m){const y=ply(m,c);m.cs=y.cs;drop([c]);if(y.j)p.hand.push(y.j);again=1;break}}}if(fresh(p))return}
 const use=c=>c.r?p.hand.filter(x=>x!==c&&x.r&&((x.r==c.r&&x.s!=c.s)||(x.s==c.s&&x.r!=c.r&&Math.abs(x.r-c.r)<3))).length:99;
@@ -517,9 +517,10 @@ if(!p.ord)p.ord=[...p.hand].sort((a,b)=>(a.r?a.s:9)-(b.r?b.s:9)||a.r-b.r).map(c=
 for(let x=i;x<j;x++){E[x].classList.add('gr',...(x==i?['gf']:[]),...(x==j-1?['gl']:[]));E[x].style.setProperty('--gc',['#3b82f6','#fbbf24','#f472b6','#a3e635'][k%4])}k++;i=j}}
 kick()}
 function drawS(p){if(!G.stock.length&&G.disc.length>1){const t=G.disc.pop();G.stock=sh(G.disc);G.disc=[t]}const c=G.stock.pop();if(c)p.hand.push(c);return c}
-function next(){G.turn=(G.turn+1)%G.P.length;G.phase='draw';G.tookD=null;G.sel=new Set();render();}
+function next(){G.tn++;G.tkM=0;G.turn=(G.turn+1)%G.P.length;G.phase='draw';G.tookD=null;G.sel=new Set();render();}
 function endTurn(p,c,f){if(!p.melded&&p.pend.length){const s0=p.pend.reduce((a,m)=>a+m.pts,0);if(s0>=req()){commit(p);toast('منعة '+s0+' ✅')}else{p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];pen(p,100,'منعة أقل من '+req()+' — رجعولك وراقك');G.sel=new Set();render();return 0}}
-if(G.tookD!=null&&!G.melds.some(m=>m.cs.some(x=>x.id==G.tookD))){const t=p.hand.find(x=>x.id==G.tookD);if(t){p.hand=p.hand.filter(x=>x!==t);G.disc.push(t)}pen(p,100,'هزّيت ورقة وما منعتش بيها');next();return 1}
+if(G.tkM&&c.id==G.tookD&&p.hand.length>1){toast('طيّش ورقة أخرى موش اللي هزيتها');return 0}
+if(!G.tkM&&G.tookD!=null&&!G.melds.some(m=>m.cs.some(x=>x.id==G.tookD))){const t=p.hand.find(x=>x.id==G.tookD);if(t){p.hand=p.hand.filter(x=>x!==t);G.disc.push(t)}pen(p,100,'هزّيت ورقة وما منعتش بيها');next();return 1}
 if(G.melds.some(m=>ply(m,c))&&!(p.melded&&p.hand.every(x=>x===c||!x.r))){pen(p,100,'طيّشت ورقة تركب في منعة — ترجعلو الورقة وتتعدّى للّي بعدو');G.sel=new Set();next();return 1}
 p.hand=p.hand.filter(x=>x!==c);c.by=p;G.disc.push(c);if(p.melded&&(!p.hand.length||S.fav&&p.hand.every(x=>!x.r))){G.sel=new Set();fresh(p);return 1}next();return 1}
 function commit(p){const s=p.pend.reduce((a,m)=>a+m.pts,0);if(s<req()){pen(p,100,'منعة أقل من '+req());p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];return 0}
@@ -536,7 +537,7 @@ const end=G.P.some(p=>p.score>=S.target),win=[...G.P].sort((a,b)=>a.score-b.scor
 G.mod=(`<h3>${end?'🏁 ربح '+win.name:'فرشة من '+w.name}</h3>${L.map(l=>`<div>${l}</div>`).join('')}<h4>النقاط</h4>${G.P.map(p=>`<div>${p.name}: <b>${p.score}</b></div>`).join('')}<button class="bt" onclick="${end?'home()':"act({k:'dl'})"}">${end?'لعبة جديدة':'الجولة الجاية'}</button>`);modal(G.mod);sync()}
 function tap(t,i){const p=me();if(G.over||G.turn!=MY)return;
 if(t=='stk'&&G.phase=='draw'){drawS(p);G.phase='play'}
-else if(t=='dsc'&&G.phase=='draw'&&G.disc.length){const c=G.disc.pop();p.hand.push(c);G.tookD=c.id;G.tkBy=c.by;G.phase='play'}
+else if(t=='dsc'&&G.phase=='draw'&&G.disc.length){const c=G.disc.pop();p.hand.push(c);G.tookD=c.id;G.tkM=p.melded;G.tkBy=c.by;G.phase='play'}
 else if(t=='m'&&G.phase=='play'){const s=[...G.sel];{const c0=p.hand.find(x=>x.id==s[0]),m0=G.melds[i];if(s.length==1&&!p.melded&&c0&&m0&&ply(m0,c0)&&p.pend.reduce((a,m)=>a+m.pts,0)>=req()){commit(p);toast('منعة '+G.maxM+' ✅')}}
 if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];const y=c&&m&&ply(m,c);if(y){m.cs=y.cs;p.hand=p.hand.filter(x=>x!==c);if(y.j)p.hand.push(y.j);G.sel.clear();render();if(y.j)toast('🃏 هزيت الجوكر');else if(m.cs.some(x=>!x.r)&&!pos(m.cs)&&m.cs.filter(x=>x.r).length>=2)toast('الجوكر مسكّر: كمّل كل الأنواع الناقصة (المسكر) باش تهزو');fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast(s.length==1&&!p.melded?'كمّل المنعة ('+req()+') قبل ما تبلّص':'اختار ورقة وحدة')}
 render()}
@@ -546,7 +547,7 @@ document.addEventListener('click',e=>{if(nc||!G||G.over||G.turn!=MY)return;const
 if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i,now=Date.now();if(LT.i===i&&now-LT.t<500&&!t.classList.contains('gr')){LT={};G.sel=new Set([i]);act({k:'dis'});return}LT={i,t:now};G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
 act({k:'c',t:t.id||'m',i:t.dataset.m})});
 function nz(){const p=me();if(!G||G.turn!=MY||G.phase!='play'||G.over)return;let cs=[...G.sel].map(i=>p.hand.find(c=>c.id===i)).filter(Boolean);const t=pts(cs);if(!t)return toast('تركيبة غالطة (سلسلة ولا 3-4 نفس الرقم)');
-p.hand=p.hand.filter(c=>!cs.includes(c));G.sel.clear();cs=srm(cs);p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:t});render();fresh(p)}
+if(!p.melded&&G.tn<G.P.length)return toast('المنعة تبدا من الدورة الثانية');p.hand=p.hand.filter(c=>!cs.includes(c));G.sel.clear();cs=srm(cs);p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:t});render();fresh(p)}
 function mn(){const p=me();if(G.turn!=MY||!p.pend.length)return;if(commit(p))toast('منعة '+G.maxM+' ✅');render();fresh(p)}
 function un(){const p=me();if(G.turn!=MY)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];render()}
 function dis(){const p=me();if(G.turn!=MY||G.phase!='play'||G.over)return;if(G.sel.size!=1)return toast('اختار ورقة وحدة باش تطيّشها');const c=p.hand.find(x=>G.sel.has(x.id));G.sel.clear();if(!endTurn(p,c))render()}

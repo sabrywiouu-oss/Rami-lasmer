@@ -24,7 +24,7 @@ if(l==3&&G.phase=='draw'){const t=G.disc[G.disc.length-1];if(t){const M=combos([
 if(l!=1)return orig();
 if(G.phase=='draw'){drawS(p);G.phase='play'}
 const M=combos(p.hand,0),out=cs=>p.hand=p.hand.filter(c=>!cs.includes(c));
-if(p.melded||sum(M)>=req()){M.forEach(cs=>{p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:check(cs)});out(cs)});if(!p.melded)commit(p)}
+if(p.melded||G.tn>=G.P.length&&sum(M)>=req()){M.forEach(cs=>{p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:check(cs)});out(cs)});if(!p.melded)commit(p)}
 if(fresh(p))return;const c=p.hand.filter(c=>!fits(c));c.length?endTurn(p,c[Math.random()*c.length|0]):next()};
 const su=window.setup;
 window.setup=(...a)=>{su(...a);if(!BM)return;const box=el('div','display:flex;gap:6px;justify-content:center;margin:8px','',Q('#mo').firstElementChild||Q('#mo'));
@@ -81,7 +81,7 @@ if(away&&Date.now()-gone[i]>20000){t0=Date.now();toast('🤖 بوت يلعب ف�
 if(left)return;t0=Date.now();
 p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];
 if(G.phase=='draw'){drawS(p);G.phase='play'}
-const free=p.hand.filter(c=>!fits(c));toast('⏱ وفى الوقت: '+p.name);
+const free=p.hand.filter(c=>!fits(c)&&!(G.tkM&&c.id==G.tookD));toast('⏱ وفى الوقت: '+p.name);
 if(free.length)endTurn(p,free[Math.random()*free.length|0]);else next();
 },500);
 })();
@@ -256,7 +256,7 @@ let sig='';
 setInterval(()=>{const h=document.querySelector('#hn');if(document.activeElement!=nm)nm.value=h.value;fc.textContent='👥 '+Object.keys(friends).length+' أصحاب';
 const b=[...document.querySelectorAll('#home button,#home a')].filter(e=>!sx.contains(e)&&!e.classList.contains('jn')&&e.textContent.trim());
 const s=b.map(e=>e.textContent.trim()).join('|');if(s==sig)return;sig=s;menu.innerHTML='';side.innerHTML='';
-const small=/Discord|📖|📊|🎨|🌐/;
+const small=/⚙️|Discord|📖|📊|🎨|🌐/;
 b.filter(e=>small.test(e.textContent)).forEach(e=>{const t=e.textContent.trim(),x=$$('button','sd',t.includes('Discord')?'💬':Array.from(t)[0],side);x.style.color='#fff';x.title=t;x.onclick=()=>e.click()});
 const items=[['👥 الأصحاب والدعوات',()=>{if(!name())return toast('اكتب اسمك أول');view='f';sp.style.display='block';hello();draw()}],['🎯 ادخل بالكود',()=>{if(menu.querySelector('input'))return;const c=$$('input','','');c.placeholder='كود الغرفة';c.inputMode='numeric';c.maxLength=4;c.oninput=()=>{if(c.value.length==4){const v=c.value;c.remove();joinRoom(v)}};menu.prepend(c);c.focus()}],...b.filter(e=>!small.test(e.textContent)).map(e=>[e.textContent.trim(),()=>e.click()])];
 items.forEach(([t,f],i)=>{const e=$$('button','si',t,menu);e.style.background=colors[i%6];e.style.width=Math.max(50,96-i*7)+'%';e.style.animationDelay=i*.07+'s';e.onclick=f})},500);
@@ -266,4 +266,40 @@ const pan=()=>[...document.body.children].filter(e=>e.style.zIndex=='99'&&e.styl
 back.onclick=()=>{const p=pan();if(view){view='';sp.style.display='none'}else if(p)p.remove();else if(G){if(confirm('تحب تخرج من الطرح؟'))home()}else if(ONL)home();else modal('')};
 setInterval(()=>{const p=pan();back.style.display=view||p||md()||G?'flex':'none';if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر')x.style.display='none'})},200);
 connect();setInterval(()=>view=='f'&&send({k:'who',ids:Object.keys(friends)}),5000);
+})();
+
+// 2027: نسخ، تصميم، موسيقى، إعدادات، تسجيل
+(()=>{
+const st=document.createElement('style');st.textContent=`body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
+#home{background:linear-gradient(#0b041466,#0b0414cc),url(/bg.jpg) center/cover!important}
+@media(orientation:landscape){.sb{margin-left:54px!important}
+.mzs{align-content:safe center!important;justify-content:safe center!important}.mzs .mg{--u:clamp(7px,2.1vh,9px)!important}
+#emo{top:44px!important;left:50%!important;transform:translateX(-50%);flex-direction:row!important}}
+.ov{position:fixed;inset:0;z-index:998;background:#0b0414ee url(/bg.jpg) center/cover;display:flex;align-items:center;justify-content:center;padding:20px}
+.bx{width:min(340px,100%);background:#1b0b38f2;border:2px solid #f5c451;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;text-align:center;color:#fff;direction:rtl}
+.bx input{padding:12px;border-radius:12px;border:0;font:600 16px Rubik,sans-serif;text-align:center}.bx .bt{flex:none;padding:12px}`;document.head.appendChild(st);
+document.addEventListener('contextmenu',e=>{if(e.target.tagName!='INPUT')e.preventDefault()});
+const bar=[...document.body.children].find(e=>e.tagName=='DIV'&&e.textContent=='👏😂😡🔥');if(bar)bar.id='emo';
+const vol=()=>+(localStorage.vol??0.4);
+// موسيقى: music.mp3 كان موجودة، وإلا لحن مولّد
+const mp3=new Audio('/music.mp3');mp3.loop=true;let synth=false,ac,gain,n=0,timer;mp3.onerror=()=>synth=true;
+const notes=[220,330,440,523,175,262,349,440,262,392,523,659,196,294,392,494];
+function tick(){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=notes[n++%16];g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g);g.connect(gain);o.start(t);o.stop(t+.7)}
+function music(){const on=!G&&!document.hidden&&vol()>0;
+if(!synth){mp3.volume=vol();on?mp3.paused&&mp3.play().catch(()=>{}):mp3.pause();return}
+if(!ac){ac=new AudioContext();gain=ac.createGain();gain.connect(ac.destination)}gain.gain.value=vol();
+if(on){ac.resume();timer=timer||setInterval(tick,280)}else{clearInterval(timer);timer=0}}
+let touched=false;document.addEventListener('pointerdown',()=>{touched=true;music()});
+setInterval(()=>touched&&music(),500);document.addEventListener('visibilitychange',()=>touched&&music());
+const box=h=>{const d=document.createElement('div');d.className='ov';d.innerHTML='<div class="bx">'+h+'</div>';document.body.appendChild(d);return d};
+const b=document.createElement('button');b.className='hb rm';b.textContent='⚙️';document.querySelector('#home').appendChild(b);
+b.onclick=()=>{const d=box('<h3>⚙️ الإعدادات</h3><label>🎵 صوت الغناية</label><input type="range" min="0" max="1" step="0.05"><button class="bt">سكّر</button>'),r=d.querySelector('input');r.value=vol();r.oninput=()=>{localStorage.vol=r.value;touched=true;music()};d.querySelector('button').onclick=()=>d.remove()};
+// التسجيل أول مرة
+if(localStorage.acct)return;
+const d=box('<img src="/icon.png" style="width:96px;align-self:center;border-radius:22px"><h3>سجّل حسابك</h3><input id="rn" maxlength="12" placeholder="اسمك"><input id="rp" type="password" placeholder="مدباس (4 على الأقل)"><label>📷 تصويرة (اختياري)<br><input id="rf" type="file" accept="image/*"></label><button class="bt">ابدا</button>'),q=s=>d.querySelector(s);
+q('#rf').onchange=()=>{const f=q('#rf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8)};i.src=URL.createObjectURL(f)};
+q('button').onclick=async()=>{const nm=q('#rn').value.replace(/[<>&"']/g,'').trim(),pw=q('#rp').value;if(!nm||pw.length<4)return toast('اكتب اسمك ومدباس من 4 حروف على الأقل');
+const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rami|'+nm+'|'+pw)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+if(!localStorage.friends||localStorage.friends=='{}')localStorage.skey=JSON.stringify(h);
+localStorage.rnm=nm;localStorage.acct=h;location.reload()};
 })();

@@ -1,5 +1,5 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws'),crypto=require('crypto');
-const root=__dirname,MT={'.html':'text/html; charset=utf-8','.png':'image/png','.jpg':'image/jpeg'};
+const root=__dirname,MT={'.html':'text/html; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
 const EX={'update.js':'text/javascript; charset=utf-8','sw.js':'text/javascript; charset=utf-8','files.json':'application/json; charset=utf-8','manifest.json':'application/manifest+json; charset=utf-8'};
 // index.html ما يتبدلش: السيرفر يركّب update.js في بلاصة الميزاجور القديم وقت البعثان
 const page=()=>{const h=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script>\s*if\('serviceWorker' in navigator[\s\S]*?<\/script>/,'<script src="/update.js"></script>'),k=h.lastIndexOf('</body>');
@@ -9,7 +9,7 @@ const read=n=>n=='/'?page():fs.readFileSync(path.join(root,n));
 function list(){const files={},sizes={};
 for(const n of ['/','/update.js','/manifest.json',...fs.readdirSync(root).filter(f=>f.endsWith('.png')&&!UNUSED.test(f)).map(f=>'/'+f)]){const b=read(n);files[n]=crypto.createHash('md5').update(b).digest('hex');sizes[n]=b.length}
 return JSON.stringify({files,sizes})}
-const srv=http.createServer((q,r)=>{const send=(t,d)=>{r.writeHead(200,{'Content-Type':t,'Cache-Control':'no-cache'});r.end(d)};
+const srv=http.createServer((q,r)=>{const send=(t,d)=>{r.writeHead(200,{'Content-Type':t,'Cache-Control':t.startsWith('image/')||t=='audio/mpeg'?'public,max-age=604800':'no-cache'});r.end(d)};
 try{let f=path.normalize(decodeURIComponent(q.url.split('?')[0]));
 if(f=='/files.json')return send(EX['files.json'],list());
 if(f=='/'||f=='/index.html')return send(MT['.html'],page());
