@@ -223,11 +223,11 @@ else if(m.k=='who'){on=m.on;for(const i in on)friends[i]&&(friends[i]=on[i]);sav
 else if(m.k=='found'){found=m.list;if(!found.length)toast('ما لقينا حد محلول بالاسم هذا')}
 else if(m.k=='inv'&&friends[m.id])invited(m);
 if(view=='f'&&document.activeElement!=q)draw()}}
-const st=$$('style','',`#home>:not(#sx){display:none!important}#sx{width:100%;direction:rtl;display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:16px 0}#sx input,#sp input{width:90%;align-self:center;padding:12px;border-radius:14px;border:2px solid #f5c451;background:#1c0f3d;color:#fff;font:700 17px sans-serif;text-align:center}.si{border:2px solid #ffffff40;border-radius:0 18px 18px 0;padding:15px 18px;color:#fff;font:700 17px sans-serif;text-align:right;direction:rtl}#sp{position:fixed;inset:0;z-index:500;background:#12062bf7;color:#fff;overflow:auto;padding:20px;display:none;direction:rtl;text-align:center}.sr{display:flex;gap:8px;align-items:center;margin:8px 0;padding:10px;background:#ffffff14;border-radius:12px}.sr span{flex:1;text-align:right}.sr button{padding:8px 12px;border:0;border-radius:10px;background:#7c3aed;color:#fff}`,document.head);
+const st=$$('style','',`#home>:not(#sx){display:none!important}#sx{width:100%;direction:rtl;display:flex;flex-direction:column;gap:7px;align-items:center;padding:12px 0}#sx input,#sp input{width:80%;align-self:center;padding:12px;border-radius:14px;border:2px solid #f5c451;background:#1c0f3d;color:#fff;font:700 17px sans-serif;text-align:center}.si{border:2px solid #ffffff40;border-radius:0 18px 18px 0;padding:10px 14px;min-width:max-content;color:#fff;font:700 14px sans-serif;text-align:right;direction:rtl}#sp{position:fixed;inset:0;z-index:500;background:#12062bf7;color:#fff;overflow:auto;padding:20px;display:none;direction:rtl;text-align:center}.sr{display:flex;gap:8px;align-items:center;margin:8px 0;padding:10px;background:#ffffff14;border-radius:12px}.sr span{flex:1;text-align:right}.sr button{padding:8px 12px;border:0;border-radius:10px;background:#7c3aed;color:#fff}`,document.head);
 const sx=$$('div');sx.id='sx';document.querySelector('#home').prepend(sx);
 const sp=$$('div','','',document.body);sp.id='sp';
-const X=$$('button','bt','✖ سكّر',sp),q=$$('input','','',sp),go=$$('button','bt','🔍 لوّج',sp),list=$$('div','','',sp);
-q.placeholder='اسم صاحبك';X.onclick=()=>{sp.style.display='none';view=''};go.onclick=()=>q.value.trim()&&send({k:'find',q:q.value.trim()});
+const q=$$('input','','',sp),go=$$('button','bt','🔍 لوّج',sp),list=$$('div','','',sp);
+q.placeholder='اسم صاحبك';go.onclick=()=>q.value.trim()&&send({k:'find',q:q.value.trim()});
 const row=(txt,btns)=>{const r=$$('div','sr','',list);$$('span','',txt,r);btns.forEach(([t,f])=>$$('button','',t,r).onclick=f)};
 function draw(){list.innerHTML='';
 found.forEach(u=>row('👤 '+u.name,friends[u.id]?[]:[['إرسال طلب',()=>{send({k:'req',to:u.id});toast('تبعث الطلب')}]]));
@@ -238,15 +238,32 @@ for(const i in friends)row((on[i]?'🟢 ':'⚪ ')+friends[i],[...(on[i]?[['اس�
 function invite(to){if(!ONL)mkRoom();let n=0;const t=setInterval(()=>{if(ONL&&RC){clearInterval(t);send({k:'inv',to,code:RC});toast('تبعثت الدعوة، الكود '+RC);sp.style.display='none';view=''}else if(++n>40)clearInterval(t)},250)}
 function invited(m){const d=$$('div','sr','',document.body);d.style.cssText='position:fixed;top:40px;left:10px;right:10px;z-index:600;background:#2e1060;color:#fff;direction:rtl';$$('span','',m.name+' يستدعي فيك على طرح',d);
 $$('button','','ادخل',d).onclick=()=>{d.remove();if(G||ONL)return toast('اخرج من الطرح الحالي أول');sp.style.display='none';view='';joinRoom(m.code)};$$('button','','لا',d).onclick=()=>d.remove();setTimeout(()=>d.remove(),30000)}
-const nm=$$('input','','',sx),menu=$$('div','','',sx);menu.style.cssText='display:flex;flex-direction:column;gap:10px;width:100%;align-items:flex-start';
+const card=$$('div','','',sx);card.style.cssText='direction:ltr;width:100%;display:flex;justify-content:space-between;align-items:center';
+const me=$$('div','','',card);me.style.cssText='margin-left:8px;width:62%;display:flex;gap:8px;align-items:center;padding:10px;border-radius:14px;background:#2e1060cc;border:2px solid #be1e4b';
+const av=$$('img','','',me);av.style.cssText='width:52px;height:52px;border-radius:50%;border:3px solid #f5c451;object-fit:cover';av.src=localStorage.pic&&localStorage.pic.startsWith('data:image')?localStorage.pic:'/icon.png';
+const col=$$('div','','',me);col.style.cssText='flex:1;min-width:0;text-align:center';
+const nm=$$('input','','',col);nm.style.cssText='width:100%;padding:4px;border:0;font-size:16px';const fc=$$('div','','',col);fc.style.cssText='color:#f5c451;font:700 13px sans-serif';
+const ic=$$('img','an1','',card);ic.src='/icon.png';ic.style.cssText='width:88px;height:88px;border-radius:50%;margin-right:12px;border:3px solid #f5c451';
+const tt=$$('div','','🏆 LASMER COMMUNITY 🏆',sx);tt.style.cssText='align-self:center;color:#f5c451;font:800 19px Orbitron,sans-serif;margin:14px 0';
+const wrap=$$('div','','',sx);wrap.style.cssText='direction:ltr;width:100%;display:flex;justify-content:space-between;gap:6px';
+const menu=$$('div','','',wrap);menu.style.cssText='flex:1;display:flex;flex-direction:column;gap:9px;align-items:flex-start';
+const side=$$('div','','',wrap);side.style.cssText='display:flex;flex-direction:column;gap:12px;margin-right:8px;justify-content:flex-end';
 nm.placeholder='اكتب اسمك';nm.maxLength=20;nm.value=document.querySelector('#hn').value;
 nm.onchange=()=>{const h=document.querySelector('#hn');h.value=nm.value;h.dispatchEvent(new Event('input'));h.dispatchEvent(new Event('change'));hello()};
+$$('style','','@keyframes sin{from{transform:translateX(-110%);opacity:0}}@keyframes fl{50%{transform:translateY(-8px)}}.si{animation:sin .45s cubic-bezier(.2,.9,.3,1.3) backwards}.si:active,.sd:active{transform:scale(.93)}.si,.sd{transition:transform .1s}.an1{animation:fl 3s ease-in-out infinite}.sd{width:52px;height:52px;border-radius:14px;border:2px solid #ffffff40;background:#ffffff1f;font-size:24px}',document.head);
 const colors=['#be1e4b','#a3430a','#b7770d','#1c7c45','#1d5f8a','#6b2f8a'];
 let sig='';
-setInterval(()=>{const h=document.querySelector('#hn');if(document.activeElement!=nm)nm.value=h.value;
+setInterval(()=>{const h=document.querySelector('#hn');if(document.activeElement!=nm)nm.value=h.value;fc.textContent='👥 '+Object.keys(friends).length+' أصحاب';
 const b=[...document.querySelectorAll('#home button,#home a')].filter(e=>!sx.contains(e)&&!e.classList.contains('jn')&&e.textContent.trim());
-const s=b.map(e=>e.textContent.trim()).join('|');if(s==sig)return;sig=s;menu.innerHTML='';
-const items=[['👥 الأصحاب والدعوات',()=>{if(!name())return toast('اكتب اسمك أول');view='f';sp.style.display='block';hello();draw()}],['🎯 ادخل بالكود',()=>{sp.style.display='none';const c=$$('input','','');c.placeholder='كود الغرفة';c.inputMode='numeric';c.maxLength=4;c.oninput=()=>{if(c.value.length==4){const v=c.value;c.remove();joinRoom(v)}};menu.prepend(c);c.focus()}],...b.map(e=>[e.textContent.trim(),()=>e.click()])];
-items.forEach(([t,f],i)=>{const e=$$('button','si',t,menu);e.style.background=colors[i%6];e.style.width=Math.max(52,88-i*5)+'%';e.onclick=f})},500);
+const s=b.map(e=>e.textContent.trim()).join('|');if(s==sig)return;sig=s;menu.innerHTML='';side.innerHTML='';
+const small=/Discord|📖|📊|🎨|🌐/;
+b.filter(e=>small.test(e.textContent)).forEach(e=>{const t=e.textContent.trim(),x=$$('button','sd',t.includes('Discord')?'💬':Array.from(t)[0],side);x.style.color='#fff';x.title=t;x.onclick=()=>e.click()});
+const items=[['👥 الأصحاب والدعوات',()=>{if(!name())return toast('اكتب اسمك أول');view='f';sp.style.display='block';hello();draw()}],['🎯 ادخل بالكود',()=>{if(menu.querySelector('input'))return;const c=$$('input','','');c.placeholder='كود الغرفة';c.inputMode='numeric';c.maxLength=4;c.oninput=()=>{if(c.value.length==4){const v=c.value;c.remove();joinRoom(v)}};menu.prepend(c);c.focus()}],...b.filter(e=>!small.test(e.textContent)).map(e=>[e.textContent.trim(),()=>e.click()])];
+items.forEach(([t,f],i)=>{const e=$$('button','si',t,menu);e.style.background=colors[i%6];e.style.width=Math.max(50,96-i*7)+'%';e.style.animationDelay=i*.07+'s';e.onclick=f})},500);
+// سهم الرجوع
+const back=$$('button','','‹',document.body);back.style.cssText='position:fixed;left:8px;top:45%;z-index:700;width:42px;height:42px;border-radius:50%;border:2px solid #f5c451;background:#2e1060e6;color:#fff;font:700 28px/1 sans-serif;display:none';
+const pan=()=>[...document.body.children].filter(e=>e.style.zIndex=='99'&&e.style.position=='fixed').pop(),md=()=>document.querySelector('#mo').innerHTML;
+back.onclick=()=>{const p=pan();if(view){view='';sp.style.display='none'}else if(p)p.remove();else if(G){if(confirm('تحب تخرج من الطرح؟'))home()}else if(ONL)home();else modal('')};
+setInterval(()=>{const p=pan();back.style.display=view||p||md()||G?'block':'none';if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر')x.style.display='none'})},200);
 connect();setInterval(()=>view=='f'&&send({k:'who',ids:Object.keys(friends)}),5000);
 })();
