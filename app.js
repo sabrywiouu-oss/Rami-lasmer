@@ -12,10 +12,10 @@ const play=(k,d=0)=>{if(get('mute',0))return;const c=ctx(),l=BUF[k];if(!l.length
 const beep=()=>{if(get('mute',0))return;const c=ctx(),t=c.currentTime+.15,o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.12)};
 
 // شاشة البداية: تحميل من 1 ل100
-const sp=el('div','position:fixed;inset:0;z-index:999;background:#12062b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 22px sans-serif','<img src="/icon.png" style="width:130px;border-radius:24px"><div>رامي LASMER</div><progress max="100" style="width:70%"></progress><b></b>');
+const sp=el('div','position:fixed;inset:0;z-index:999;background:#12062b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 22px sans-serif','<img src="/icon.png" style="width:130px;border-radius:24px"><div>رامي LASMER</div><div style="color:#f5c451;font-size:26px">BY SABRY LASMER</div><a href="https://rami-lasmer.onrender.com" target="_blank" style="color:#7dd3fc;font-size:15px">rami-lasmer.onrender.com</a><progress max="100" style="width:70%"></progress><b></b>');
 const names=['red_joker','black_joker'];for(const s of['spades','hearts','diamonds','clubs'])for(const r of['ace',2,3,4,5,6,7,8,9,10,'jack','queen','king'])names.push(r+'_of_'+s+(isNaN(r)&&r!='ace'?'2':''));
 let done=0,pc=0;names.forEach(n=>{const i=new Image();i.onload=i.onerror=()=>done++;i.src='/'+n+'.png'});
-const t0=Date.now(),li=setInterval(()=>{pc=Math.max(pc,Math.min(pc+2,Date.now()-t0>8000?100:Math.ceil(done/names.length*100)));sp.querySelector('progress').value=pc;sp.querySelector('b').textContent=pc+'%';if(pc>=100){clearInterval(li);sp.remove()}},30);
+const t0=Date.now(),li=setInterval(()=>{pc=Math.min(100,Math.floor((Date.now()-t0)/100));sp.querySelector('progress').value=pc;sp.querySelector('b').textContent=pc+'%';if(pc>=100){clearInterval(li);sp.remove()}},30);
 
 // مستويات البوت
 const orig=window.botTurn,sum=M=>M.reduce((a,m)=>a+check(m),0);
@@ -68,32 +68,17 @@ pic.onclick=()=>inp.click();Q('#home').prepend(pic,inp);
 inp.onchange=()=>{const f=inp.files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;
 c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=pic.src=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(f)};
 
-const clock=document.createElement('div');clock.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:7;background:#000a;color:#fff;border-radius:12px;padding:2px 12px;font:700 14px sans-serif;display:none';document.body.appendChild(clock);
-let key='',t0=0;const gone={};
-setInterval(()=>{
-if(!G||!ONL||G.over||G.vote||G.pick){clock.style.display='none';key='';return}
-const k=G.turn+':'+G.disc.length+':'+G.stock.length;if(G.turn+''!=key.split(':')[0]){key=k;t0=Date.now()}
-const left=Math.max(0,60-Math.floor((Date.now()-t0)/1000));clock.style.display='block';clock.textContent='⏱ '+left;
-if(!HOST)return;
-const i=G.turn,p=G.P[i],away=i!=MY&&!CONNS.some(c=>c.uid==SEATS[i]);
-if(!away)delete gone[i];else gone[i]=gone[i]||Date.now();
-if(away&&Date.now()-gone[i]>20000){t0=Date.now();toast('🤖 بوت يلعب في بلاصة '+p.name);botTurn();return}
-if(left)return;t0=Date.now();
-p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];
-if(G.phase=='draw'){drawS(p);G.phase='play'}
-const free=p.hand.filter(c=>!fits(c)&&!(G.tkM&&c.id==G.tookD));toast('⏱ وفى الوقت: '+p.name);
-if(free.length)endTurn(p,free[Math.random()*free.length|0]);else next();
-},500);
+
 })();
 
 // التصاور تتبعث لصحابك (عن طريق مول الغرفة)
 (()=>{
 const ok=p=>typeof p=='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p);
-let pics={},room=null,echo='',tick=0,last='';const heard=new WeakSet();
+let pics=window.PICS={},room=null,echo='',tick=0,last='';const heard=new WeakSet();
 setInterval(()=>{
-if(!ONL){pics={};room=null;echo=last=''}
+if(!ONL){pics=window.PICS={};room=null;echo=last=''}
 else{
-if(room!==RC){room=RC;pics={};echo=last=''}
+if(room!==RC){room=RC;pics=window.PICS={};echo=last=''}
 const mine=localStorage.pic;if(ok(mine))pics[UID]=mine;
 if(HOST){
 CONNS.forEach(c=>{if(heard.has(c))return;heard.add(c);last='';c.on('data',m=>{if(m&&m.t=='pic'&&c.uid&&ok(m.pic)){pics[c.uid]=m.pic;last=''}})});
@@ -302,4 +287,54 @@ q('button').onclick=async()=>{const nm=q('#rn').value.replace(/[<>&"']/g,'').tri
 const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rami|'+nm+'|'+pw)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 if(!localStorage.friends||localStorage.friends=='{}')localStorage.skey=JSON.stringify(h);
 localStorage.rnm=nm;localStorage.acct=h;location.reload()};
+})();
+
+// 30 ثانية + بوت يعوّض + إصلاح 15 ورقة + تصميم
+(()=>{
+const LIMIT=30,Q=s=>document.querySelector(s);
+const use=(p,c)=>c.r?p.hand.filter(x=>x!==c&&x.r&&((x.r==c.r&&x.s!=c.s)||(x.s==c.s&&x.r!=c.r&&Math.abs(x.r-c.r)<3))).length:99;
+const worst=(p,l)=>[...l].sort((a,b)=>use(p,a)-use(p,b)||val(b.r)-val(a.r))[0];
+const unpend=p=>{p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[]};
+const toss=(p,c)=>{p.hand=p.hand.filter(x=>x!==c);c.by=p;G.disc.push(c)};
+// ما يتعدّى الدور كان والكف فيه 14 على الأكثر
+const nx=window.next;
+window.next=()=>{const p=G.P[G.turn];unpend(p);while(p.hand.length>14){const f=p.hand.filter(c=>!fits(c));toss(p,worst(p,f.length?f:p.hand))}nx()};
+const afkPlay=p=>{unpend(p);if(G.phase=='draw'){drawS(p);G.phase='play'}
+const l=p.hand.filter(c=>!fits(c)&&!(G.tkM&&c.id==G.tookD));
+if(l.length)endTurn(p,worst(p,l));else{toss(p,worst(p,p.hand));next()}render()};
+const rn=window.run;
+window.run=a=>{if(a.k=='back'){if(G.afk&&G.afk[a.seat]){delete G.afk[a.seat];G.back=(G.back||0)+1;render()}return}rn(a)};
+let wait=0;
+document.addEventListener('pointerdown',()=>{if(G&&G.afk&&G.afk[MY]&&Date.now()>wait){wait=Date.now()+1000;act({k:'back'})}},true);
+let key='',t0=0;
+setInterval(()=>{
+if(!G||G.over){key='';return}
+const p=G.P[G.turn],k=G.dealer+':'+G.turn+':'+G.tn+':'+(G.back||0);
+if(k!=key||G.vote||G.pick){key=k;t0=Date.now()}
+const gone=(Date.now()-t0)/1000,left=Math.max(0,LIMIT-gone);
+if(HOST&&!p.bot&&!G.vote&&!G.pick){G.afk=G.afk||{};
+const off=ONL&&G.turn!=MY&&!CONNS.some(c=>c.uid==SEATS[G.turn]);
+if(!G.afk[G.turn]&&(!left||off&&gone>3)){G.afk[G.turn]=1;toast('🤖 بوت يلعب في بلاصة '+p.name,1);render()}
+if(G.afk[G.turn]&&gone>1.2){key='';afkPlay(p);return}}
+document.querySelectorAll('#tb .st').forEach(e=>{const av=e.querySelector('.av'),name=e.querySelector('b').textContent,i=G.P.findIndex(q=>q.name==name);if(i<0)return;
+const src=(ONL?window.PICS&&PICS[SEATS[i]]:i==MY&&localStorage.pic)||'';
+if(av.dataset.s!==src+name){av.dataset.s=src+name;av.textContent='';const f=document.createElement(src?'img':'span');if(src)f.src=src;else f.textContent=name[0];av.appendChild(f)}
+const c=left>20?'#22c55e':left>10?'#facc15':'#ef4444';
+av.style.background=i==G.turn?`conic-gradient(${c} ${left*12}deg,#0008 0)`:'#d9a441';
+e.title=G.afk&&G.afk[i]?'bot':''});
+},200);
+const st=document.createElement('style');st.textContent=`
+#tb .st .av{width:46px;height:46px;padding:4px;box-sizing:border-box;border-radius:50%}
+#tb .st .av>*{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#3b1a66}
+#tb .st[title=bot] b::after{content:' 🤖'}
+.sb span img{display:none}
+body.ing{background:radial-gradient(circle,#1d3557,#060b16)!important}
+#tb{border:3px solid #f5c451!important;box-shadow:0 0 0 6px #6b3410,0 0 0 8px #d9a441,inset 0 0 0 7px #5a2a0c,inset 0 0 0 9px #f5c451,inset 0 0 50px #000a!important;margin:9px 12px!important}
+.sb,.st{background:linear-gradient(#27406b,#0c1730)!important;border:2px solid #d9a441!important;box-shadow:inset 0 1px 0 #fff4,0 3px 8px #0008!important}
+.st.on{box-shadow:0 0 16px #f5c451!important}
+.ab .bt{background:linear-gradient(#7be04a,#2f9e1c 55%,#1f7a12)!important;border:2px solid #f5d77a!important;border-radius:99px!important;box-shadow:inset 0 2px 0 #fff6,0 4px 0 #0f3d08!important;text-shadow:0 1px 2px #0009}
+.ab .bt.g{background:linear-gradient(#4f8fe8,#1e4fa3 55%,#163b7c)!important;box-shadow:inset 0 2px 0 #fff5,0 4px 0 #0b1f45!important}
+@media(orientation:landscape){#tb .st.s-me{top:auto!important;bottom:12px!important;left:14px!important;right:auto!important;transform:none!important}
+#tb .sb{top:14px!important;left:76px!important}#tb .dk{right:70px!important}}`;
+document.head.appendChild(st);
 })();
