@@ -59,7 +59,7 @@ jobs:
             namespace 'com.lasmer.rami'
             compileSdk 35
             defaultConfig { applicationId 'com.lasmer.rami'; minSdk 24; targetSdk 35; versionCode ${{ github.run_number }}; versionName '1.${{ github.run_number }}' }
-            signingConfigs { r { storeFile file('../../key.p12'); storePassword 'android'; keyAlias 'rami'; keyPassword 'android'; storeType 'pkcs12' } }
+            signingConfigs { r { storeFile file('../../key.p12'); storePassword System.getenv('KEY_PASS'); keyAlias 'rami'; keyPassword System.getenv('KEY_PASS'); storeType 'pkcs12' } }
             buildTypes { release { signingConfig signingConfigs.r } }
             lint { checkReleaseBuilds false }
           }
@@ -165,6 +165,8 @@ jobs:
           }
           X
       - run: gradle -p a assembleRelease
+        env:
+          KEY_PASS: ${{ secrets.KEY_PASS }}
       - run: mv a/app/build/outputs/apk/release/app-release.apk Rami-LASMER.apk
       - uses: actions/upload-artifact@v4
         with:
