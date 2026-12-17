@@ -312,6 +312,10 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   #pn .mg{--u:clamp(11px,3.6vh,15px)!important}
 }
 
+/* opponent hidden cards: small, in a row */
+.ob{display:flex;flex-wrap:wrap;justify-content:center;max-width:96px;--u:3.4px}
+.ob .cd.b{font-size:var(--u);width:5em;height:7em;margin:1px -4px 1px 0;border-width:.2em;box-shadow:none;position:relative}
+.s-t .ob{max-width:150px}
 /* v5 */
 .mg.ok{outline:3px solid #4ade80;background:#4ade8033;cursor:pointer}
 #hand:has(.dg){overflow:visible!important}
@@ -494,7 +498,7 @@ function botTurn(){const p=G.P[G.turn],drop=cs=>p.hand=p.hand.filter(c=>!cs.incl
 if(G.phase=='draw'){const t=G.disc[G.disc.length-1];if(t&&p.melded&&fits(t)){G.disc.pop();p.hand.push(t);G.tookD=t.id;G.tkBy=t.by}else drawS(p);G.phase='play'}
 const M=combos(p.hand,1);
 if(!p.melded&&G.tn>=G.P.length){if(M.reduce((a,m)=>a+check(m),0)>=req()){M.forEach(cs=>{p.pend.push({cs,pts:check(cs)});drop(cs)});commit(p)}}
-else M.forEach(cs=>{G.melds.push({cs,o:p});drop(cs)});
+else if(p.melded)M.forEach(cs=>{G.melds.push({cs,o:p});drop(cs)});
 if(p.melded){let again=1;while(again){again=0;if(S.fav&&p.hand.every(x=>!x.r))break;for(const c of p.hand){const m=fits(c);if(m){const y=ply(m,c);m.cs=y.cs;drop([c]);if(y.j)p.hand.push(y.j);again=1;break}}}if(fresh(p))return}
 const use=c=>c.r?p.hand.filter(x=>x!==c&&x.r&&((x.r==c.r&&x.s!=c.s)||(x.s==c.s&&x.r!=c.r&&Math.abs(x.r-c.r)<3))).length:99;
 const ok=p.hand.filter(c=>!fits(c)),L=(ok.length?ok:[...p.hand]).sort((a,b)=>use(a)-use(b)||val(b.r)-val(a.r));
@@ -502,17 +506,18 @@ if(L[0])endTurn(p,L[0],!ok.length);else{next()}}
 function kick(){const g=G;if(!g||ONL||g.over||g.bt||!g.P[g.turn].bot)return;g.bt=1;setTimeout(()=>{g.bt=0;if(G===g&&!g.over&&g.P[g.turn].bot)botTurn()},900)}
 function startBot(){const L=[{name:S.name||'انت'}];for(let i=1;i<S.n;i++)L.push({name:'بوت '+i,bot:1});ONL=0;HOST=1;MY=0;newGame(L)}
 function inOrd(cs){const R=cs.filter(c=>c.r);if(R.every(c=>c.r==R[0].r))return true;let st=null;return cs.every((c,i)=>{if(!c.r)return true;const v=c.r==1&&i>0?14:c.r;if(st===null)st=v-i;return v-i==st})&&st>=1&&st+cs.length-1<=14}
-function render(){if(!G)return;const p=me(),X=T[S.table],n=G.P.length,pos=n==2?['','t']:n==3?['','r','l']:['','r','t','l'];
+let RP=0;function render(){if(!G)return;if(typeof D!='undefined'&&D&&D.on){RP=1;return}const p=me(),X=T[S.table],n=G.P.length,pos=n==2?['','t']:n==3?['','r','l']:['','r','t','l'];
 const tb=$('#tb');tb.style.cssText=`background:${X[1]};border-color:${X[2]}`;
-tb.innerHTML=`<div class="wm"><div style="${X[3]}">LASMER<br>COMMUNITY</div></div><div class="sb">${G.P.map(q=>`<div><span>${q.name}</span><b>${q.score}</b></div>`).join('')}<small>الهدف ${S.target}</small><small>المنعة ${req()}</small></div><div class="dk pl"><div class="cd b" id="stk">${G.stock.length}</div><div id="dsc">${G.disc.length?G.disc.slice(-7).map(c=>`<div class="dp" style="transform:translate(${(c.id*7%9)-4}px,${(c.id*5%7)-3}px)">${card(c,0,1)}</div>`).join(''):'<div class="cd" style="opacity:.25"></div>'}</div></div>${G.P.map((q,i)=>`<div class="st s-${pos[(i-MY+n)%n]||'me'}${G.turn==i?' on':''}"><span class="av">${q.name[0]}</span><div><b>${q.name}</b><br>${q.score} ${q.melded?'✅':''}</div><span class="nb">${q.hand.length}</span></div>`).join('')}${G.P.map((q,i)=>`<div class="mzs z-${pos[(i-MY+n)%n]||'me'}">${G.melds.map((m,j)=>G.P.indexOf(m.o)==i?`<div class="mg sm" data-m="${j}">${srm(m.cs).map(c=>card(c,0,1)).join('')}</div>`:'').join('')}</div>`).join('')}`;
+const TH=`<div class="wm"><div style="${X[3]}">LASMER<br>COMMUNITY</div></div><div class="dk pl"><div class="cd b" id="stk">${G.stock.length}</div><div id="dsc">${G.disc.length?G.disc.slice(-7).map(c=>`<div class="dp" style="transform:translate(${(c.id*7%9)-4}px,${(c.id*5%7)-3}px)">${card(c,0,1)}</div>`).join(''):'<div class="cd" style="opacity:.25"></div>'}</div></div>${G.P.map((q,i)=>`<div class="st s-${pos[(i-MY+n)%n]||'me'}${G.turn==i?' on':''}"><span class="av">${q.name[0]}</span><div class="nm"><b>${q.name}</b><br>${q.score} ${q.melded?'✅':''}</div>${i==MY?'':`<div class="ob" title="${q.hand.length}">${'<i class="cd b"></i>'.repeat(q.hand.length)}</div>`}</div>`).join('')}${G.P.map((q,i)=>`<div class="mzs z-${pos[(i-MY+n)%n]||'me'}">${G.melds.map((m,j)=>G.P.indexOf(m.o)==i?`<div class="mg sm" data-m="${j}">${srm(m.cs).map(c=>card(c,0,1)).join('')}</div>`:'').join('')}${q.pend.map(m=>`<div class="mg sm pd">${m.cs.map(c=>card(c,0,1)).join('')}</div>`).join('')}</div>`).join('')}`;
+if(tb.dataset.h!==TH){tb.innerHTML=TH;tb.dataset.h=TH}tb.querySelectorAll('.ok').forEach(e=>e.classList.remove('ok'));
 tb.className='tb n'+n;document.body.classList.add('ing');
 const one=G.sel.size==1&&p.hand.find(c=>G.sel.has(c.id));if(one&&(p.melded||p.pend.reduce((a,m)=>a+m.pts,0)>=req())&&G.turn==MY&&G.phase=='play')tb.querySelectorAll('[data-m]').forEach(e=>ply(G.melds[e.dataset.m],one)&&e.classList.add('ok'));
 const v=G.vote;$('#vb').style.display=v?'flex':'none';if(v)$('#vb').innerHTML=`<span>✋ ${G.P[v.by].name} طلب فريش — ${v.ok.length}/${G.P.length} · ${v.s}ث</span>${v.ok.includes(MY)?'':`<button class="bt" onclick="act({k:'vok'})">قبول</button><button class="bt g" onclick="act({k:'rej'})">رفض</button>`}`;
 if(G.pick){$('#vb').style.display='flex';$('#vb').innerHTML=G.pick.w==MY?'<span>لشكون تفضّل الجوكر؟</span>'+G.P.map((q,i)=>i==MY?'':`<button class="bt" onclick="act({k:'fv',t:${i}})">${q.name}</button>`).join(''):`<span>${G.P[G.pick.w].name} يختار لشكون الجوكر...</span>`}
 $('#st').textContent=G.over?'':G.turn!=MY?`دور ${G.P[G.turn].name}...`:G.phase=='draw'?'اسحب من الكادوس ولا هز الورقة اللي طيّشها اللي قبلك':'نزّل تركيبات، بلّص، ولا طيّش ورقة';
-const ps=p.pend.reduce((a,m)=>a+m.pts,0);$('#pn').innerHTML='';G.P.forEach((q,i)=>{const z=tb.querySelectorAll('.mzs')[i];q.pend.forEach(m=>z.insertAdjacentHTML('beforeend',`<div class="mg sm pd">${m.cs.map(c=>card(c,0,1)).join('')}</div>`))});
+const ps=p.pend.reduce((a,m)=>a+m.pts,0);$('#pn').innerHTML='';
 $('#mnb').disabled=!p.pend.length;$('#mnb').textContent='منعة'+(p.pend.length?' ('+ps+')':'');
-if(!p.ord)p.ord=[...p.hand].sort((a,b)=>(a.r?a.s:9)-(b.r?b.s:9)||a.r-b.r).map(c=>c.id);const I=new Set(p.hand.map(c=>c.id));p.ord=[...new Set(p.ord)].filter(i=>I.has(i));p.hand.forEach(c=>p.ord.includes(c.id)||p.ord.push(c.id));const M=new Map(p.hand.map(c=>[c.id,c]));$('#hand').innerHTML=p.ord.map(i=>card(M.get(i),G.sel.has(i))).join('');fit();sync();
+if(!p.ord)p.ord=[...p.hand].sort((a,b)=>(a.r?a.s:9)-(b.r?b.s:9)||a.r-b.r).map(c=>c.id);const I=new Set(p.hand.map(c=>c.id));p.ord=[...new Set(p.ord)].filter(i=>I.has(i));p.hand.forEach(c=>p.ord.includes(c.id)||p.ord.push(c.id));const M=new Map(p.hand.map(c=>[c.id,c]));{const hh=p.ord.map(i=>card(M.get(i),G.sel.has(i))).join('');const hd=$('#hand');if(hd.dataset.h!==hh){hd.innerHTML=hh;hd.dataset.h=hh}}fit();sync();
 {const E=[...$('#hand').children],H=p.ord.map(i=>M.get(i));let k=0;for(let i=0;i<H.length-2;){let j=Math.min(H.length,i+14);while(j-i>2&&!(check(H.slice(i,j))&&inOrd(H.slice(i,j))))j--;if(j-i<3){i++;continue}
 for(let x=i;x<j;x++){E[x].classList.add('gr',...(x==i?['gf']:[]),...(x==j-1?['gl']:[]));E[x].style.setProperty('--gc',['#3b82f6','#fbbf24','#f472b6','#a3e635'][k%4])}k++;i=j}}
 kick()}
@@ -570,7 +575,7 @@ document.addEventListener('pointerdown',e=>{const el=e.target.closest('#hand .cd
 document.addEventListener('pointermove',e=>{if(!D)return;const h=$('#hand'),el=D.el;if(!el.isConnected||el.parentNode!==h){D=null;return}if(!D.on){if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)<14)return;D.on=1;el.classList.add('dg')}
 el.style.transform='';let ref=null;for(const x of [...h.children].filter(x=>x!==el)){const r=x.getBoundingClientRect();if(e.clientX-D.ox<r.left+r.width/2){ref=x;break}}
 if(ref!==el.nextSibling)h.insertBefore(el,ref);const r=el.getBoundingClientRect();el.style.transform=`translate(${e.clientX-D.ox-r.left-r.width/2}px,${e.clientY-D.sy-14}px) scale(1.1)`});
-const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){const g=e.type=='pointerup'&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.m!=null);
+const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(RP){RP=0;setTimeout(render,0)}if(on){const g=e.type=='pointerup'&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.m!=null);
 if(g&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>G&&render());
 home();
