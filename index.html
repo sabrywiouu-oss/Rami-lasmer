@@ -559,7 +559,7 @@ function pos(cs){if(cs.every(c=>!c.r||c.r==cs.find(x=>x.r).r))return 0;
 for(const a of[cs,[...cs].reverse()])for(const hi of[0,1]){const v=c=>c.r==1&&hi?14:c.r,i=a.findIndex(c=>c.r),st=v(a[i])-i;
 if(st>=1&&st+a.length-1<=14&&a.every((c,k)=>!c.r||(c.s==a[i].s&&v(c)==st+k)))return{a,st}}return 0}
 const addC=(cs,c)=>(pos([...cs,c])||pos([c,...cs])||{a:srm(cs.concat(c))}).a;
-function ply(m,c){const J=m.cs.find(x=>!x.r),R=m.cs.find(x=>x.r);if(c.r&&J&&R){const P=pos(m.cs);let i=-1;
+function ply(m0,c){const m={...m0,cs:srm(m0.cs)};const J=m.cs.find(x=>!x.r),R=m.cs.find(x=>x.r);if(c.r&&J&&R){const P=pos(m.cs);let i=-1;
 if(P)i=P.a.findIndex((x,k)=>!x.r&&c.s==R.s&&(c.r==P.st+k||c.r==1&&P.st+k==14));
 else if(m.cs.length==4&&c.r==R.r&&!m.cs.some(x=>x.r&&x.s==c.s))i=m.cs.indexOf(J);
 if(i>=0){const a=[...(P?P.a:m.cs)],j=a[i];a[i]=c;return{cs:a,j}}}
@@ -666,6 +666,8 @@ function startBot(){const L=[{name:S.name||'انت'}];for(let i=1;i<S.n;i++)L.pu
 function inOrd(cs){const R=cs.filter(c=>c.r);if(R.every(c=>c.r==R[0].r))return true;let st=null;return cs.every((c,i)=>{if(!c.r)return true;const v=c.r==1&&i>0?14:c.r;if(st===null)st=v-i;return v-i==st})&&st>=1&&st+cs.length-1<=14}
 let RQ=0;
 function avSrc(i){try{const s=ONL?(window.PICS&&PICS[SEATS[i]]):(i==MY&&localStorage.pic);return s&&/^data:image\//.test(s)?s:''}catch(e){return ''}}
+function fitMq(){document.querySelectorAll('.mq').forEach(q=>{const gs=[...q.querySelectorAll('.mg')];if(!gs.length)return;gs.forEach(g=>g.style.removeProperty('--u'));if(q.scrollHeight<=q.clientHeight+1)return;const g0=gs[0],w=g0.style.width;g0.style.width='var(--u)';let u=parseFloat(getComputedStyle(g0).width)||10;g0.style.width=w;while(u>3.5&&q.scrollHeight>q.clientHeight+1){u-=.5;gs.forEach(g=>g.style.setProperty('--u',u+'px','important'))}})}
+addEventListener('resize',()=>{if(typeof G!=='undefined'&&G)fitMq()});
 function render(){if(!G)return;if(D&&D.on){RQ=1;return}RQ=0;
 const p=me(),X=T[S.table],n=G.P.length,pos=n==2?['','t']:n==3?['','r','l']:['','r','t','l'],W=i=>pos[(i-MY+n)%n]||'me';
 const tb=$('#tb');tb.style.cssText=`background:${X[1]};border-color:${X[2]}`;document.body.dataset.th=X[4]||'';tb.dataset.th=X[4]||'';
@@ -676,7 +678,7 @@ const zones=G.P.map((q,i)=>`<div class="mq mq-${W(i)}">${G.melds.map((m,j)=>G.P.
 const dsc=G.disc.length?G.disc.slice(-7).map(c=>`<div class="dp" style="transform:translate(${(c.id*7%9)-4}px,${(c.id*5%7)-3}px)">${card(c,0,1)}</div>`).join(''):'<div class="slot"></div>';
 const th=`<div class="wm"><div style="${X[3]}">LASMER<br>COMMUNITY</div></div><div class="inf">الهدف ${S.target} · المنعة ${req()}</div><div class="dk2"><div class="cd b" id="stk" data-n="${G.stock.length}"></div><div id="dsc">${dsc}</div></div>${seats}${zones}`;
 if(tb.dataset.k!==th){tb.innerHTML=th;tb.dataset.k=th}
-tb.className='tb n'+n;document.body.classList.add('ing');
+tb.className='tb n'+n;document.body.classList.add('ing');fitMq();
 tb.querySelectorAll('.ok').forEach(e=>e.classList.remove('ok'));
 const one=G.sel.size==1&&p.hand.find(c=>G.sel.has(c.id));if(one&&(p.melded||p.pend.reduce((a,m)=>a+m.pts,0)>=req())&&G.turn==MY&&G.phase=='play')tb.querySelectorAll('[data-m]').forEach(e=>ply(G.melds[e.dataset.m],one)&&e.classList.add('ok'));
 const v=G.vote;$('#vb').style.display=v?'flex':'none';if(v)$('#vb').innerHTML=`<span>✋ ${G.P[v.by].name} طلب فريش — ${v.ok.length}/${G.P.length} · ${v.s}ث</span>${v.ok.includes(MY)?'':`<button class="bt" onclick="act({k:'vok'})">قبول</button><button class="bt g" onclick="act({k:'rej'})">رفض</button>`}`;
