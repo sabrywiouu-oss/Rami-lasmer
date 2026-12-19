@@ -442,6 +442,11 @@ st.textContent=`
 #mo .sw2.on{border-color:#00e5ff;background:#00e5ff14;box-shadow:0 0 14px #00e5ff88}
 #mo .sw2 .pv{border-radius:12px}
 #mo .mc input,.bx input{background:#14083acc;border:1.5px solid #ffd54a;border-radius:14px}
+@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes spinA{to{--a:360deg}}
+#home .mn .si::before{left:0;right:0;top:0;bottom:0;height:auto;box-shadow:none;border-radius:inherit;padding:2.5px;background:conic-gradient(from var(--a),transparent 0 68%,var(--n) 84%,#fff 98%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;filter:drop-shadow(0 0 4px var(--n));pointer-events:none;animation:spinA 3.2s linear infinite}
+#home .mn .si:nth-child(3n)::before{animation-delay:-1.1s}
+#home .mn .si:nth-child(3n+1)::before{animation-delay:-2.2s}
 `;
 document.head.appendChild(st);
 })();
