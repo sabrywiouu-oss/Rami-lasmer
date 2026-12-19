@@ -37,3 +37,20 @@ body.lx-rose .cd.s{box-shadow:0 0 0 3px #fb7185,0 .4em 1em #000a!important}
 
 #hand,.md{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .cd,.bt{touch-action:manipulation}
+
+/* صفحة الأصحاب: نفس ستيل الصفحة الرئيسية */
+body #sp{background:radial-gradient(60% 35% at 85% 8%,#ff2bd655,transparent 70%),radial-gradient(70% 40% at 10% 40%,#00e5ff2e,transparent 70%),radial-gradient(80% 40% at 60% 100%,#7c3aed77,transparent 70%),linear-gradient(#0a0224,#12063a 50%,#05010f);padding:calc(env(safe-area-inset-top,0px) + 68px) 14px calc(env(safe-area-inset-bottom,0px) + 24px);text-align:right}
+body #sp>*{max-width:440px;margin-left:auto;margin-right:auto}
+#sp .fr-t{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:64px;right:64px;max-width:none;height:44px;margin:0;display:flex;align-items:center;justify-content:center;font:900 17px Orbitron,Rubik,sans-serif;letter-spacing:.04em;color:#e8fcff;text-shadow:0 0 6px #00e5ff,0 0 14px #00e5ff,0 0 34px #00b8ff;white-space:nowrap}
+#sp .fr-bar{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}
+body #sp input{flex:1;width:auto;min-width:0;padding:13px;border-radius:16px;border:2px solid #ffd54a;background:#12063a;color:#fff;font:700 16px Rubik,sans-serif;text-align:center;box-shadow:0 0 14px #ffd54a44}
+#sp input::placeholder{color:#ffffff70}
+body #sp .bt{flex:none;padding:0 18px;border-radius:16px;border:1.6px solid #fff;background:linear-gradient(135deg,#ff2bd6cc,#7c3aedcc 60%,#00b8ffcc);color:#fff;font:800 14px Rubik,sans-serif;box-shadow:0 0 0 3px #ff2bd633,0 0 16px #ff2bd677;text-shadow:0 1px 6px #0008}
+#sp .fr-h{font:900 15px Orbitron,Rubik,sans-serif;letter-spacing:.03em;color:#e8fcff;text-shadow:0 0 6px #00e5ff,0 0 16px #00b8ff;margin:20px 0 8px;text-align:right}
+#sp .sr{display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;border-radius:18px;border:1.6px solid #00e5ff;background:linear-gradient(160deg,#ffffff14,#ffffff00 50%),#0d0529e6;box-shadow:0 0 12px #00e5ff55,inset 0 0 16px #00e5ff22}
+#sp .sr span{flex:1;min-width:0;text-align:right;color:#fff;font:700 15px Rubik,sans-serif;overflow-wrap:anywhere}
+#sp .sr button{flex:none;padding:9px 14px;border-radius:12px;border:1.5px solid #ffffffaa;background:linear-gradient(135deg,#ff2bd6cc,#7c3aedcc 60%,#00b8ffcc);color:#fff;font:700 13px Rubik,sans-serif}
+#sp .sr button.dl{padding:9px 12px;background:#14083acc;border-color:#ff4d6d;box-shadow:0 0 10px #ff4d6d55}
+#sp .fr-e{padding:14px;border-radius:16px;border:1px dashed #ffffff33;color:#c9b8ff;font:600 13px Rubik,sans-serif;text-align:center}
+/* نوقف الأنيميشن لي تحت الصفحات المفتوحة */
+html.cov #home .mn .si::before,html.cov #home .an1,html.cov #home .lg{animation-play-state:paused!important}

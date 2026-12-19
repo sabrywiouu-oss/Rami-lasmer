@@ -3,13 +3,14 @@ if(!('caches' in window))return;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 let busy=0;
 const mb=b=>b<1048576?Math.ceil(b/1024)+' كيلو':(b/1048576).toFixed(1)+' ميڨا';
+let resUpd;window.__upd=new Promise(r=>resUpd=r);
 async function check(){
-  if(busy||G||ONL)return;busy=1;
+  if(busy||G||ONL){resUpd();return}busy=1;
   try{
     const j=await(await fetch('/files.json?t='+Date.now(),{cache:'no-store'})).json(),next=j.files,size=j.sizes;
     const c=await caches.open('rami'),r=await c.match('/__files'),old=r?await r.json():{};
     const todo=Object.keys(next).filter(n=>old[n]!==next[n]),gone=Object.keys(old).filter(n=>!(n in next));
-    if(!todo.length&&!gone.length){busy=0;return}
+    if(!todo.length&&!gone.length){busy=0;resUpd();return}
     const total=todo.reduce((a,n)=>a+size[n],0),d=document.createElement('div');
     d.style.cssText='position:fixed;inset:0;z-index:999;background:#12062b;color:#fff;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;font:700 19px Rubik,sans-serif;direction:rtl';
     d.innerHTML=`<div>${r?'🔄 نحدّثو اللعبة...':'📥 نحمّلو اللعبة...'}</div><div id="ui">${mb(total)}</div><progress id="up" max="100" value="0" style="width:min(320px,70%);height:16px" hidden></progress><button id="ug" class="bt" style="flex:none;padding:10px 34px" hidden>عاود</button>`;
@@ -30,11 +31,11 @@ async function check(){
         for(const [n,f] of got)await c.put(n,f);
         for(const n of gone)await c.delete(n);
         await c.put('/__files',new Response(JSON.stringify(next)));
-        if(r)location.reload();else{d.remove();busy=0}
-      }catch(e){q('#ui').textContent='تقطع الأنترنات، عاود';q('#ug').hidden=false;q('#ug').textContent='عاود'}
+        if(r){try{sessionStorage.upd=1}catch(e){}location.reload()}else{d.remove();busy=0;resUpd()}
+      }catch(e){q('#ui').textContent='تقطع الأنترنات، عاود';q('#ug').hidden=false;q('#ug').textContent='عاود';resUpd()}
     };
     q('#up').hidden=false;q('#ug').onclick();
-  }catch(e){busy=0}
+  }catch(e){busy=0;resUpd()}
 }
 check();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
