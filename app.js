@@ -177,7 +177,28 @@ const D=`أنشئ غرفة والعب ضد صحابك=Create a room, play with f
 متوسط=Medium
 صعيب=Hard
 سكّر=Close
-نعم=Yes`.split('\n').map(l=>l.split('='));
+نعم=Yes
+الأصحاب والدعوات=Friends & invites
+ادخل بالكود=Join with code
+الملف الشخصي=Profile
+المتجر=Shop
+المهام والإنجازات=Missions & achievements
+طلبات الصداقة=Friend requests
+أصحابي=My friends
+استدعي=Invite
+إرسال طلب=Send request
+لوّج=Search
+إعدادات الحساب=Account settings
+الإعدادات=Settings
+صوت الموسيقى=Music volume
+صوت اللعبة: مغلق=Game sound: off
+صوت اللعبة: مفتوح=Game sound: on
+اللغة: العربية=Language: English
+تغيير الصورة=Change photo
+تغيير كلمة السر (اختياري)=Change password (optional)
+حفظ=Save
+تم الحفظ=Saved
+أصحاب=friends`.split('\n').map(l=>l.split('='));
 const tr=root=>{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){if(x.parentNode.tagName=='SCRIPT'||x.parentNode.tagName=='STYLE')continue;let v=x.nodeValue;for(const[a,b]of D)v=v.split(a).join(b);if(v!=x.nodeValue)x.nodeValue=v}};
 tr(document.body);new MutationObserver(()=>tr(document.body)).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
@@ -274,8 +295,8 @@ SOC.forEach(([ic,u,c])=>{const x=$$('button','sd',' ',side);x.innerHTML=IV(ic);x
 const DI={'📖':'book','📊':'chart','🎨':'palette','🌐':'globe','⚙️':'gear'};
 {const x=$$('button','sd',' ',side);x.innerHTML=IV('gear');x.style.setProperty('--n','#b794ff');x.title='الإعدادات';x.onclick=()=>window.openSettings&&window.openSettings()}
 const items=[['👥 الأصحاب والدعوات',()=>{if(!name())return toast('اكتب اسمك أول');view='f';sp.style.display='block';hello();draw()}],['🎯 ادخل بالكود',()=>{if(menu.querySelector('input'))return;const c=$$('input','','');c.placeholder='كود الغرفة';c.inputMode='numeric';c.maxLength=4;c.oninput=()=>{if(c.value.length==4){const v=c.value;c.remove();joinRoom(v)}};menu.prepend(c);c.focus()}],...b.filter(e=>!small.test(e.textContent)).map(e=>[e.textContent.trim(),()=>e.click()])];
-const IC=[[/أنشئ/,'users','#ff2bd6'],[/بوت/,'bot','#00e5ff'],[/الأصحاب/,'users','#ff4d8d'],[/بالكود/,'key','#ff9a1f'],[/الملف/,'user','#ffd54a'],[/المتجر/,'bag','#39ff88'],[/المهام/,'target','#00e5ff'],[/الترتيب/,'trophy','#b794ff'],[/تعلّم/,'cap','#4da3ff']];
-items.forEach(([t,f],i)=>{const hero=/أنشئ غرفة/.test(t)?' h1':/بوت/.test(t)?' h2':'',z=IC.find(r=>r[0].test(t))||[0,'target','#b794ff'],e=$$('button','si'+hero,'',menu);e.innerHTML='<i class="mi">'+IV(z[1])+'</i><span class="ml"></span>';e.lastChild.textContent=t.replace(/^\S+\s+/,'');e.style.setProperty('--n',z[2]);e.style.animationDelay=i*.06+'s';e.onclick=f})},500);
+const IC=[[/أنشئ|Create a room/,'users','#ff2bd6'],[/بوت|vs bot/i,'bot','#00e5ff'],[/الأصحاب|Friends/,'users','#ff4d8d'],[/بالكود|with code/i,'key','#ff9a1f'],[/الملف|Profile/,'user','#ffd54a'],[/المتجر|Shop/,'bag','#39ff88'],[/المهام|Missions/,'target','#00e5ff'],[/الترتيب|Ranking/,'trophy','#b794ff'],[/تعلّم|How to play/,'cap','#4da3ff']];
+items.forEach(([t,f],i)=>{const hero=/أنشئ غرفة|Create a room/.test(t)?' h1':/بوت|vs bot/i.test(t)?' h2':'',z=IC.find(r=>r[0].test(t))||[0,'target','#b794ff'],e=$$('button','si'+hero,'',menu);e.innerHTML='<i class="mi">'+IV(z[1])+'</i><span class="ml"></span>';e.lastChild.textContent=t.replace(/^\S+\s+/,'');e.style.setProperty('--n',z[2]);e.style.animationDelay=i*.06+'s';e.onclick=f})},500);
 
 // تصميم نيون v4
 $$('style','',`
@@ -444,6 +465,10 @@ st.textContent=`
 #mo .mc input,.bx input{background:#14083acc;border:1.5px solid #ffd54a;border-radius:14px}
 @property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
 @keyframes spinA{to{--a:360deg}}
+#home .mn{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+#home .mn .si{min-width:0}
+#home .mn .ml{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+#home .mn .si.h1 .ml,#home .mn .si.h2 .ml{flex:1}
 #home .mn .si::before{left:0;right:0;top:0;bottom:0;height:auto;box-shadow:none;border-radius:inherit;padding:2.5px;background:conic-gradient(from var(--a),transparent 0 68%,var(--n) 84%,#fff 98%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;filter:drop-shadow(0 0 4px var(--n));pointer-events:none;animation:spinA 3.2s linear infinite}
 `;
 document.head.appendChild(st);
