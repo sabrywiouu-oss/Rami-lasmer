@@ -423,3 +423,25 @@ body.ing{background:radial-gradient(circle,#1d3557,#060b16)!important}
 .ab .bt.g{background:linear-gradient(#4f8fe8,#1e4fa3 55%,#163b7c)!important;box-shadow:inset 0 2px 0 #fff5,0 4px 0 #0b1f45!important}`;
 document.head.appendChild(st);
 })();
+
+// تنسيق النوافذ (إنشاء غرفة، لوبي، الطاولات، الإعدادات) مع الواجهة النيون
+(()=>{
+const st=document.createElement('style');
+st.textContent=`
+#mo .md{background:radial-gradient(60% 35% at 85% 8%,#ff2bd655,transparent 70%),radial-gradient(70% 40% at 10% 40%,#00e5ff2e,transparent 70%),linear-gradient(#0a0224f0,#05010ff0)}
+#mo .mc,.bx{position:relative;background:linear-gradient(160deg,#ffffff12,#ffffff00 40%),#0d0529f2!important;border:1.6px solid #ff2bd6!important;border-radius:22px;box-shadow:0 0 18px #ff2bd677,0 0 46px #7c3aed55,inset 0 0 22px #ff2bd622!important;gap:12px;padding:18px 16px}
+#mo .mc::before,.bx::before{content:"";position:absolute;left:14%;right:14%;top:0;height:2px;background:#fff;box-shadow:0 0 10px 2px #ff2bd6}
+#mo .mc h3,.bx h3{font:900 18px Orbitron,Rubik,sans-serif;color:#e8fcff;text-shadow:0 0 6px #00e5ff,0 0 16px #00b8ff;text-align:center;letter-spacing:.04em}
+#mo .mc h4{color:#00e5ff;font:700 12.5px Rubik,sans-serif;text-shadow:0 0 8px #00e5ff88;margin-top:2px}
+.bx label{color:#00e5ff;font-weight:700;text-shadow:0 0 8px #00e5ff88}
+#mo .ch{padding:9px 14px;border-radius:14px;border:1.5px solid #00e5ff88;background:#14083acc;color:#fff;box-shadow:0 0 10px #00e5ff33;font:700 13px Rubik,sans-serif}
+#mo .ch.on{background:linear-gradient(135deg,#ff2bd6,#7c3aed 60%,#00b8ff);border-color:#fff;box-shadow:0 0 14px #ff2bd6aa}
+#mo .bt,.bx .bt{border-radius:16px;padding:12px 14px;font:800 14px Rubik,sans-serif;background:linear-gradient(135deg,#ff2bd6cc,#7c3aedcc 60%,#00b8ffcc);border:1.6px solid #fff;box-shadow:0 0 0 3px #ff2bd633,0 0 20px #ff2bd699;text-shadow:0 1px 6px #0008}
+#mo .bt.g,.bx .bt.g{background:#14083acc;border:1.5px solid #00e5ff88;box-shadow:0 0 12px #00e5ff44}
+#mo .sw2{border-radius:16px;border:1.5px solid #ffffff22;background:#14083a99;padding:5px}
+#mo .sw2.on{border-color:#00e5ff;background:#00e5ff14;box-shadow:0 0 14px #00e5ff88}
+#mo .sw2 .pv{border-radius:12px}
+#mo .mc input,.bx input{background:#14083acc;border:1.5px solid #ffd54a;border-radius:14px}
+`;
+document.head.appendChild(st);
+})();
