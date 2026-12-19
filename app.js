@@ -12,10 +12,10 @@ const play=(k,d=0)=>{if(get('mute',0))return;const c=ctx(),l=BUF[k];if(!l.length
 const beep=()=>{if(get('mute',0))return;const c=ctx(),t=c.currentTime+.15,o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.12)};
 
 // شاشة البداية: تحميل من 1 ل100
-const sp=el('div','position:fixed;inset:0;z-index:999;background:#12062b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 22px sans-serif','<img src="/icon.png" style="width:130px;border-radius:24px"><div>رامي LASMER</div><div style="color:#f5c451;font-size:26px">BY SABRY LASMER</div><a href="https://rami-lasmer.onrender.com" target="_blank" style="color:#7dd3fc;font-size:15px">rami-lasmer.onrender.com</a><progress max="100" style="width:70%"></progress><b></b>');
+
 const names=['red_joker','black_joker'];for(const s of['spades','hearts','diamonds','clubs'])for(const r of['ace',2,3,4,5,6,7,8,9,10,'jack','queen','king'])names.push(r+'_of_'+s+(isNaN(r)&&r!='ace'?'2':''));
 let done=0,pc=0;names.forEach(n=>{const i=new Image();i.onload=i.onerror=()=>done++;i.src='/'+n+'.png'});
-const t0=Date.now(),li=setInterval(()=>{pc=Math.min(100,Math.floor((Date.now()-t0)/100));sp.querySelector('progress').value=pc;sp.querySelector('b').textContent=pc+'%';if(pc>=100){clearInterval(li);sp.remove()}},30);
+
 
 // مستويات البوت
 const orig=window.botTurn,sum=M=>M.reduce((a,m)=>a+check(m),0);
@@ -112,8 +112,25 @@ if(n++%5==0)send({xp:xp()});
 // قائمة في الصفحة الأولى
 const panel=()=>{const d=el('div','position:fixed;inset:0;z-index:99;background:#12062bf5;color:#fff;overflow:auto;padding:40px 22px;text-align:center;font:600 18px/1.9 sans-serif','');const b=el('button','width:100%;margin-top:16px','✖',d);b.className='bt';b.onclick=()=>d.remove();return [d,b]};
 const home=(t,f)=>{const b=el('button','',t,Q('#home'));b.className='hb rm';b.onclick=f};
-home('🎓 تعلّم تلعب',()=>{const steps=['1️⃣ اسحب ورقة من الكادوس، ولا هز المطيّشة.','2️⃣ اختار 3 وراق ولا أكثر: نفس الرقم بألوان مختلفة، ولا متتابعين من نفس اللون.','3️⃣ انزل على «نزّل تركيبة»، ومبعد «منعة» كي توصل للنقاط المطلوبة.','4️⃣ اختار ورقة وطيّشها باش يتعدى دورك.','✅ جرب توة ضد البوت الساهل!'];
-let i=0;const[d,b]=panel(),t=el('p','',steps[0],d),nx=el('button','width:100%','▶',d);nx.className='bt g';nx.onclick=()=>t.textContent=steps[i=(i+1)%steps.length]});
+home('🎓 تعلّم تلعب',()=>{
+const nmr=r=>({1:'ace',11:'jack',12:'queen',13:'king'}[r]||r),C=(r,s,c)=>'<img class="tu-c'+(c?' '+c:'')+'" src="/'+nmr(r)+'_of_'+s+(r>10?'2':'')+'.png">',J='<img class="tu-c" src="/red_joker.png">',BK='<div class="tu-c tu-b"></div>',R=(h,c,t)=>'<div class="tu-g '+c+'"><div class="tu-r">'+h+'</div><small>'+t+'</small></div>';
+const S=[
+['🎯 الهدف','<div class="tu-r">'+C(3,'clubs')+C(7,'hearts')+C(10,'spades')+C(13,'diamonds')+C(1,'spades')+'</div><p>كل لاعب يلقى <b>14 ورقة</b>. الهدف إنك تنزّل وراقك في <b>تراكيب</b>. اللي يكمّل وراقو يربح الطرح، وفي الآخر <b>الأقل نقاط هو اللي يربح</b> اللعبة.</p>'],
+['🃏 دورك','<div class="tu-r">'+R(BK,'','الكادوس (اسحب)')+R(C(9,'diamonds'),'','المطيّشة (هز)')+'</div><p><b>1.</b> اسحب ورقة من الكادوس ولا هز المطيّشة.<br><b>2.</b> نزّل تراكيبك.<br><b>3.</b> طيّش ورقة باش يتعدى الدور.</p>'],
+['✅ تركيبة بنفس الرقم','<div class="tu-w">'+R(C(7,'spades')+C(7,'hearts')+C(7,'diamonds'),'tu-y','صحيحة ✔')+R(C(7,'spades')+C(7,'spades')+C(7,'hearts'),'tu-n','غالطة: نفس اللون مرتين')+'</div><p>3 ولا 4 وراق <b>نفس الرقم</b> وبألوان <b>مختلفة</b>.</p>'],
+['✅ تركيبة متتابعة','<div class="tu-w">'+R(C(4,'hearts')+C(5,'hearts')+C(6,'hearts'),'tu-y','صحيحة ✔')+R(C(4,'hearts')+C(5,'spades')+C(6,'hearts'),'tu-n','غالطة: لون مختلف')+R(C(12,'spades')+C(13,'spades')+C(1,'spades'),'tu-y','الآس يجي في الآخر ✔')+'</div><p>3 وراق ولا أكثر، أرقام <b>متتابعة</b> ومن <b>نفس اللون</b>. الآس يجي قبل 2 (A-2-3) ولا بعد الملك (Q-K-A).</p>'],
+['🃏 الجوكر','<div class="tu-w">'+R(C(9,'clubs')+J+C(11,'clubs'),'tu-y','الجوكر عوّض 10 ♣')+'</div><p>الجوكر يعوّض <b>أي ورقة ناقصة</b> في التركيبة.</p>'],
+['💎 النقاط','<div class="tu-r">'+R(C(1,'hearts'),'','11')+R(C(13,'spades'),'','10')+R(C(12,'diamonds'),'','10')+R(C(7,'clubs'),'','7')+'</div><p>الآس = <b>11</b> · الملك والبنت والولد و10 = <b>10</b> · الباقي نفس رقمو. الوراق اللي تبقى في يدك تتحسب عليك في الآخر.</p>'],
+['🚪 المنعة','<div class="tu-w">'+R(C(10,'spades')+C(10,'hearts')+C(10,'diamonds'),'tu-y','= 30 نقطة')+R(C(9,'clubs')+C(10,'clubs')+C(11,'clubs'),'tu-y','= 29 نقطة')+'</div><p>أول تنزيلة لازمها توصل لنقاط <b>المنعة</b> المكتوبة في الطاولة (51 ولا 71 ولا 81). هنا 30 + 29 = <b>59</b> ✔ تنجم تفتح بـ 51.<br>انزل على «نزّل تركيبة» لكل تركيبة، ومبعد على «منعة».</p>'],
+['🏁 كمّل وراقك','<div class="tu-r">'+C(1,'diamonds')+C(1,'clubs')+'</div><p>بعد المنعة تنجم تزيد وراق على التراكيب اللي في الطاولة. كان هزّيت المطيّشة لازمك تنزّل بيها وإلا <b>+100</b>.<br>اللي يكمّل وراقو يعمل <b>فرشة</b> وتنقصلو نقاط، والبقية يتحسبلهم اللي في يديهم.</p>']];
+if(!Q('#tu-st'))el('style','','').id='tu-st';
+Q('#tu-st').textContent='.tu-p{position:fixed;inset:0;z-index:99;background:#12062bf5;color:#fff;display:flex;flex-direction:column;padding:64px 18px 18px;direction:rtl;font:500 16px/1.8 Rubik,sans-serif;overflow:auto}.tu-p h3{text-align:center;margin:0 0 6px;color:#f5c451}.tu-p p{text-align:center;margin:8px 0}.tu-r{display:flex;justify-content:center;gap:6px;direction:ltr;margin:8px 0;flex-wrap:wrap}.tu-w{display:flex;flex-direction:column;gap:10px}.tu-g{border:2px solid #fff3;border-radius:14px;padding:8px;text-align:center}.tu-g.tu-y{border-color:#39ff88;background:#39ff8812}.tu-g.tu-n{border-color:#ff4d6d;background:#ff4d6d12}.tu-g small{display:block;font-size:13px}.tu-c{width:min(17vw,62px);border-radius:7px;box-shadow:0 2px 8px #0008}.tu-b{aspect-ratio:5/7;background:repeating-linear-gradient(45deg,#6d28d9,#6d28d9 6px,#4c1d95 6px,#4c1d95 12px);border:2px solid #fff}.tu-d{display:flex;justify-content:center;gap:6px;margin:10px 0}.tu-d i{width:9px;height:9px;border-radius:50%;background:#fff3}.tu-d i.on{background:#f5c451}.tu-k{display:flex;gap:10px;margin-top:auto}.tu-k button{flex:1}';
+const d=el('div','','',document.body);d.className='tu-p';d.style.cssText='position:fixed;inset:0;z-index:99';
+let n=0;const draw=()=>{const [t,h]=S[n];d.innerHTML='<h3>'+t+'</h3><div>'+h+'</div><div class="tu-d">'+S.map((_,k)=>'<i class="'+(k==n?'on':'')+'"></i>').join('')+'</div><div class="tu-k"></div>';const k=d.querySelector('.tu-k');
+if(n>0){const b=el('button','','▶',k);b.className='bt g';b.onclick=()=>{n--;draw()}}
+if(n<S.length-1){const b=el('button','','◀',k);b.className='bt';b.onclick=()=>{n++;draw()}}else{const b=el('button','','🤖 جرب ضد البوت',k);b.className='bt';b.onclick=()=>{d.remove();BM=1;setup()}}};
+draw()});
+
 
 // أشكال الأوراق والخلفية
 const st=el('style','','');
@@ -255,7 +272,7 @@ const small=/⚙️|Discord|📖|📊|🎨|🌐/;
 const SOC=[['discord','https://discord.gg/58dgDqCzt','#7c8cff'],['insta','https://www.instagram.com/sabry_abdhamid','#ff4fd8'],['tiktok','https://www.tiktok.com/@sabry_abd_hamid','#00e5ff']];
 SOC.forEach(([ic,u,c])=>{const x=$$('button','sd',' ',side);x.innerHTML=IV(ic);x.style.setProperty('--n',c);x.onclick=()=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}});
 const DI={'📖':'book','📊':'chart','🎨':'palette','🌐':'globe','⚙️':'gear'};
-b.filter(e=>small.test(e.textContent)&&!/Discord|الإحصائيات/.test(e.textContent)).sort((p,q)=>/⚙/.test(p.textContent)-/⚙/.test(q.textContent)).forEach(e=>{const t=e.textContent.trim(),k=Object.keys(DI).find(z=>t.includes(z)),x=$$('button','sd',' ',side);x.innerHTML=IV(DI[k]||'gear');x.style.setProperty('--n','#b794ff');x.title=t;x.onclick=()=>e.click()});
+{const x=$$('button','sd',' ',side);x.innerHTML=IV('gear');x.style.setProperty('--n','#b794ff');x.title='الإعدادات';x.onclick=()=>window.openSettings&&window.openSettings()}
 const items=[['👥 الأصحاب والدعوات',()=>{if(!name())return toast('اكتب اسمك أول');view='f';sp.style.display='block';hello();draw()}],['🎯 ادخل بالكود',()=>{if(menu.querySelector('input'))return;const c=$$('input','','');c.placeholder='كود الغرفة';c.inputMode='numeric';c.maxLength=4;c.oninput=()=>{if(c.value.length==4){const v=c.value;c.remove();joinRoom(v)}};menu.prepend(c);c.focus()}],...b.filter(e=>!small.test(e.textContent)).map(e=>[e.textContent.trim(),()=>e.click()])];
 const IC=[[/أنشئ/,'users','#ff2bd6'],[/بوت/,'bot','#00e5ff'],[/الأصحاب/,'users','#ff4d8d'],[/بالكود/,'key','#ff9a1f'],[/الملف/,'user','#ffd54a'],[/المتجر/,'bag','#39ff88'],[/المهام/,'target','#00e5ff'],[/الترتيب/,'trophy','#b794ff'],[/تعلّم/,'cap','#4da3ff']];
 items.forEach(([t,f],i)=>{const hero=/أنشئ غرفة/.test(t)?' h1':/بوت/.test(t)?' h2':'',z=IC.find(r=>r[0].test(t))||[0,'target','#b794ff'],e=$$('button','si'+hero,'',menu);e.innerHTML='<i class="mi">'+IV(z[1])+'</i><span class="ml"></span>';e.lastChild.textContent=t.replace(/^\S+\s+/,'');e.style.setProperty('--n',z[2]);e.style.animationDelay=i*.06+'s';e.onclick=f})},500);
@@ -286,10 +303,10 @@ body #home::before{content:"";position:fixed;left:-50%;right:-50%;bottom:0;heigh
 #home .sd:nth-child(-n+3){fill:none}
 `,document.head);
 // سهم الرجوع
-const back=$$('button','','',document.body);back.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';back.style.cssText='position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:700;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px;border:2px solid #f5c451;background:#2e1060e6;color:#fff;display:none';
+const back=$$('button','','',document.body);back.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';back.style.cssText='position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1001;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px;border:2px solid #f5c451;background:#2e1060e6;color:#fff;display:none';
 const pan=()=>[...document.body.children].filter(e=>e.style.zIndex=='99'&&e.style.position=='fixed').pop(),md=()=>document.querySelector('#mo').innerHTML;
-back.onclick=()=>{const p=pan();if(view){view='';sp.style.display='none'}else if(p)p.remove();else if(G){if(confirm('تحب تخرج من الطرح؟'))home()}else if(ONL)home();else modal('')};
-setInterval(()=>{const p=pan();back.style.display=view||p||md()||G?'flex':'none';if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر')x.style.display='none'})},200);
+back.onclick=()=>{const o=document.querySelector('.ov:not([data-lock])');if(o){o.remove();return}const p=pan();if(view){view='';sp.style.display='none'}else if(p)p.remove();else if(G){if(confirm('تحب تخرج من الطرح؟'))home()}else if(ONL)home();else modal('')};
+setInterval(()=>{const p=pan();back.style.display=view||p||md()||G||document.querySelector('.ov:not([data-lock])')?'flex':'none';if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر'||x.textContent=='✖')x.style.display='none'})},200);
 connect();setInterval(()=>view=='f'&&send({k:'who',ids:Object.keys(friends)}),5000);
 // جسر للترتيب: إضافة صديق من البروفيل ومن البحث
 window.RLSOCIAL={
@@ -327,11 +344,38 @@ if(on){ac.resume();timer=timer||setInterval(tick,280)}else{clearInterval(timer);
 let touched=false;document.addEventListener('pointerdown',()=>{touched=true;music()});
 setInterval(()=>touched&&music(),500);document.addEventListener('visibilitychange',()=>touched&&music());
 const box=h=>{const d=document.createElement('div');d.className='ov';d.innerHTML='<div class="bx">'+h+'</div>';document.body.appendChild(d);return d};
-const b=document.createElement('button');b.className='hb rm';b.textContent='⚙️';document.querySelector('#home').appendChild(b);
-b.onclick=()=>{const d=box('<h3>⚙️ الإعدادات</h3><label>🎵 صوت الغناية</label><input type="range" min="0" max="1" step="0.05"><button class="bt">سكّر</button>'),r=d.querySelector('input');r.value=vol();r.oninput=()=>{localStorage.vol=r.value;touched=true;music()};d.querySelector('button').onclick=()=>d.remove()};
+window.openSettings=()=>{
+const mute=()=>{try{return JSON.parse(localStorage.mute||0)}catch(e){return 0}},en=localStorage.lang=='en';
+const d=box('<h3>⚙️ الإعدادات</h3><label>🎵 صوت الموسيقى</label><input id="sv" type="range" min="0" max="1" step="0.05"><button class="bt g" id="sm"></button><button class="bt g" id="sl"></button><button class="bt" id="sa">👤 إعدادات الحساب</button>');
+d.onclick=e=>{if(e.target===d)d.remove()};
+const q=s=>d.querySelector(s),r=q('#sv'),sm=q('#sm'),sl=q('#sl');
+r.value=vol();r.oninput=()=>{localStorage.vol=r.value;touched=true;music()};
+const fm=()=>sm.textContent=mute()?'🔇 صوت اللعبة: مغلق':'🔊 صوت اللعبة: مفتوح';fm();
+sm.onclick=()=>{localStorage.mute=mute()?0:1;fm()};
+sl.textContent=en?'🌐 Language: English':'🌐 اللغة: العربية';
+sl.onclick=()=>{localStorage.lang=en?'ar':'en';location.reload()};
+q('#sa').onclick=()=>{d.remove();account()}};
+const account=()=>{
+const e=box('<h3>👤 إعدادات الحساب</h3><img id="pp" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #f5c451;align-self:center"><label>📷 تغيير الصورة<br><input id="pf" type="file" accept="image/*"></label><label>✏️ الاسم</label><input id="pn" maxlength="12"><label>🔒 تغيير كلمة السر (اختياري)</label><input id="po" type="password" placeholder="كلمة السر الحالية"><input id="pw" type="password" placeholder="كلمة السر الجديدة (4 على الأقل)"><button class="bt" id="ps">💾 حفظ</button>');
+e.onclick=x=>{if(x.target===e)e.remove()};
+const q=s=>e.querySelector(s);let pic=false;
+q('#pp').src=localStorage.pic||'/icon.png';q('#pn').value=localStorage.rnm||'';
+q('#pf').onchange=()=>{const f=q('#pf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8);q('#pp').src=localStorage.pic;pic=true};i.src=URL.createObjectURL(f)};
+const H=async(n,p)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rami|'+n+'|'+p)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+q('#ps').onclick=async()=>{
+const nn=q('#pn').value.replace(/[<>&"']/g,'').trim().slice(0,12),cur=q('#po').value,np=q('#pw').value,old=localStorage.acctn||localStorage.rnm||'';
+if(!nn)return toast('اكتب اسمك');
+if(np||cur){if(np.length<4)return toast('كلمة السر الجديدة 4 حروف على الأقل');
+if(localStorage.acct&&await H(old,cur)!==localStorage.acct)return toast('كلمة السر الحالية غالطة');
+localStorage.acct=await H(nn,np);localStorage.acctn=nn}
+else if(nn!==old&&!localStorage.acctn)localStorage.acctn=old;
+let ch=pic;
+if(nn!==(localStorage.rnm||'')){const h=document.querySelector('#hn');if(h){h.value=nn;h.dispatchEvent(new Event('input'));h.dispatchEvent(new Event('change'))}localStorage.rnm=nn;ch=true}
+toast('✅ تم الحفظ');e.remove();if(ch)setTimeout(()=>location.reload(),500)}};
+
 // التسجيل أول مرة
 if(localStorage.acct)return;
-const d=box('<img src="/icon.png" style="width:96px;align-self:center;border-radius:22px"><h3>سجّل حسابك</h3><input id="rn" maxlength="12" placeholder="اسمك"><input id="rp" type="password" placeholder="مدباس (4 على الأقل)"><label>📷 تصويرة (اختياري)<br><input id="rf" type="file" accept="image/*"></label><button class="bt">ابدا</button>'),q=s=>d.querySelector(s);
+const d=box('<img src="/icon.png" style="width:96px;align-self:center;border-radius:22px"><h3>سجّل حسابك</h3><input id="rn" maxlength="12" placeholder="اسمك"><input id="rp" type="password" placeholder="مدباس (4 على الأقل)"><label>📷 تصويرة (اختياري)<br><input id="rf" type="file" accept="image/*"></label><button class="bt">ابدا</button>'),q=s=>d.querySelector(s);d.dataset.lock=1;
 q('#rf').onchange=()=>{const f=q('#rf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8)};i.src=URL.createObjectURL(f)};
 q('button').onclick=async()=>{const nm=q('#rn').value.replace(/[<>&"']/g,'').trim(),pw=q('#rp').value;if(!nm||pw.length<4)return toast('اكتب اسمك ومدباس من 4 حروف على الأقل');
 const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rami|'+nm+'|'+pw)))].map(x=>x.toString(16).padStart(2,'0')).join('');
