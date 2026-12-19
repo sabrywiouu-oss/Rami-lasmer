@@ -34,3 +34,6 @@ body.lx-rose .cd.s{box-shadow:0 0 0 3px #fb7185,0 .4em 1em #000a!important}
 .lx-pop{animation:lxPop .45s ease-out}
 @keyframes lxPop{0%{transform:scale(.88);opacity:.4}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
 @media(max-height:720px){#home{gap:7px;padding-top:calc(env(safe-area-inset-top,0px) + 7px);padding-bottom:8px}#home .lg{width:58px;height:58px}#home h1{font-size:21px}#home .hb{min-height:42px;padding:10px 12px}.lx-summary{padding:7px 10px}}
+
+#hand,.md{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.cd,.bt{touch-action:manipulation}

@@ -327,7 +327,7 @@ body #home::before{content:"";position:fixed;left:-50%;right:-50%;bottom:0;heigh
 const back=$$('button','','',document.body);back.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';back.style.cssText='position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1001;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px;border:2px solid #f5c451;background:#2e1060e6;color:#fff;display:none';
 const pan=()=>[...document.body.children].filter(e=>e.style.zIndex=='99'&&e.style.position=='fixed').pop(),md=()=>document.querySelector('#mo').innerHTML;
 back.onclick=()=>{const o=document.querySelector('.ov:not([data-lock])');if(o){o.remove();return}const p=pan();if(view){view='';sp.style.display='none'}else if(p)p.remove();else if(G){if(confirm('تحب تخرج من الطرح؟'))home()}else if(ONL)home();else modal('')};
-setInterval(()=>{const p=pan();back.style.display=view||p||md()||G||document.querySelector('.ov:not([data-lock])')?'flex':'none';if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر'||x.textContent=='✖')x.style.display='none'})},200);
+setInterval(()=>{const p=pan();back.style.display=view||p||md()||G||document.querySelector('.ov:not([data-lock])')?'flex':'none';if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر'||x.textContent=='✖')x.style.display='none'})},500);
 connect();setInterval(()=>view=='f'&&send({k:'who',ids:Object.keys(friends)}),5000);
 // جسر للترتيب: إضافة صديق من البروفيل ومن البحث
 window.RLSOCIAL={
@@ -466,10 +466,11 @@ st.textContent=`
 @keyframes spinR{to{transform:rotate(360deg)}}
 #home .mn .si{isolation:isolate}
 #home .mn .si>*{position:relative;z-index:2}
-#home .mn .si::before{content:"";position:absolute;left:50%;top:50%;right:auto;bottom:auto;width:700px;height:700px;margin:-350px 0 0 -350px;box-shadow:none;border-radius:0;background:conic-gradient(transparent 0 68%,var(--n) 84%,#fff 98%,transparent 100%);animation:spinR 3.2s linear infinite;will-change:transform;pointer-events:none;z-index:0}
+#home .mn .si::before{content:"";position:absolute;left:50%;top:50%;right:auto;bottom:auto;width:230px;height:230px;margin:-115px 0 0 -115px;box-shadow:none;border-radius:0;background:conic-gradient(transparent 0 68%,var(--n) 84%,#fff 98%,transparent 100%);animation:spinR 3.2s linear infinite;will-change:transform;pointer-events:none;z-index:0}
 #home .mn .si::after{content:"";position:absolute;inset:2.5px;border-radius:17px;background:linear-gradient(160deg,#ffffff14,#ffffff00 50%),#0d0529;box-shadow:inset 0 0 20px color-mix(in srgb,var(--n) 30%,transparent);pointer-events:none;z-index:1}
 #home .mn .si.h1::after{background:linear-gradient(135deg,#ff2bd6cc,#7c3aedcc 60%,#00b8ffcc),#0d0529}
 #home .mn .si.h1{animation:sin .45s cubic-bezier(.2,.9,.3,1.3) backwards}
+#home .mn .si.h1::before,#home .mn .si.h2::before,#home .mn .si:last-child:nth-child(odd)::before{width:430px;height:430px;margin:-215px 0 0 -215px}
 #home .mn{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
 #home .mn .si{min-width:0}
 #home .mn .ml{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
