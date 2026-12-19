@@ -109,7 +109,7 @@ jobs:
             protected void onPause() { super.onPause(); front = false; }
             class Bridge {
               @JavascriptInterface public void land(boolean on) {
-                runOnUiThread(() -> setRequestedOrientation(on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+                runOnUiThread(() -> setRequestedOrientation(on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
               }
               @JavascriptInterface public void share(String t) {
                 startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "شارك الكود"));
@@ -172,5 +172,6 @@ jobs:
         with:
           name: Rami-LASMER
           path: Rami-LASMER.apk
+
 
           
