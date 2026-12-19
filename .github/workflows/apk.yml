@@ -22,7 +22,10 @@ jobs:
           import re, hashlib
           src = open('index.html', encoding='utf-8', newline='').read()
           pat = r"<script>\s*if\('serviceWorker' in navigator[\s\S]*?</script>"
-          ver = hashlib.md5(re.sub(pat, lambda m: '<script src="/update.js"></script>', src).encode()).hexdigest()
+          app = open('app.js', encoding='utf-8', newline='').read()
+          srv = re.sub(pat, lambda m: '<script src="/update.js"></script>', src, count=1)
+          k0 = srv.rindex('</body>')
+          ver = hashlib.md5((srv[:k0] + '<script>' + app + '</script>' + srv[k0:]).encode('utf-8')).hexdigest()
           js = """<script>
           (()=>{
           const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false);
@@ -40,9 +43,9 @@ jobs:
           if(j.files['/']!=='VER')toast('فما نسخة جديدة من اللعبة، اصنع APK جديد')}).catch(()=>{});
           })();
           </script>""".replace('VER', ver)
-          out = re.sub(pat, '', src)
+          out = re.sub(pat, '', src, count=1)
           k = out.rindex('</body>')
-          open('a/app/src/main/assets/index.html', 'w', encoding='utf-8').write(out[:k] + js + '<script>' + open('app.js', encoding='utf-8').read() + '</script>' + out[k:])
+          open('a/app/src/main/assets/index.html', 'w', encoding='utf-8', newline='').write(out[:k] + js + '<script>' + app + '</script>' + out[k:])
           X
           python3 prep.py
           echo "$KEY" | base64 -d > key.p12
@@ -93,9 +96,10 @@ jobs:
             // الأوراق تتقرا من وسط الابليكاسيون عوض ما تتهبط من السيرفر
             private WebResourceResponse local(WebResourceRequest r) {
               String p = r.getUrl().getPath();
-              if (!"rami-lasmer.onrender.com".equals(r.getUrl().getHost()) || p == null || !(r.getUrl().getQuery() == null && p.endsWith(".png"))) return null;
+              if (!"rami-lasmer.onrender.com".equals(r.getUrl().getHost()) || p == null || r.getUrl().getQuery() != null) return null;
               boolean page = p.equals("/");
-            try { return new WebResourceResponse(page ? "text/html" : "image/png", page ? "utf-8" : null, getAssets().open(page ? "index.html" : p.substring(1))); }
+              if (!page && !p.endsWith(".png")) return null;
+              try { return new WebResourceResponse(page ? "text/html" : "image/png", page ? "utf-8" : null, getAssets().open(page ? "index.html" : p.substring(1))); }
               catch (IOException e) { return null; }
             }
             private boolean front;
@@ -172,6 +176,7 @@ jobs:
         with:
           name: Rami-LASMER
           path: Rami-LASMER.apk
+
 
 
           
