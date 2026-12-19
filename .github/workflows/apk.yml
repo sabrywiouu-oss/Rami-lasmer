@@ -73,7 +73,7 @@ jobs:
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
             <uses-permission android:name="android.permission.VIBRATE"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-            <application android:label="Rami LASMER" android:icon="@drawable/icon"
+            <application android:label="LASMER GAMING" android:icon="@drawable/icon"
               android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
               <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
                 android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
@@ -127,7 +127,7 @@ jobs:
                   n = new android.app.Notification.Builder(MainActivity.this, "turn");
                 } else n = new android.app.Notification.Builder(MainActivity.this);
                 Intent open = new Intent(MainActivity.this, MainActivity.class);
-                m.notify(1, n.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("رامي LASMER").setContentText("جا دورك!").setAutoCancel(true)
+                m.notify(1, n.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("LASMER GAMING").setContentText("جا دورك!").setAutoCancel(true)
                   .setContentIntent(android.app.PendingIntent.getActivity(MainActivity.this, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE)).build());
               }
             }
