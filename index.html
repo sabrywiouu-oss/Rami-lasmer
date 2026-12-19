@@ -641,7 +641,9 @@ function startOnline(){const L=PL.slice(0,S.n||4).map(x=>({uid:x.id,name:x.id==U
 SEATS=L.map(x=>x.uid);ST=1;bc({t:'start',seats:SEATS,S});newGame(L)}
 function newGame(L){hideHome();G={P:L.map(x=>({name:x.name,score:0,hand:[],pend:[],melded:0,bot:x.bot})),S:{...S},dealer:-1,vote:0,chat:[],sel:new Set()};deal(1)}
 function deal(q){const n=G.P.length;G.tn=0;G.tkM=0;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.pick=0;G.tookD=null;G.sel=new Set();
-G.P.forEach(p=>{p.hand=G.stock.splice(0,14);p.melded=0;p.pend=[];p.ord=0});G.dealer=(G.dealer+1)%n;G.turn=G.dealer;G.phase='play';G.P[G.turn].hand.push(G.stock.pop());
+G.dealer=(G.dealer+1)%n;G.turn=G.dealer;G.phase='play';G.P.forEach(p=>{p.hand=[];p.melded=0;p.pend=[];p.ord=0});
+// توزيع بالدور: صاحب الدور 3 أوراق والباقي ورقتين ورقتين، ثم ورقتين لكل واحد حتى 14 (وصاحب الدور 15)
+for(let r=0;r<7;r++)for(let k=0;k<n;k++)G.P[(G.turn+k)%n].hand.push(...G.stock.splice(0,r==0&&k==0?3:2));
 modal('');render();}
 
 let BM=0,LT={};
@@ -750,7 +752,7 @@ const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){$('#han
 if(g&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>G&&render());
 home();
-</script><script src="/enhancements.js?v=2"></script><script>
+</script><script src="/enhancements.js?v=2"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=1"></script><script>
 if('serviceWorker' in navigator&&'caches' in window){
 navigator.serviceWorker.register('/sw.js').catch(()=>{});
 let busy=0;
