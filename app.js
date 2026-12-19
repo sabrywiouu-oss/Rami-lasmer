@@ -168,7 +168,7 @@ tr(document.body);new MutationObserver(()=>tr(document.body)).observe(document.b
 })();
 
 // التلفون يتقلب وحدو وقت اللعب
-(()=>{let on=false;setInterval(()=>{const g=!!G;if(g!=on&&window.Android){on=g;Android.land(g)}},200)})();
+(()=>{let on=null;setInterval(()=>{const g=!!G;if(g!==on&&window.Android){on=g;Android.land(g)}},200)})();
   
 
 // رجوع للغرفة (في الأبليكاسيون برك)
