@@ -3,6 +3,8 @@ on: workflow_dispatch
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,6 +28,7 @@ jobs:
           srv = re.sub(pat, lambda m: '<script src="/update.js"></script>', src, count=1)
           k0 = srv.rindex('</body>')
           ver = hashlib.md5((srv[:k0] + '<script>' + app + '</script>' + srv[k0:]).encode('utf-8')).hexdigest()
+          ico = hashlib.md5(open('icon.png', 'rb').read()).hexdigest()
           js = """<script>
           (()=>{
           const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false);
@@ -39,10 +42,14 @@ jobs:
           if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
           const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
           if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
+          const up=document.createElement('a');up.className='bt';
+          up.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:99;text-align:center;text-decoration:none;display:none';
+          up.href='https://github.com/${{ github.repository }}/releases/latest/download/Rami-LASMER.apk';
+          up.textContent='⬇️ فما تحديث جديد للتطبيق، اضغط باش تحمّلو';document.body.appendChild(up);
           fetch('/files.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
-          if(j.files['/']!=='VER')toast('فما نسخة جديدة من اللعبة، اصنع APK جديد')}).catch(()=>{});
+          if(j.files['/']!=='VER'||j.files['/icon.png']!=='ICO')up.style.display='block'}).catch(()=>{});
           })();
-          </script>""".replace('VER', ver)
+          </script>""".replace('VER', ver).replace('ICO', ico)
           out = re.sub(pat, '', src, count=1)
           k = out.rindex('</body>')
           open('a/app/src/main/assets/index.html', 'w', encoding='utf-8', newline='').write(out[:k] + js + '<script>' + app + '</script>' + out[k:])
@@ -51,6 +58,21 @@ jobs:
           echo "$KEY" | base64 -d > key.p12
           test -s key.p12 || { echo "KEYSTORE secret ناقص"; exit 1; }
           cp icon.png a/app/src/main/res/drawable-nodpi/icon.png
+          mkdir -p a/app/src/main/res/mipmap-nodpi a/app/src/main/res/mipmap-anydpi-v26 a/app/src/main/res/drawable a/app/src/main/res/values
+          cp icon.png a/app/src/main/res/mipmap-nodpi/ic_launcher.png
+          cat > a/app/src/main/res/values/colors.xml <<'X'
+          <resources><color name="icbg">#0b1226</color></resources>
+          X
+          cat > a/app/src/main/res/drawable/icon_fg.xml <<'X'
+          <inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/icon"
+            android:insetLeft="16.67%" android:insetRight="16.67%" android:insetTop="16.67%" android:insetBottom="16.67%"/>
+          X
+          cat > a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'X'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/icbg"/>
+            <foreground android:drawable="@drawable/icon_fg"/>
+          </adaptive-icon>
+          X
           cat > a/settings.gradle <<'X'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -73,7 +95,7 @@ jobs:
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
             <uses-permission android:name="android.permission.VIBRATE"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-            <application android:label="LASMER GAMING" android:icon="@drawable/icon"
+            <application android:label="LASMER GAMING" android:icon="@mipmap/ic_launcher"
               android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
               <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
                 android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
@@ -176,6 +198,12 @@ jobs:
         with:
           name: Rami-LASMER
           path: Rami-LASMER.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag --repo ${{ github.repository }} || true
+          gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "LASMER GAMING" --notes "build ${{ github.run_number }}"
 
 
 
