@@ -596,7 +596,7 @@ let MY=0,HOST=1,ONL=0;const me=()=>G.P[MY],req=()=>S.mane;
 let TQ=null,LTN=-1,HB=0;function toast(t,all){if(TQ)TQ.push({t,all});const e=$('#ts');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',2600)}
 function modal(h){if(G&&!h)G.mod='';$('#mo').innerHTML=h?`<div class="md"><div class="mc">${h}</div></div>`:''}
 function pen(p,n,m){p.score+=n;toast(`${p.name}: +${n} عقوبة — ${m}`,1)}
-const LIVE=()=>PL,PEERS='lasmer-rami-',ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};let UID,PL=[],RC=null,ST=0,SEATS=[],sy,PEER=null,CONNS=[],HC=null;
+const LIVE=()=>PL,PEERS='lasmer-rami-',ICE={};let UID,PL=[],RC=null,ST=0,SEATS=[],sy,PEER=null,CONNS=[],HC=null;
 try{UID=localStorage.rid||(localStorage.rid=Math.random().toString(36).slice(2,10));S.name=localStorage.rnm||''}catch(e){UID=Math.random().toString(36).slice(2,10)}
 const cl=s=>String(s||'').replace(/[<>&"']/g,'').slice(0,12),sn=v=>{S.name=cl(v);try{localStorage.rnm=S.name}catch(e){}};const bc=m=>CONNS.forEach(c=>{try{if(c.open)c.send(m)}catch(e){}});
 const ser=()=>JSON.stringify(G,(k,v)=>{if((k=='by'||k=='o'||k=='tkBy')&&v&&v.hand)return{__p:G.P.indexOf(v)};if(k=='sel')return 0;if(k=='vote')return v?{by:v.by,ok:v.ok,s:v.s}:0;return v});
@@ -766,7 +766,7 @@ const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){$('#han
 if(g&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>G&&render());
 home();
-</script><script src="/enhancements.js?v=2"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=1"></script><script>
+</script><script src="/enhancements.js?v=3"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=2"></script><script>
 if('serviceWorker' in navigator&&'caches' in window){
 navigator.serviceWorker.register('/sw.js').catch(()=>{});
 let busy=0;

@@ -48,28 +48,30 @@ function profileData(){
   const p=LS('lasmer_profile_v2',{})||{};
   let name='';try{name=String((typeof S!=='undefined'&&S.name)||localStorage.rnm||'').trim().slice(0,20)}catch(_){}
   let pic='';try{pic=localStorage.pic||''}catch(_){}
-  return {name,xp:Math.max(0,Math.floor(+p.xp||0)),rounds:Math.max(0,Math.floor(+p.games||0)),secs:playS,src:pic||p.avatar||''};
+  return {name,xp:Math.max(0,Math.floor(+p.xp||0)),rounds:Math.max(0,Math.floor(+p.rounds||0)),secs:playS,src:pic||p.avatar||''};
 }
 let lastSig='';
 async function syncProfile(){
   if(!ready())return;
   const d=profileData();if(!d.name)return;
-  const av=await shrink(d.src),sig=d.name+'|'+d.xp+'|'+d.rounds+'|'+Math.floor(d.secs/60)+'|'+(av?av.length:0);
+  const av=await shrink(d.src),sig=d.name+'|'+d.rounds+'|'+Math.floor(d.secs/60)+'|'+(av?av.length:0);
   if(sig===lastSig)return;
-  const base={p_id:await myId(),p_token:await myToken(),p_name:d.name,p_avatar:av,p_xp:d.xp};
-  const call=b=>fetch(CFG.url+'/rest/v1/rpc/rl_save_profile',{method:'POST',headers:hdr(),body:JSON.stringify(b)});
-  let r=await call({...base,p_seconds:Math.min(d.secs,1e8),p_rounds:Math.min(d.rounds,1e7)});
-  if(!r.ok&&r.status===404)r=await call(base);
+  // الـ XP ما عادش يتبعث من التليفون: السيرفر يحسبو من النتائج المسجلة
+  const body={p_id:await myId(),p_token:await myToken(),p_name:d.name,p_avatar:av,p_seconds:Math.min(d.secs,1e6),p_rounds:Math.min(d.rounds,1e6)};
+  const r=await fetch(CFG.url+'/rest/v1/rpc/rl_save_profile',{method:'POST',headers:hdr(),body:JSON.stringify(body)});
   if(r.ok)lastSig=sig;
 }
 
 /* ---------- حفظ النتائج ---------- */
 const queue=()=>LS(QK,[]);
 const setQueue=q=>{try{localStorage[QK]=JSON.stringify(q.slice(-30))}catch(_){}};
+const rejected=new Set();
 async function send(row){
-  const r=await fetch(CFG.url+'/rest/v1/rl_results',{method:'POST',headers:{...hdr(),Prefer:'return=minimal'},body:JSON.stringify(row)});
-  if(r.ok||r.status===409)return true;        // 409 = نفس النتيجة تسجلت قبل
-  if(r.status>=400&&r.status<500&&r.status!==401&&r.status!==403&&r.status!==429)return true; // نتيجة مرفوضة: ما نعاودوش
+  // النتيجة تتبعث عبر دالة محمية بالـ token (ما فماش كتابة مباشرة في الجدول)
+  const body={p_rid:row.id,p_id:row.player_id,p_token:await myToken(),p_name:row.player_name,p_mode:row.mode,p_players:row.players_count,p_score:row.final_score,p_rank:row.rank,p_target:row.target};
+  const r=await fetch(CFG.url+'/rest/v1/rpc/rl_submit_result',{method:'POST',headers:hdr(),body:JSON.stringify(body)});
+  if(r.ok)return true;
+  if(r.status>=400&&r.status<500&&![401,403,404,429].includes(r.status)){rejected.add(row.id);return true}  // نتيجة مرفوضة: ما نعاودوش
   throw new Error('http '+r.status);
 }
 let flushing=false;
@@ -94,7 +96,7 @@ async function record(g){
   setQueue([...queue(),row]);
   await flush();
   syncProfile().catch(()=>{});
-  if(!queue().some(x=>x.id===row.id))say('🏆 تسجلت نتيجتك في الترتيب');
+  if(!queue().some(x=>x.id===row.id)&&!rejected.has(row.id))say('🏆 تسجلت نتيجتك في الترتيب');
 }
 
 // نكتشفو نهاية اللعبة (على كل الأجهزة) من حالة اللعبة نفسها
