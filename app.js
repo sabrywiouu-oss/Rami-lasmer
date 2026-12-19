@@ -463,13 +463,17 @@ st.textContent=`
 #mo .sw2.on{border-color:#00e5ff;background:#00e5ff14;box-shadow:0 0 14px #00e5ff88}
 #mo .sw2 .pv{border-radius:12px}
 #mo .mc input,.bx input{background:#14083acc;border:1.5px solid #ffd54a;border-radius:14px}
-@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
-@keyframes spinA{to{--a:360deg}}
+@keyframes spinR{to{transform:rotate(360deg)}}
+#home .mn .si{isolation:isolate}
+#home .mn .si>*{position:relative;z-index:2}
+#home .mn .si::before{content:"";position:absolute;left:50%;top:50%;right:auto;bottom:auto;width:700px;height:700px;margin:-350px 0 0 -350px;box-shadow:none;border-radius:0;background:conic-gradient(transparent 0 68%,var(--n) 84%,#fff 98%,transparent 100%);animation:spinR 3.2s linear infinite;will-change:transform;pointer-events:none;z-index:0}
+#home .mn .si::after{content:"";position:absolute;inset:2.5px;border-radius:17px;background:linear-gradient(160deg,#ffffff14,#ffffff00 50%),#0d0529;box-shadow:inset 0 0 20px color-mix(in srgb,var(--n) 30%,transparent);pointer-events:none;z-index:1}
+#home .mn .si.h1::after{background:linear-gradient(135deg,#ff2bd6cc,#7c3aedcc 60%,#00b8ffcc),#0d0529}
+#home .mn .si.h1{animation:sin .45s cubic-bezier(.2,.9,.3,1.3) backwards}
 #home .mn{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
 #home .mn .si{min-width:0}
 #home .mn .ml{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 #home .mn .si.h1 .ml,#home .mn .si.h2 .ml{flex:1}
-#home .mn .si::before{left:0;right:0;top:0;bottom:0;height:auto;box-shadow:none;border-radius:inherit;padding:2.5px;background:conic-gradient(from var(--a),transparent 0 68%,var(--n) 84%,#fff 98%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;filter:drop-shadow(0 0 4px var(--n));pointer-events:none;animation:spinA 3.2s linear infinite}
 `;
 document.head.appendChild(st);
 })();
