@@ -1,3 +1,29 @@
+/* LASMER icon live-update: اللوغو يتبدّل من السيرفر بلا build جديد للـ APK */
+(()=>{
+const K='lasmer_icv',RX=/\/icon\.png(\?.*)?$/;
+let v='';try{v=localStorage.getItem(K)||''}catch(_){}
+const url=()=>'/icon.png?t='+v;
+const fix=i=>{
+  if(!v||i.dataset.icbad)return;
+  const s=i.getAttribute('src')||'';
+  if(!RX.test(s)||s===url())return;
+  if(!i.dataset.icl){i.dataset.icl=1;i.addEventListener('error',()=>{if((i.getAttribute('src')||'').includes('?t=')){i.dataset.icbad=1;i.src='/icon.png'}})}
+  i.src=url();
+};
+const scan=()=>document.querySelectorAll('img').forEach(fix);
+const start=()=>{
+  scan();
+  new MutationObserver(ms=>ms.forEach(m=>{
+    if(m.type==='attributes'){if(m.target.tagName==='IMG')fix(m.target);return}
+    m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==='IMG')fix(n);else if(n.querySelectorAll)n.querySelectorAll('img').forEach(fix)})
+  })).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+  fetch('/files.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
+    const n=j&&j.files&&j.files['/icon.png'];if(!n||n===v)return;
+    v=n;try{localStorage.setItem(K,n)}catch(_){}scan();
+  }).catch(()=>{});
+};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
 /* LASMER Community enhancements v2 - local profile, progression and cosmetics */
 (()=>{
 'use strict';

@@ -54,3 +54,8 @@ body #sp .bt{flex:none;padding:0 18px;border-radius:16px;border:1.6px solid #fff
 #sp .fr-e{padding:14px;border-radius:16px;border:1px dashed #ffffff33;color:#c9b8ff;font:600 13px Rubik,sans-serif;text-align:center}
 /* نوقف الأنيميشن لي تحت الصفحات المفتوحة */
 html.cov #home .mn .si::before,html.cov #home .an1,html.cov #home .lg{animation-play-state:paused!important}
+
+/* LASMER logo square: التصميم الجديد مربّع بزوايا مدوّرة، موش دايرة */
+.lg,#spl img,img.an1{border-radius:22%!important;object-fit:contain!important;border-color:transparent!important}
+#spl img{border:0!important}
+.hd img{border-radius:22%!important;object-fit:contain!important}
