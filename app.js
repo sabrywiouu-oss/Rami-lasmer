@@ -112,8 +112,6 @@ if(n++%5==0)send({xp:xp()});
 // قائمة في الصفحة الأولى
 const panel=()=>{const d=el('div','position:fixed;inset:0;z-index:99;background:#12062bf5;color:#fff;overflow:auto;padding:40px 22px;text-align:center;font:600 18px/1.9 sans-serif','');const b=el('button','width:100%;margin-top:16px','✖',d);b.className='bt';b.onclick=()=>d.remove();return [d,b]};
 const home=(t,f)=>{const b=el('button','',t,Q('#home'));b.className='hb rm';b.onclick=f};
-home('🏆 الترتيب',()=>{const[d,b]=panel(),all={...XP,[localStorage.rnm||'انت']:xp()};
-Object.entries(all).sort((a,c)=>c[1]-a[1]).forEach(([k,v],i)=>d.insertBefore(el('div','',(i+1)+'. '+k+' — '+v+' XP',d),b))});
 home('🎓 تعلّم تلعب',()=>{const steps=['1️⃣ اسحب ورقة من الكادوس، ولا هز المطيّشة.','2️⃣ اختار 3 وراق ولا أكثر: نفس الرقم بألوان مختلفة، ولا متتابعين من نفس اللون.','3️⃣ انزل على «نزّل تركيبة»، ومبعد «منعة» كي توصل للنقاط المطلوبة.','4️⃣ اختار ورقة وطيّشها باش يتعدى دورك.','✅ جرب توة ضد البوت الساهل!'];
 let i=0;const[d,b]=panel(),t=el('p','',steps[0],d),nx=el('button','width:100%','▶',d);nx.className='bt g';nx.onclick=()=>t.textContent=steps[i=(i+1)%steps.length]});
 
@@ -207,7 +205,7 @@ const st=$$('style','',`#home>:not(#sx){display:none!important}#sx{width:100%;di
 const sx=$$('div');sx.id='sx';document.querySelector('#home').prepend(sx);
 const sp=$$('div','','',document.body);sp.id='sp';
 const q=$$('input','','',sp),go=$$('button','bt','🔍 لوّج',sp),list=$$('div','','',sp);
-q.placeholder='اسم صاحبك';go.onclick=()=>q.value.trim()&&send({k:'find',q:q.value.trim()});
+q.placeholder='اسم صاحبك';go.onclick=()=>{const v=q.value.trim();if(!v)return;if(window.RLBOARD&&RLBOARD.search){sp.style.display='none';view='';RLBOARD.search(v);return}send({k:'find',q:v})};
 const row=(txt,btns)=>{const r=$$('div','sr','',list);$$('span','',txt,r);btns.forEach(([t,f])=>$$('button','',t,r).onclick=f)};
 function draw(){list.innerHTML='';
 found.forEach(u=>row('👤 '+u.name,friends[u.id]?[]:[['إرسال طلب',()=>{send({k:'req',to:u.id});toast('تبعث الطلب')}]]));
@@ -246,6 +244,16 @@ const pan=()=>[...document.body.children].filter(e=>e.style.zIndex=='99'&&e.styl
 back.onclick=()=>{const p=pan();if(view){view='';sp.style.display='none'}else if(p)p.remove();else if(G){if(confirm('تحب تخرج من الطرح؟'))home()}else if(ONL)home();else modal('')};
 setInterval(()=>{const p=pan();back.style.display=view||p||md()||G?'flex':'none';if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر')x.style.display='none'})},200);
 connect();setInterval(()=>view=='f'&&send({k:'who',ids:Object.keys(friends)}),5000);
+// جسر للترتيب: إضافة صديق من البروفيل ومن البحث
+window.RLSOCIAL={
+isFriend:id=>!!friends[id],
+isSent:id=>{const s=load('rl_sent',{});return !!s[id]&&Date.now()-s[id]<2592e5},
+request:(id,nm)=>{if(!/^[0-9a-f]{16}$/.test(String(id)))return false;if(friends[id])return false;
+if(!name()){toast('اكتب اسمك أول');return false}
+if(!ws||ws.readyState!=1){toast('ما فماش اتصال، عاود بعد شوية');return false}
+hello();if(reqs[id]){send({k:'acc',to:id});toast('✅ Accepted: '+nm)}else{send({k:'req',to:id});toast('✅ Request sent: '+nm)}
+const s=load('rl_sent',{});s[id]=Date.now();save('rl_sent',s);return true}
+};
 })();
 
 // 2027: نسخ، تصميم، موسيقى، إعدادات، تسجيل

@@ -12,12 +12,11 @@ async function check(){
     if(!todo.length&&!gone.length){busy=0;return}
     const total=todo.reduce((a,n)=>a+size[n],0),d=document.createElement('div');
     d.style.cssText='position:fixed;inset:0;z-index:999;background:#12062b;color:#fff;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;font:700 19px Rubik,sans-serif;direction:rtl';
-    d.innerHTML=`<div>${r?'🔄 فما ميزاجور':'📥 تحميل اللعبة'}</div><div id="ui">${mb(total)}</div><progress id="up" max="100" value="0" style="width:min(320px,70%);height:16px" hidden></progress><button id="ug" class="bt" style="flex:none;padding:10px 34px">${r?'حدّث':'حمّل'}</button>${r?'<button id="ul" class="bt g" style="flex:none;padding:6px 20px">بعدين</button>':''}`;
+    d.innerHTML=`<div>${r?'🔄 نحدّثو اللعبة...':'📥 نحمّلو اللعبة...'}</div><div id="ui">${mb(total)}</div><progress id="up" max="100" value="0" style="width:min(320px,70%);height:16px" hidden></progress><button id="ug" class="bt" style="flex:none;padding:10px 34px" hidden>عاود</button>`;
     document.body.appendChild(d);
     const q=s=>d.querySelector(s);
-    if(r)q('#ul').onclick=()=>{d.remove();busy=0};
     q('#ug').onclick=async()=>{
-      q('#ug').hidden=true;if(r)q('#ul').hidden=true;q('#up').hidden=false;
+      q('#ug').hidden=true;q('#up').hidden=false;
       let done=0;
       const show=()=>{const p=total?Math.min(100,Math.floor(done*100/total)):100;q('#up').value=p;q('#ui').textContent=`${p}% — ${(done/1048576).toFixed(2)} / ${(total/1048576).toFixed(2)} ميڨا`};
       try{
@@ -32,8 +31,9 @@ async function check(){
         for(const n of gone)await c.delete(n);
         await c.put('/__files',new Response(JSON.stringify(next)));
         if(r)location.reload();else{d.remove();busy=0}
-      }catch(e){q('#ui').textContent='تقطع الأنترنات، عاود';q('#ug').hidden=false;q('#ug').textContent='عاود';if(r)q('#ul').hidden=false}
+      }catch(e){q('#ui').textContent='تقطع الأنترنات، عاود';q('#ug').hidden=false;q('#ug').textContent='عاود'}
     };
+    q('#up').hidden=false;q('#ug').onclick();
   }catch(e){busy=0}
 }
 check();

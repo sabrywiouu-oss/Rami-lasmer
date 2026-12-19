@@ -40,19 +40,26 @@ function shrink(src){
     }catch(_){res(fallback())}
   });
 }
+/* وقت اللعب: نحسبو الثواني اللي اللعبة مفتوحة فيها وظاهرة */
+const PS='rl_play_s';
+let playS=Math.max(0,Math.floor(+LS(PS,0)||0));
+setInterval(()=>{if(document.hidden)return;playS+=10;try{localStorage[PS]=JSON.stringify(playS)}catch(_){}},10000);
 function profileData(){
   const p=LS('lasmer_profile_v2',{})||{};
   let name='';try{name=String((typeof S!=='undefined'&&S.name)||localStorage.rnm||'').trim().slice(0,20)}catch(_){}
   let pic='';try{pic=localStorage.pic||''}catch(_){}
-  return {name,xp:Math.max(0,Math.floor(+p.xp||0)),src:pic||p.avatar||''};
+  return {name,xp:Math.max(0,Math.floor(+p.xp||0)),rounds:Math.max(0,Math.floor(+p.games||0)),secs:playS,src:pic||p.avatar||''};
 }
 let lastSig='';
 async function syncProfile(){
   if(!ready())return;
   const d=profileData();if(!d.name)return;
-  const av=await shrink(d.src),sig=d.name+'|'+d.xp+'|'+(av?av.length:0);
+  const av=await shrink(d.src),sig=d.name+'|'+d.xp+'|'+d.rounds+'|'+Math.floor(d.secs/60)+'|'+(av?av.length:0);
   if(sig===lastSig)return;
-  const r=await fetch(CFG.url+'/rest/v1/rpc/rl_save_profile',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:await myId(),p_token:await myToken(),p_name:d.name,p_avatar:av,p_xp:d.xp})});
+  const base={p_id:await myId(),p_token:await myToken(),p_name:d.name,p_avatar:av,p_xp:d.xp};
+  const call=b=>fetch(CFG.url+'/rest/v1/rpc/rl_save_profile',{method:'POST',headers:hdr(),body:JSON.stringify(b)});
+  let r=await call({...base,p_seconds:Math.min(d.secs,1e8),p_rounds:Math.min(d.rounds,1e7)});
+  if(!r.ok&&r.status===404)r=await call(base);
   if(r.ok)lastSig=sig;
 }
 
@@ -108,17 +115,28 @@ async function fetchBoard(ids,lim){
   return r.json();
 }
 const okImg=a=>typeof a==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(a);
-function html(kind,rows,me,note){
+const lvl=xp=>Math.floor((+xp||0)/100)+1;
+const dur=n=>{n=Math.max(0,Math.floor(+n||0));const h=Math.floor(n/3600),m=Math.floor(n%3600/60);return h?h+' ساعة و '+m+' دقيقة':m+' دقيقة'};
+let lastRows=[],lastMe='',lastKind='friends',lastQ='',lastNote='',cur='board';
+const rel=(id,me)=>{if(!id||id===me)return'me';const S=window.RLSOCIAL;if(!S)return'none';return S.isFriend(id)?'friend':S.isSent(id)?'sent':'none'};
+const addUI=(p,i,me)=>{const r=rel(p.player_id,me);if(r==='me')return'';if(r==='friend')return'<span class="rl-st ok">✓ Friends</span>';if(r==='sent')return'<span class="rl-st">⏳ Request sent</span>';return`<button class="rl-add" onclick="event.stopPropagation();RLBOARD.add(${i})">➕ Add</button>`};
+function html(kind,rows,me,note,q){
   const tab=(k,l)=>`<button class="rl-tab${kind===k?' on':''}" onclick="RLBOARD.open('${k}')">${l}</button>`;
+  const sb=`<div class="rl-sb"><input id="rl-q" maxlength="20" placeholder="🔍 ابحث عن لاعب بالاسم" value="${safe(q||'')}" onkeydown="if(event.key==='Enter')RLBOARD.search()"><button onclick="RLBOARD.search()">بحث</button></div>`;
   let body;
   if(note)body=`<div class="rl-note">${note}</div>`;
   else if(!rows.length)body='<div class="rl-note">ما فما حتى لاعب مسجل توا. العب مباراة أونلاين كاملة باش يظهر اسمك هنا.</div>';
   else body='<div class="rl-list">'+rows.map((p,i)=>{
-    const c=i<3?i+1:4;
+    const c=kind==='search'?4:(i<3?i+1:4);
     const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:'🃏';
-    return `<div class="rl-r c${c}${p.player_id===me?' me':''}"><div class="rl-n">${i+1}</div><div class="rl-a">${av}</div><div class="rl-i"><b>${safe(p.player_name)}</b><small>✨ ${+p.xp||0} XP　🎮 ${+p.games||0} مباراة</small></div></div>`;
+    return `<div class="rl-r c${c}${p.player_id===me?' me':''}" onclick="RLBOARD.player(${i})"><div class="rl-n">${kind==='search'?'•':i+1}</div><div class="rl-a">${av}</div><div class="rl-i"><b>${safe(p.player_name)}</b><small>⭐ مستوى ${lvl(p.xp)}　✨ ${+p.xp||0} XP</small></div>${kind==='friends'?'':addUI(p,i,me)}</div>`;
   }).join('')+'</div>';
-  return `<div class="rl-panel"><h3>🏆 الترتيب</h3><div class="rl-tabs">${tab('friends','👥 الأصحاب')}${tab('world','🌍 العالمي')}</div>${body}<div class="rl-hint">اضغط خارج المستطيل للرجوع</div></div>`;
+  return `<div class="rl-panel"><h3>🏆 الترتيب</h3><div class="rl-tabs">${tab('friends','👥 الأصدقاء')}${tab('world','🌍 Global')}</div>${sb}${body}<div class="rl-hint">اضغط على لاعب باش تشوف البروفيل متاعو</div></div>`;
+}
+function profileHtml(p,i){
+  const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:'🃏';
+  const st=(l,v)=>`<div class="rl-s"><small>${l}</small><b>${v}</b></div>`;
+  return `<div class="rl-panel"><div class="rl-pf"><div class="rl-a big">${av}</div><b>${safe(p.player_name)}</b></div><div class="rl-stats">${st('⭐ المستوى',lvl(p.xp))}${st('✨ XP',+p.xp||0)}${st('🃏 الطرح',+p.rounds||0)}${st('⏱ وقت اللعب',dur(p.play_seconds))}${st('🎮 مباريات أونلاين',+p.games||0)}${st('🏆 انتصارات',+p.wins||0)}</div><div class="rl-act">${addUI(p,i,lastMe)}</div><button class="bt" style="width:100%;margin-top:12px" onclick="RLBOARD.back()">رجوع</button></div>`;
 }
 function show(h){
   modal(h);
@@ -126,7 +144,7 @@ function show(h){
   if(o)o.addEventListener('click',e=>{if(e.target===o)modal('')});
 }
 async function open(kind){
-  kind=kind==='world'?'world':'friends';
+  kind=kind==='world'?'world':'friends';cur='board';lastQ='';lastNote='';
   if(typeof modal!=='function')return;
   if(!ready()){show(html(kind,[],'','الترتيب باش يخدم يلزم تفعيل Supabase (مفتاح Publishable ما تزادش بعد).'));return}
   show(html(kind,[],'','⏳ نحمّل الترتيب...'));
@@ -136,16 +154,38 @@ async function open(kind){
     const ids=kind==='friends'?[me,...Object.keys(LS('friends',{}))]:null;
     const rows=await fetchBoard(ids,kind==='friends'?30:20);
     if(!document.querySelector('#mo .rl-panel'))return;   // سكّرها قبل ما يوصل الرد
+    lastRows=rows;lastMe=me;lastKind=kind;
     show(html(kind,rows,me,''));
   }catch(e){if(document.querySelector('#mo .rl-panel'))show(html(kind,[],'','ما نجمناش نحملو الترتيب توا. تأكد من الانترنت وجرّب مرة أخرى.'))}
 }
-window.RLBOARD={open};
+function player(i){const p=lastRows[i];if(!p)return;cur='profile';show(profileHtml(p,i))}
+function back(){cur='board';show(html(lastKind,lastRows,lastMe,lastNote,lastQ))}
+function add(i){const p=lastRows[i],S=window.RLSOCIAL;if(!p||!S)return;if(!S.request(p.player_id,p.player_name))return;if(cur==='profile')show(profileHtml(p,i));else show(html(lastKind,lastRows,lastMe,lastNote,lastQ))}
+async function search(q){
+  if(typeof modal!=='function')return;
+  if(q==null){const e=document.getElementById('rl-q');q=e?e.value:''}
+  q=String(q).trim().slice(0,20);
+  if(q.length<2){say('اكتب حرفين على الأقل');return}
+  cur='board';lastKind='search';lastQ=q;lastRows=[];
+  if(!ready()){lastNote='الترتيب باش يخدم يلزم تفعيل Supabase.';show(html('search',[],'',lastNote,q));return}
+  lastNote='⏳ نبحثو...';show(html('search',[],'',lastNote,q));
+  try{
+    const me=await myId();
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_search',{method:'POST',headers:hdr(),body:JSON.stringify({p_q:q,p_limit:15})});
+    if(!r.ok)throw new Error('http '+r.status);
+    const rows=await r.json();
+    if(!document.querySelector('#mo .rl-panel'))return;
+    lastRows=rows;lastMe=me;lastNote=rows.length?'':'ما لقينا حتى لاعب بهالاسم. تظهر برك اللاعبين اللي فتحو اللعبة بآخر نسخة.';
+    show(html('search',rows,me,lastNote,q));
+  }catch(e){if(document.querySelector('#mo .rl-panel')){lastNote='ما نجمناش نبحثو توا. تأكد من الانترنت وجرّب مرة أخرى.';show(html('search',[],'',lastNote,q))}}
+}
+window.RLBOARD={open,player,back,add,search};
 
 /* ---------- الأزرار في الصفحة الرئيسية + الستايل ---------- */
 function addStyle(){
   if(document.getElementById('rl-style'))return;
   const s=document.createElement('style');s.id='rl-style';
-  s.textContent='.rl-actions{width:min(100%,420px);display:grid;grid-template-columns:1fr 1fr;gap:8px}'+
+  s.textContent='.rl-actions{width:min(100%,420px);display:grid;grid-template-columns:1fr;gap:8px}'+
   '.rl-btn{min-height:43px;border:1px solid #f5c45199;border-radius:13px;background:linear-gradient(145deg,#67420c,#352006);color:#ffe6a0;font:700 13px Rubik,sans-serif;cursor:pointer}'+
   '.rl-panel{direction:rtl;text-align:right;color:#fff;width:min(92vw,420px)}.rl-panel h3{margin-bottom:6px;text-align:center}'+
   '.rl-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}'+
@@ -161,7 +201,14 @@ function addStyle(){
   '.rl-n{font:800 22px Rubik,sans-serif;width:28px;text-align:center}'+
   '.rl-a{width:48px;height:48px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#0004;border:2px solid #ffffff88;font-size:22px;flex:none}.rl-a img{width:100%;height:100%;object-fit:cover}'+
   '.rl-i{display:grid;gap:2px;min-width:0}.rl-i b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl-i small{font-size:12px;opacity:.9}'+
-  '.rl-hint{margin-top:8px;text-align:center;color:#c4b5d8;font-size:11px}';
+  '.rl-hint{margin-top:8px;text-align:center;color:#c4b5d8;font-size:11px}'+
+  '.rl-r{cursor:pointer}.rl-r:active{filter:brightness(1.15)}.rl-i{flex:1}'+
+  '.rl-sb{display:flex;gap:6px;margin-bottom:8px}.rl-sb input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #a855f7;background:#24104a;color:#fff;font:600 14px Rubik,sans-serif}.rl-sb button{flex:none;border:0;border-radius:10px;padding:0 14px;background:linear-gradient(#8b3df0,#5b21b6);color:#fff;font:700 13px Rubik,sans-serif}'+
+  '.rl-add{flex:none;border:0;border-radius:10px;padding:8px 11px;background:#fff;color:#4c1d95;font:800 12px Rubik,sans-serif}'+
+  '.rl-st{flex:none;border-radius:8px;padding:5px 8px;background:#0007;color:#fff;font:700 11px Rubik,sans-serif}.rl-st.ok{background:#16a34a}'+
+  '.rl-act{text-align:center;margin-top:12px}.rl-act .rl-add{padding:11px 28px;font-size:15px;background:linear-gradient(#8b3df0,#5b21b6);color:#fff}.rl-act .rl-st{display:inline-block;padding:9px 16px;font-size:14px}'+
+  '.rl-a.big{width:88px;height:88px;font-size:38px}.rl-pf{display:grid;justify-items:center;gap:6px;margin-bottom:12px}.rl-pf b{font-size:20px}'+
+  '.rl-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rl-s{display:grid;gap:3px;text-align:center;padding:11px 6px;border-radius:12px;background:#ffffff0f;border:1px solid #ffffff22}.rl-s small{color:#c4b5d8;font-size:12px}.rl-s b{font-size:17px}';
   document.head.appendChild(s);
 }
 function addButtons(){
@@ -169,7 +216,7 @@ function addButtons(){
   if(!home||document.querySelector('#rl-actions'))return;
   addStyle();
   const b=document.createElement('div');b.id='rl-actions';b.className='rl-actions';
-  b.innerHTML='<button class="rl-btn" onclick="RLBOARD.open(\'friends\')">👥 ترتيب الأصحاب</button><button class="rl-btn" onclick="RLBOARD.open(\'world\')">🌍 الترتيب العالمي</button>';
+  b.innerHTML='<button class="rl-btn" onclick="RLBOARD.open(\'friends\')">🏆 الترتيب</button>';
   home.insertBefore(b,home.querySelector('.hb'));
 }
 const init=()=>{addButtons();flush().catch(()=>{});setTimeout(()=>syncProfile().catch(()=>{}),3000);setInterval(()=>syncProfile().catch(()=>{}),20000)};
