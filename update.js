@@ -12,8 +12,8 @@ async function check(){
     const todo=Object.keys(next).filter(n=>old[n]!==next[n]),gone=Object.keys(old).filter(n=>!(n in next));
     if(!todo.length&&!gone.length){busy=0;resUpd();return}
     const total=todo.reduce((a,n)=>a+size[n],0),d=document.createElement('div');
-    d.style.cssText='position:fixed;inset:0;z-index:999;background:#12062b;color:#fff;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;font:700 19px Rubik,sans-serif;direction:rtl';
-    d.innerHTML=`<div>${r?'🔄 نحدّثو اللعبة...':'📥 نحمّلو اللعبة...'}</div><div id="ui">${mb(total)}</div><progress id="up" max="100" value="0" style="width:min(320px,70%);height:16px" hidden></progress><button id="ug" class="bt" style="flex:none;padding:10px 34px" hidden>عاود</button>`;
+    d.style.cssText='position:fixed;inset:0;z-index:999;background:linear-gradient(rgba(14,26,48,.92),rgba(8,15,30,.97)),url(/bg.jpg) center/cover,#0e1a30;color:#f8f3e6;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;font:700 19px Rubik,sans-serif;direction:rtl';
+    d.innerHTML=`<div style="color:#f3d58a">${r?'🔄 نحدّثو اللعبة...':'📥 نحمّلو اللعبة...'}</div><div id="ui" style="color:#c8bfa6">${mb(total)}</div><progress id="up" max="100" value="0" style="width:min(320px,70%);height:16px;accent-color:#d9ab55" hidden></progress><button id="ug" class="bt" style="flex:none;padding:10px 34px" hidden>عاود</button>`;
     document.body.appendChild(d);
     const q=s=>d.querySelector(s);
     q('#ug').onclick=async()=>{
