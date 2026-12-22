@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0e1a30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LASMER Admin">
+<link rel="manifest" href="/manifest-admin.json">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>LASMER Admin — لوحة الإدارة الخاصة</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#070f1f;--bg2:#0e1a30;--card:#13213d;--card2:#1a2c4f;
+  --gold:#d9ab55;--gold2:#f6d98a;--gold3:#8c631c;
+  --ink:#f8f3e6;--mut:#9aa8c7;--ln:#d9ab5533;--ln2:#ffffff16;
+  --ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--cyan:#38bdf8;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+}
+html,body{min-height:100%;background:radial-gradient(120% 70% at 50% 0,#1b2f56 0%,var(--bg2) 48%,var(--bg) 100%);color:var(--ink);font:500 14px/1.45 'Rubik',system-ui,sans-serif;color-scheme:dark}
+body{min-height:100dvh;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.ico{display:inline-block;vertical-align:middle;flex:none}
+.num{font-variant-numeric:tabular-nums}
+
+/* Rotating Emblem */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinRev{to{transform:rotate(-360deg)}}
+.crest{position:relative;width:96px;height:96px;display:grid;place-items:center;margin:0 auto}
+.crest .ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--gold2);border-right-color:var(--gold);animation:spin 7s linear infinite}
+.crest .ring.r2{inset:7px;border-top-color:var(--cyan);border-left-color:var(--gold3);border-right-color:transparent;animation:spinRev 11s linear infinite}
+.crest img{width:68px;height:68px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 0 24px #d9ab5555}
+.crest.sm{width:40px;height:40px;margin:0;flex:none}
+.crest.sm .ring{border-width:1.6px}
+.crest.sm .ring.r2{inset:3px}
+.crest.sm img{width:28px;height:28px;border-width:1.4px;box-shadow:none}
+
+/* Login Screen */
+#login{flex:1;display:grid;place-items:center;padding:24px 16px calc(24px + var(--safe-b))}
+.login-card{width:min(100%,410px);background:linear-gradient(165deg,#17284a,#0c162b);border:1.5px solid #d9ab5566;border-radius:24px;padding:30px 22px 24px;box-shadow:0 24px 70px #000b,inset 0 1px 0 #ffffff1a;display:grid;gap:14px;text-align:center}
+.login-card h1{font-size:22px;font-weight:800;letter-spacing:.02em;background:linear-gradient(135deg,#fff3c4,#d9ab55);-webkit-background-clip:text;background-clip:text;color:transparent}
+.login-card p{color:var(--mut);font-size:13px;line-height:1.6}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{width:100%;padding:13px 44px 13px 14px;border-radius:14px;border:1.5px solid var(--ln);background:#0a1324;outline:0;font-size:15px;letter-spacing:.04em;transition:border-color .15s}
+.pw-wrap input:focus{border-color:var(--gold2)}
+.pw-eye{position:absolute;left:10px;background:none;border:0;color:var(--mut);padding:6px;display:grid;place-items:center}
+.btn-gold{min-height:46px;border:1.5px solid #ffe6a388;border-radius:14px;background:linear-gradient(145deg,#c99838,#845916);color:#fff8e1;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;box-shadow:0 6px 20px #0006;transition:filter .15s,transform .1s}
+.btn-gold:active{transform:scale(.98)}
+.btn-gold:disabled{opacity:.55;cursor:not-allowed}
+.btn-ghost{min-height:40px;border:1px solid var(--ln2);border-radius:12px;background:#ffffff0d;color:var(--ink);font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px}
+.btn-ghost:active{background:#ffffff1a}
+.btn-danger{min-height:40px;border:1px solid #ef444466;border-radius:12px;background:#ef444422;color:#fecaca;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px}
+.btn-ok{min-height:36px;border:1px solid #22c55e66;border-radius:10px;background:#22c55e22;color:#bbf7d0;font-weight:700;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}
+.btn-warn{min-height:36px;border:1px solid #f59e0b66;border-radius:10px;background:#f59e0b20;color:#fde68a;font-weight:700;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}
+.err-box{background:#ef44441f;border:1px solid #ef444455;color:#fecaca;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.55;text-align:right}
+.ok-box{background:#22c55e1f;border:1px solid #22c55e55;color:#bbf7d0;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.55;text-align:right}
+.sec-note{font-size:11.5px;color:#8fa0c2;display:flex;align-items:center;justify-content:center;gap:6px}
+
+/* App Shell */
+#app{flex:1;display:flex;flex-direction:column;min-height:100dvh}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;background:#0a1428eb;backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.brand-t b{display:block;font-size:15.5px;font-weight:800;color:var(--gold2);line-height:1.15}
+.brand-t small{display:block;font-size:11px;color:var(--mut)}
+.top-acts{display:flex;gap:6px}
+.ico-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--ln);background:#152544;display:grid;place-items:center;color:var(--ink)}
+.ico-btn.spin svg{animation:spin .8s linear infinite}
+
+.desk-nav{display:none;gap:6px;padding:0 16px;max-width:1120px;width:100%;margin:12px auto 0}
+.nav-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--mut);font-weight:700;font-size:13px;white-space:nowrap}
+.nav-btn.on{background:linear-gradient(150deg,#b5842e33,#6c4a1833);border-color:#d9ab5577;color:var(--gold2)}
+.badge{position:absolute;top:2px;left:2px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font:700 10.5px/18px 'Rubik',sans-serif;text-align:center}
+
+main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:14px 14px calc(86px + var(--safe-b));display:grid;gap:14px;align-content:start}
+.panel{background:linear-gradient(165deg,var(--card),#0d182e);border:1px solid var(--ln);border-radius:18px;padding:14px;box-shadow:0 10px 30px #0005}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.panel-h h2{font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:7px;color:var(--gold2)}
+.sub{font-size:12px;color:var(--mut)}
+
+/* KPI Grid */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:linear-gradient(155deg,#182a4d,#0f1b34);border:1px solid var(--ln);border-radius:16px;padding:13px;display:grid;gap:5px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;inset:auto -12px -18px auto;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#d9ab5524,transparent 70%)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;color:var(--mut);font-size:12px;font-weight:600}
+.kpi b{font-size:24px;font-weight:800;color:#fff;line-height:1.1}
+.kpi.gold b{color:var(--gold2)}
+.kpi.green b{color:#4ade80}
+.kpi.red b{color:#fca5a5}
+.kpi.cyan b{color:#7dd3fc}
+
+/* Search & Filter Pills */
+.search-row{display:flex;gap:8px}
+.search-box{position:relative;flex:1;min-width:0}
+.search-box input{width:100%;height:42px;border-radius:12px;border:1px solid var(--ln);background:#0a1428;padding:0 38px 0 36px;outline:0;font-size:13.5px}
+.search-box input:focus{border-color:var(--gold)}
+.search-box .si{position:absolute;right:11px;top:50%;transform:translateY(-50%);pointer-events:none;opacity:.8}
+.search-box .sc{position:absolute;left:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);padding:6px;display:grid;place-items:center}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pill{border:1px solid var(--ln2);background:#0d182e;color:var(--mut);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700}
+.pill.on{background:linear-gradient(145deg,#b5842e,#6c4a18);border-color:var(--gold2);color:#fff8e1}
+
+/* Lists & Member Cards */
+.list{display:grid;gap:10px}
+.mcard{background:linear-gradient(160deg,#152544,#0e1930);border:1px solid var(--ln);border-radius:16px;padding:12px;display:grid;gap:10px}
+.mhead{display:flex;align-items:center;gap:10px;min-width:0}
+.av{position:relative;width:48px;height:48px;border-radius:50%;background:#0a1324;border:2px solid var(--gold);display:grid;place-items:center;overflow:hidden;flex:none}
+.av img{width:100%;height:100%;object-fit:cover}
+.dot{position:absolute;left:1px;bottom:1px;width:12px;height:12px;border-radius:50%;border:2px solid #0e1930;background:#64748b}
+.dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.minfo{flex:1;min-width:0}
+.minfo b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.id-chip{display:inline-flex;align-items:center;gap:4px;margin-top:2px;background:#0a1324;border:1px solid #ffffff1a;color:#9db2da;border-radius:7px;padding:2px 7px;font:600 11px/1.3 ui-monospace,SFMono-Regular,monospace;direction:ltr}
+.mstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ms{background:#0a1324cc;border:1px solid #ffffff10;border-radius:10px;padding:6px 8px;text-align:center}
+.ms small{display:block;font-size:10.5px;color:var(--mut)}
+.ms b{display:block;font-size:13.5px;font-weight:800;margin-top:1px}
+.ms.g b{color:var(--gold2)}
+.mfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);padding-top:2px;border-top:1px solid #ffffff0f}
+.mtags{display:flex;gap:5px;flex-wrap:wrap}
+.mtag{background:#1b2e52;color:#dbe6ff;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:600}
+
+/* Top 5 Row */
+.top-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:#0c172c;border:1px solid #ffffff10}
+.top-row .rk{width:26px;text-align:center;font-weight:800;color:var(--gold2);font-size:15px}
+.top-row .av{width:38px;height:38px;border-width:1.5px}
+.top-row .nm{flex:1;min-width:0}
+.top-row .nm b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-row .nm small{color:var(--mut);font-size:11.5px}
+.top-row .val{font-weight:800;color:var(--gold2);font-size:13px;display:flex;align-items:center;gap:4px}
+
+/* Reports */
+.rcard{background:linear-gradient(160deg,#152544,#0e1930);border:1px solid var(--ln);border-radius:16px;padding:13px;display:grid;gap:8px}
+.rcard.open{border-color:#f59e0b88}
+.rtop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.st-badge{border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:700}
+.st-badge.open{background:#f59e0b26;color:#fde68a;border:1px solid #f59e0b55}
+.st-badge.resolved{background:#22c55e24;color:#bbf7d0;border:1px solid #22c55e55}
+.st-badge.dismissed{background:#64748b2b;color:#cbd5e1;border:1px solid #64748b66}
+.rdet{background:#091325;border:1px solid #ffffff12;border-radius:10px;padding:9px 11px;font-size:13px;color:#e5ecff;white-space:pre-wrap;word-break:break-word}
+.racts{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Forms / Gifts */
+.field{display:grid;gap:5px}
+.field label{font-size:12.5px;color:var(--mut);font-weight:600}
+.field input,.field select,.field textarea{width:100%;border-radius:12px;border:1px solid var(--ln);background:#0a1324;padding:10px 12px;outline:0;font-size:14px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold2)}
+.field textarea{min-height:70px;resize:vertical}
+.form-grid{display:grid;gap:12px}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.preset{min-height:38px;border-radius:10px;border:1px solid var(--ln);background:#0e1b33;font-weight:700;font-size:13px;color:var(--gold2);display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.preset.on{background:linear-gradient(145deg,#b5842e,#6c4a18);border-color:var(--gold2);color:#fff8e1}
+.sel-player{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#d9ab551c;border:1px solid #d9ab5566;border-radius:12px;padding:8px 10px;font-size:13px}
+.item-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:240px;overflow:auto;padding:2px}
+.it-opt{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;border:1px solid #ffffff16;background:#0b1528;text-align:right;font-size:12px;font-weight:600}
+.it-opt.on{border-color:var(--gold2);background:#d9ab5524;color:var(--gold2)}
+.it-opt img{width:32px;height:32px;border-radius:8px;object-fit:cover;flex:none;border:1px solid var(--ln)}
+.it-opt .it-ico{width:32px;height:32px;border-radius:8px;background:#162646;display:grid;place-items:center;flex:none;border:1px solid var(--ln)}
+.gift-log-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:12px;background:#0b1528;border:1px solid #ffffff12}
+.gift-log-row b{font-size:13px;display:block}
+.gift-log-row small{font-size:11.5px;color:var(--mut);display:block}
+
+/* Empty & Loading */
+.empty{text-align:center;color:var(--mut);padding:26px 14px;font-size:13px;display:grid;gap:8px;justify-items:center}
+
+/* Bottom Mobile Nav */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,1fr);background:#091224f2;backdrop-filter:blur(16px);border-top:1px solid var(--ln);padding:6px 4px calc(6px + var(--safe-b))}
+.bnav .nav-btn{flex-direction:column;gap:3px;padding:6px 2px;font-size:10.5px;border-radius:10px}
+.bnav .nav-btn .badge{top:0;left:calc(50% - 22px)}
+
+/* Toast */
+#toast{position:fixed;top:calc(68px + var(--safe-t));left:50%;transform:translateX(-50%) translateY(-12px);z-index:80;background:#0b162c;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:13px;font-weight:700;font-size:13px;box-shadow:0 12px 30px #000b;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Modal */
+#modal-wrap{position:fixed;inset:0;z-index:70;background:#030812cc;backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.modal-box{width:min(100%,400px);background:linear-gradient(165deg,#182a4d,#0c162b);border:1.5px solid var(--gold);border-radius:20px;padding:20px;display:grid;gap:12px;box-shadow:0 24px 60px #000c}
+.modal-box h3{font-size:17px;font-weight:800;color:var(--gold2);display:flex;align-items:center;gap:8px}
+.modal-box p{font-size:13.5px;color:#d6e0f5;line-height:1.6}
+.modal-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Responsive Desktop */
+@media(min-width:780px){
+  .bnav{display:none}
+  .desk-nav{display:flex}
+  main{padding:14px 16px 32px}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gifts-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}
+  .members-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .presets{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .item-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="ag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff2bd"/>
+      <stop offset="52%" stop-color="#d9ab55"/>
+      <stop offset="100%" stop-color="#9a6b1b"/>
+    </linearGradient>
+    <linearGradient id="ac" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#baf4ff"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- LOGIN -->
+<section id="login">
+  <form class="login-card" id="login-form" autocomplete="off">
+    <div class="crest">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+      <img src="/icon.png" alt="LASMER">
+    </div>
+    <h1>LASMER Admin</h1>
+    <p>لوحة الإدارة الخاصة بلعبة LASMER GAMING.<br>أدخل كلمة السر متاعك باش تدخل.</p>
+    <div class="pw-wrap">
+      <input id="pw-in" type="password" placeholder="كلمة سر الأدمن" autocomplete="current-password" required>
+      <button type="button" class="pw-eye" id="pw-eye" aria-label="إظهار أو إخفاء كلمة السر"></button>
+    </div>
+    <div id="login-err" class="err-box hidden"></div>
+    <button type="submit" class="btn-gold" id="login-btn"></button>
+    <div class="sec-note" id="sec-note"></div>
+  </form>
+</section>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <div class="crest sm">
+        <div class="ring"></div>
+        <div class="ring r2"></div>
+        <img src="/icon.png" alt="LASMER">
+      </div>
+      <div class="brand-t">
+        <b>LASMER Admin</b>
+        <small id="last-upd">جاهز</small>
+      </div>
+    </div>
+    <div class="top-acts">
+      <button class="ico-btn" id="btn-refresh" title="تحديث البيانات" aria-label="تحديث البيانات"></button>
+      <button class="ico-btn" id="btn-lock" title="قفل اللوحة" aria-label="قفل اللوحة"></button>
+    </div>
+  </header>
+
+  <nav class="desk-nav" id="desk-nav" aria-label="التنقل"></nav>
+  <main id="view"></main>
+  <nav class="bnav" id="bot-nav" aria-label="التنقل"></nav>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="modal-wrap" class="hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3 id="modal-title"></h3>
+    <p id="modal-msg"></p>
+    <div class="modal-acts">
+      <button type="button" class="btn-gold" id="modal-ok">تأكيد</button>
+      <button type="button" class="btn-ghost" id="modal-cancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script src="/supabase-config.js?v=1"></script>
+<script>
+(()=>{
+'use strict';
+
+/* ---- SVG Icon Library (No Keyboard Emojis) ---- */
+const ICONS = {
+  home:'<path d="M3.5 11.2L12 4l8.5 7.2M6 9.5v9.8a1.2 1.2 0 0 0 1.2 1.2h9.6a1.2 1.2 0 0 0 1.2-1.2V9.5" fill="none" stroke="url(#ag)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  users:'<circle cx="9.2" cy="8.5" r="3.1" fill="url(#ag)"/><path d="M3.2 19c0-3 2.7-5 6-5s6 2 6 5" fill="none" stroke="url(#ag)" stroke-width="1.9" stroke-linecap="round"/><circle cx="16.4" cy="9.6" r="2.4" fill="#9aa8c7"/><path d="M16.2 14.3c2.4.2 4.6 1.7 4.6 4.4" fill="none" stroke="#9aa8c7" stroke-width="1.7" stroke-linecap="round"/>',
+  flag:'<path d="M5.5 3.5v17M5.5 4.5h12l-2.8 4.2 2.8 4.3h-12" fill="url(#ag)" stroke="#fff4d2" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>',
+  gift:'<rect x="3.5" y="9" width="17" height="11.5" rx="2" fill="#d9ab5522" stroke="url(#ag)" stroke-width="1.8"/><path d="M2.8 9h18.4M12 9v11.5" stroke="url(#ag)" stroke-width="1.8"/><path d="M12 9H8.8a2.3 2.3 0 1 1 0-4.6C10.9 4.4 12 9 12 9zm0 0h3.2a2.3 2.3 0 1 0 0-4.6C13.1 4.4 12 9 12 9z" fill="none" stroke="#ffe7a8" stroke-width="1.6"/>',
+  settings:'<circle cx="12" cy="12" r="3.2" fill="none" stroke="url(#ag)" stroke-width="1.9"/><path d="M12 3v2.3M12 18.7V21M3 12h2.3M18.7 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7" stroke="url(#ag)" stroke-width="2" stroke-linecap="round"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.4" fill="#d9ab5522" stroke="url(#ag)" stroke-width="1.8"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="url(#ag)" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.4" fill="#fff4d2"/>',
+  refresh:'<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4M20 4.5v4.9h-4.9" fill="none" stroke="url(#ag)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  coin:'<circle cx="12" cy="12" r="9.5" fill="url(#ag)" stroke="#6c4a18" stroke-width="1.3"/><circle cx="12" cy="12" r="6.7" fill="none" stroke="#fff4d2" stroke-opacity=".55" stroke-width="1"/><path d="M12 7.6l1.3 2.8 3.1.4-2.2 2.1.5 3.1-2.7-1.4-2.7 1.4.5-3.1-2.2-2.1 3.1-.4z" fill="#6c4a18"/>',
+  trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="url(#ag)" stroke="#fff4d2" stroke-width=".7"/><path d="M7 5.5H4.2c0 3 1.2 4.7 3 5M17 5.5h2.8c0 3-1.2 4.7-3 5M12 14v3.8M8.5 19.5h7" fill="none" stroke="#f3d58a" stroke-width="1.8" stroke-linecap="round"/>',
+  search:'<circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="url(#ag)" stroke-width="2"/><path d="M15.8 15.8l4.4 4.4" stroke="url(#ag)" stroke-width="2" stroke-linecap="round"/>',
+  copy:'<rect x="8.5" y="8" width="11" height="12.5" rx="2" fill="none" stroke="#9aa8c7" stroke-width="1.8"/><path d="M15.5 8V6a2 2 0 0 0-2-2H6.5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2H8.5" fill="none" stroke="#9aa8c7" stroke-width="1.7" stroke-linecap="round"/>',
+  check:'<circle cx="12" cy="12" r="9.2" fill="#1b6e44" stroke="#62c98c" stroke-width="1.6"/><path d="M8 12.2l2.7 2.8 5.5-5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
+  shield:'<path d="M12 3l7.5 3.2v5.4c0 4.6-3.1 8.3-7.5 9.8-4.4-1.5-7.5-5.2-7.5-9.8V6.2z" fill="#d9ab5526" stroke="url(#ag)" stroke-width="1.7" stroke-linejoin="round"/>',
+  eye:'<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  send:'<path d="M21 3L10 14M21 3l-6.5 18-4.5-7-7-4.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>',
+  mega:'<path d="M4 11v4l4 1 3 4h2l-1-4 7 3V6l-7 3H8a4 4 0 0 0-4 2z" fill="#d9ab5528" stroke="url(#ag)" stroke-width="1.7" stroke-linejoin="round"/>',
+  bolt:'<path d="M13.5 2.5L4.8 13.3h6.4L10.3 21.5l8.9-11h-6.6z" fill="url(#ag)" stroke="#fff4d2" stroke-width=".6" stroke-linejoin="round"/>',
+  cards:'<rect x="3" y="5" width="11.5" height="15" rx="2.2" transform="rotate(-10 8.5 12.5)" fill="#17223c" stroke="#9aa8c7" stroke-width="1.4"/><rect x="9.2" y="4" width="11.5" height="15.5" rx="2.2" transform="rotate(8 15 11.7)" fill="#17223c" stroke="url(#ag)" stroke-width="1.6"/>',
+  frame:'<rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="url(#ag)" stroke-width="2"/><rect x="7" y="8" width="10" height="8" rx="1.5" fill="#d9ab5533"/>',
+  user:'<circle cx="12" cy="8.2" r="3.8" fill="url(#ag)"/><path d="M4.5 19.8c0-3.7 3.4-6.3 7.5-6.3s7.5 2.6 7.5 6.3" fill="none" stroke="url(#ag)" stroke-width="2" stroke-linecap="round"/>',
+  dotOn:'<circle cx="12" cy="12" r="6" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>',
+  clock:'<circle cx="12" cy="12" r="9" fill="none" stroke="url(#ac)" stroke-width="1.8"/><path d="M12 6.8V12l3.8 2.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+  crown:'<path d="M3 17.5L5 7l4.4 4.2L12 5.5l2.6 5.7L19 7l2 10.5H3z" fill="url(#ag)" stroke="#fff4d2" stroke-width=".8" stroke-linejoin="round"/>'
+};
+const ico = (n, s = 18) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.shield}</svg>`;
+
+/* ---- Catalog matching supabase-admin.sql & enhancements.js ---- */
+const ITEMS = [
+  {id:'gold',       name:'إطار ذهبي',       cat:'frame',  ico:'crown'},
+  {id:'cyan',       name:'نيون الياقوت',    cat:'frame',  ico:'frame'},
+  {id:'rose',       name:'روز كوارتز',      cat:'frame',  ico:'frame'},
+  {id:'emerald',    name:'الزمرد الملكي',   cat:'frame',  ico:'shield'},
+  {id:'phoenix',    name:'لهب العنقاء',     cat:'frame',  ico:'bolt'},
+  {id:'vip',        name:'أوبسيديان VIP',   cat:'frame',  ico:'crown'},
+  {id:'cb-navy',    name:'كحلي ملكي',       cat:'back',   img:'/cardback_navy.jpg'},
+  {id:'cb-crimson', name:'أحمر تونسي',      cat:'back',   img:'/cardback_crimson.jpg'},
+  {id:'cb-emerald', name:'الزمرد الفاخر',   cat:'back',   img:'/cardback_emerald.jpg'},
+  {id:'cb-phoenix', name:'العنقاء الذهبية', cat:'back',   img:'/cardback_phoenix.jpg'},
+  {id:'cb-cosmic',  name:'المجرة السماوية', cat:'back',   img:'/cardback_cosmic.jpg'},
+  {id:'cb-noir',    name:'كوارط VIP أسود',  cat:'back',   img:'/cardback_noir.jpg'},
+  {id:'av-king',    name:'ملك الرامي',      cat:'avatar', img:'/avatar_king.jpg'},
+  {id:'av-star',    name:'النجم اللامع',    cat:'avatar', img:'/avatar_star.jpg'},
+  {id:'av-joker',   name:'الجوكر',          cat:'avatar', img:'/avatar_joker.jpg'},
+  {id:'av-lion',    name:'الأسد',           cat:'avatar', img:'/avatar_lion.jpg'},
+  {id:'av-fire',    name:'العنقاء',         cat:'avatar', img:'/avatar_fire.jpg'},
+  {id:'av-diamond', name:'الألماس VIP',     cat:'avatar', img:'/avatar_diamond.jpg'}
+];
+const ITEM_NAME = Object.fromEntries([
+  ['default', 'الإطار الأساسي'],
+  ['cb-default', 'كوارط كلاسيكي'],
+  ...ITEMS.map(x => [x.id, x.name])
+]);
+const COIN_PRESETS = [50, 100, 250, 500, 1000, 2500];
+
+/* ---- Safe helpers ---- */
+const $ = s => document.querySelector(s);
+const safe = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okImg = a => typeof a === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a);
+const fmt = n => Math.max(0, Math.floor(+n || 0)).toLocaleString('en-US');
+const relTime = iso => {
+  if (!iso) return '—';
+  const sec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (sec < 60) return 'توا';
+  if (sec < 3600) return 'قبل ' + Math.floor(sec / 60) + ' د';
+  if (sec < 86400) return 'قبل ' + Math.floor(sec / 3600) + ' س';
+  return 'قبل ' + Math.floor(sec / 86400) + ' يوم';
+};
+const fmtDate = iso => {
+  if (!iso) return '—';
+  try { return new Date(iso).toLocaleString('ar-TN', {dateStyle:'short', timeStyle:'short'}); }
+  catch (_) { return new Date(iso).toLocaleString(); }
+};
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2800);
+}
+
+let modalCb = null;
+function confirmBox(title, msg, onOk) {
+  $('#modal-title').innerHTML = ico('shield', 20) + '<span>' + safe(title) + '</span>';
+  $('#modal-msg').textContent = msg;
+  modalCb = onOk;
+  $('#modal-wrap').classList.remove('hidden');
+}
+$('#modal-cancel').addEventListener('click', () => { modalCb = null; $('#modal-wrap').classList.add('hidden'); });
+$('#modal-ok').addEventListener('click', () => {
+  const fn = modalCb; modalCb = null; $('#modal-wrap').classList.add('hidden');
+  if (fn) fn();
+});
+$('#modal-wrap').addEventListener('click', e => {
+  if (e.target === $('#modal-wrap')) { modalCb = null; $('#modal-wrap').classList.add('hidden'); }
+});
+
+/* ---- Supabase RPC client (Admin key kept ONLY in JS memory!) ---- */
+const CFG = window.RL_SUPABASE || {};
+const cfgReady = () => !!(CFG.url && CFG.key && !/PASTE/i.test(CFG.key));
+let ADMIN_KEY = '';
+
+async function rpc(name, body) {
+  if (!cfgReady()) return {ok:false, error:'no_config'};
+  const headers = {'apikey': CFG.key, 'Content-Type': 'application/json'};
+  if (/^eyJ/.test(CFG.key)) headers.Authorization = 'Bearer ' + CFG.key;
+  let res;
+  try {
+    res = await fetch(CFG.url + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body || {})
+    });
+  } catch (_) {
+    return {ok:false, error:'network'};
+  }
+  if (res.status === 404) return {ok:false, error:'missing_sql'};
+  if (!res.ok) return {ok:false, error:'http_' + res.status};
+  try {
+    const j = await res.json();
+    if (j && typeof j === 'object' && 'ok' in j) return j;
+    return {ok:true, data:j};
+  } catch (_) {
+    return {ok:false, error:'bad_json'};
+  }
+}
+
+const ERR_MSG = {
+  no_config: 'إعدادات Supabase ناقصة في supabase-config.js.',
+  network: 'تعذر الاتصال بالسيرفر. تثبت من الأنترنت وجرّب مرة أخرى.',
+  missing_sql: 'ملف supabase-admin.sql مازال ما تشغّلش في Supabase SQL Editor.',
+  unauthorized: 'كلمة السر غالطة. بعد 6 محاولات غالطة اللوحة تقفل 15 دقيقة.',
+  admin_locked: 'اللوحة مقفولة مؤقتاً 15 دقيقة بسبب محاولات غالطة. عاود بعد شوية.',
+  admin_not_configured: 'كلمة سر الأدمن موش مبرمجة في Supabase بعد.',
+  invalid_target: 'معرّف اللاعب غير صحيح (لازم 16 حرف hex).',
+  invalid_item: 'الهدية المختارة غير صالحة.',
+  empty_gift: 'اختار مبلغ فلوس أو هدية وحدة على الأقل.',
+  player_not_found: 'ما لقيناش لاعب بها المعرّف.',
+  new_key_too_short: 'كلمة السر الجديدة لازم تكون 8 حروف على الأقل.'
+};
+const errText = code => ERR_MSG[code] || 'صار خطأ غير متوقع (' + String(code || '') + ').';
+
+/* ---- App State ---- */
+const state = {
+  tab: 'overview',
+  overview: null,
+  players: [],
+  playerQ: '',
+  playerSort: 'recent',
+  reports: [],
+  reportFilter: 'all',
+  gifts: [],
+  giftTargetId: '',
+  giftTargetName: '',
+  giftCoins: 100,
+  giftItem: '',
+  giftMsg: 'هدية من إدارة LASMER',
+  bcCoins: 100,
+  bcMsg: 'هدية جماعية من إدارة LASMER',
+  loading: false
+};
+
+const TABS = [
+  {id:'overview', label:'الرئيسية',   ico:'home'},
+  {id:'players',  label:'الأعضاء',    ico:'users'},
+  {id:'reports',  label:'الريبوردات', ico:'flag'},
+  {id:'gifts',    label:'الهدايا',    ico:'gift'},
+  {id:'settings', label:'الإعدادات',  ico:'settings'}
+];
+
+function renderNav() {
+  const openR = state.overview ? (+state.overview.open_reports || 0) : 0;
+  const html = TABS.map(t => {
+    const b = (t.id === 'reports' && openR > 0) ? `<span class="badge">${openR > 99 ? '99+' : openR}</span>` : '';
+    return `<button type="button" class="nav-btn${state.tab === t.id ? ' on' : ''}" data-tab="${t.id}">${ico(t.ico, 19)}<span>${t.label}</span>${b}</button>`;
+  }).join('');
+  $('#desk-nav').innerHTML = html;
+  $('#bot-nav').innerHTML = html;
+}
+
+function handleAuthError(code) {
+  if (code === 'unauthorized' || code === 'admin_locked' || code === 'admin_not_configured') {
+    lockPanel(errText(code));
+    return true;
+  }
+  return false;
+}
+
+async function loadAll(showToast) {
+  if (!ADMIN_KEY || state.loading) return;
+  state.loading = true;
+  $('#btn-refresh').classList.add('spin');
+  try {
+    const [ov, pl, rp, gf] = await Promise.all([
+      rpc('rl_admin_overview', {p_key: ADMIN_KEY}),
+      rpc('rl_admin_players', {p_key: ADMIN_KEY, p_q: state.playerQ, p_limit: 200}),
+      rpc('rl_admin_reports', {p_key: ADMIN_KEY, p_status: state.reportFilter}),
+      rpc('rl_admin_gifts', {p_key: ADMIN_KEY})
+    ]);
+    for (const r of [ov, pl, rp, gf]) {
+      if (!r.ok && handleAuthError(r.error)) return;
+    }
+    if (ov.ok) state.overview = ov.data || {};
+    if (pl.ok) state.players = Array.isArray(pl.data) ? pl.data : [];
+    if (rp.ok) state.reports = Array.isArray(rp.data) ? rp.data : [];
+    if (gf.ok) state.gifts = Array.isArray(gf.data) ? gf.data : [];
+    $('#last-upd').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-TN', {hour:'2-digit', minute:'2-digit'});
+    renderNav();
+    renderView();
+    if (showToast) toast('تم تحديث كل البيانات');
+  } finally {
+    state.loading = false;
+    $('#btn-refresh').classList.remove('spin');
+  }
+}
+
+async function loadPlayers() {
+  const pl = await rpc('rl_admin_players', {p_key: ADMIN_KEY, p_q: state.playerQ, p_limit: 200});
+  if (!pl.ok) { if (!handleAuthError(pl.error)) toast(errText(pl.error)); return; }
+  state.players = Array.isArray(pl.data) ? pl.data : [];
+  renderView();
+}
+
+async function loadReports() {
+  const rp = await rpc('rl_admin_reports', {p_key: ADMIN_KEY, p_status: state.reportFilter});
+  if (!rp.ok) { if (!handleAuthError(rp.error)) toast(errText(rp.error)); return; }
+  state.reports = Array.isArray(rp.data) ? rp.data : [];
+  renderView();
+}
+
+/* ---- Render Views ---- */
+function avatarTag(src) {
+  return okImg(src) ? `<img src="${src}" alt="">` : ico('user', 22);
+}
+
+function renderOverview() {
+  const o = state.overview || {};
+  const kpi = (lbl, val, ic, cls = '') =>
+    `<div class="kpi ${cls}"><div class="kpi-top"><span>${lbl}</span>${ico(ic, 18)}</div><b class="num">${fmt(val)}</b></div>`;
+
+  const top5 = [...state.players]
+    .sort((a, b) => (+b.xp || 0) - (+a.xp || 0) || (+b.coins || 0) - (+a.coins || 0))
+    .slice(0, 5);
+
+  const topHtml = top5.length
+    ? top5.map((p, i) => `
+      <div class="top-row">
+        <div class="rk">${i + 1}</div>
+        <div class="av">${avatarTag(p.avatar)}</div>
+        <div class="nm">
+          <b>${safe(p.name)}</b>
+          <small>المستوى ${fmt(p.level)} · ${fmt(p.wins)} فوز · ${fmt(p.xp)} XP</small>
+        </div>
+        <div class="val num">${ico('coin', 14)} ${fmt(p.coins)}</div>
+      </div>`).join('')
+    : `<div class="empty">${ico('users', 28)}<span>ما فما حتى عضو مسجّل بعد.</span></div>`;
+
+  return `
+    <section class="kpis">
+      ${kpi('إجمالي الحسابات', o.total_players, 'users', 'gold')}
+      ${kpi('نشط آخر 24 ساعة', o.active_24h, 'clock', 'cyan')}
+      ${kpi('متصل الآن', o.online_now, 'dotOn', 'green')}
+      ${kpi('مجموع الفلوس', o.total_coins, 'coin', 'gold')}
+      ${kpi('مباريات أونلاين', o.total_games, 'cards')}
+      ${kpi('إجمالي الانتصارات', o.total_wins, 'trophy')}
+      ${kpi('ريبوردات مفتوحة', o.open_reports, 'flag', (+o.open_reports > 0 ? 'red' : ''))}
+      ${kpi('هدايا في الانتظار', o.pending_gifts, 'gift', 'cyan')}
+    </section>
+
+    <section class="panel">
+      <div class="panel-h">
+        <h2>${ico('bolt', 18)}<span>أوامر سريعة</span></h2>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+        <button type="button" class="btn-gold" data-tab="gifts">${ico('gift', 18)}<span>ابعث فلوس / هدية</span></button>
+        <button type="button" class="btn-ghost" data-tab="reports">${ico('flag', 17)}<span>شوف الريبوردات (${fmt(o.open_reports)})</span></button>
+        <button type="button" class="btn-ghost" data-tab="players">${ico('users', 17)}<span>تصفّح كل الأعضاء</span></button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h">
+        <h2>${ico('crown', 18)}<span>أفضل 5 لاعبين</span></h2>
+        <span class="sub">${fmt(o.claimed_gifts)} هدية مستلمة</span>
+      </div>
+      <div class="list">${topHtml}</div>
+    </section>`;
+}
+
+function renderPlayers() {
+  const list = [...state.players];
+  if (state.playerSort === 'coins') list.sort((a, b) => (+b.coins || 0) - (+a.coins || 0));
+  else if (state.playerSort === 'level') list.sort((a, b) => (+b.xp || 0) - (+a.xp || 0));
+  else if (state.playerSort === 'wins') list.sort((a, b) => (+b.wins || 0) - (+a.wins || 0));
+
+  const sortPill = (k, lbl) => `<button type="button" class="pill${state.playerSort === k ? ' on' : ''}" data-sort="${k}">${lbl}</button>`;
+
+  const cards = list.length
+    ? `<div class="list members-grid">${list.map(p => `
+      <article class="mcard">
+        <div class="mhead">
+          <div class="av">${avatarTag(p.avatar)}<span class="dot${p.online ? ' on' : ''}"></span></div>
+          <div class="minfo">
+            <b>${safe(p.name)}</b>
+            <button type="button" class="id-chip" data-copy="${safe(p.player_id)}" title="نسخ المعرّف">${ico('copy', 12)}<span>${safe(p.player_id)}</span></button>
+          </div>
+          <button type="button" class="btn-gold" style="min-height:36px;font-size:12px;padding:0 11px" data-gift-id="${safe(p.player_id)}" data-gift-name="${safe(p.name)}">${ico('gift', 15)}<span>هدية</span></button>
+        </div>
+        <div class="mstats">
+          <div class="ms g"><small>الفلوس</small><b class="num">${fmt(p.coins)}</b></div>
+          <div class="ms"><small>المستوى</small><b class="num">LVL ${fmt(p.level)}</b></div>
+          <div class="ms"><small>XP</small><b class="num">${fmt(p.xp)}</b></div>
+          <div class="ms"><small>مباريات / فوز</small><b class="num">${fmt(p.games)} / ${fmt(p.wins)}</b></div>
+          <div class="ms"><small>الجولات / فرشة</small><b class="num">${fmt(p.rounds)} / ${fmt(p.frasha)}</b></div>
+          <div class="ms"><small>الممتلكات</small><b class="num">${fmt(p.owned_count)}</b></div>
+        </div>
+        <div class="mfoot">
+          <div class="mtags">
+            <span class="mtag">${safe(ITEM_NAME[p.frame] || p.frame || 'الأساسي')}</span>
+            <span class="mtag">${safe(ITEM_NAME[p.card_back] || p.card_back || 'كلاسيكي')}</span>
+          </div>
+          <span>${p.online ? 'متصل الآن' : 'آخر ظهور: ' + relTime(p.last_seen || p.updated_at)}</span>
+        </div>
+      </article>`).join('')}</div>`
+    : `<div class="empty">${ico('search', 30)}<span>ما لقينا حتى عضو يطابق البحث.</span></div>`;
+
+  return `
+    <section class="panel">
+      <div class="panel-h">
+        <h2>${ico('users', 18)}<span>الأعضاء (${fmt(list.length)})</span></h2>
+        <span class="sub">اضغط على ID للنسخ</span>
+      </div>
+      <div class="search-row">
+        <div class="search-box">
+          <span class="si">${ico('search', 16)}</span>
+          <input id="pl-q" maxlength="20" placeholder="ابحث بالاسم أو المعرّف (ID)..." value="${safe(state.playerQ)}">
+          ${state.playerQ ? `<button type="button" class="sc" id="pl-clear" aria-label="مسح البحث">${ico('x', 16)}</button>` : ''}
+        </div>
+        <button type="button" class="btn-ghost" id="pl-go">بحث</button>
+      </div>
+      <div class="pills">
+        ${sortPill('recent', 'الأحدث')}
+        ${sortPill('coins', 'الأكثر فلوس')}
+        ${sortPill('level', 'الأعلى لفل')}
+        ${sortPill('wins', 'الأكثر فوز')}
+      </div>
+    </section>
+    ${cards}`;
+}
+
+function renderReports() {
+  const pill = (k, lbl) => `<button type="button" class="pill${state.reportFilter === k ? ' on' : ''}" data-rfilter="${k}">${lbl}</button>`;
+  const stLbl = {open:'مفتوح', resolved:'محلول', dismissed:'مرفوض'};
+
+  const cards = state.reports.length
+    ? `<div class="list">${state.reports.map(r => `
+      <article class="rcard ${safe(r.status)}">
+        <div class="rtop">
+          <span class="st-badge ${safe(r.status)}">${stLbl[r.status] || safe(r.status)}</span>
+          <span class="sub">${fmtDate(r.created_at)}</span>
+        </div>
+        <div style="font-size:13.5px;display:grid;gap:3px">
+          <div><b>السبب:</b> ${safe(r.reason)}</div>
+          <div><b>المبلِّغ:</b> ${safe(r.reporter_name)} <button type="button" class="id-chip" data-copy="${safe(r.reporter_id)}">${safe(r.reporter_id)}</button></div>
+          ${r.target_id ? `<div><b>ضد اللاعب:</b> ${safe(r.target_name || '—')} <button type="button" class="id-chip" data-copy="${safe(r.target_id)}">${safe(r.target_id)}</button></div>` : ''}
+        </div>
+        ${r.details ? `<div class="rdet">${safe(r.details)}</div>` : ''}
+        <div class="racts">
+          ${r.status !== 'resolved' ? `<button type="button" class="btn-ok" data-rstat="resolved" data-rid="${safe(r.id)}">${ico('check', 14)}<span>تم الحل</span></button>` : ''}
+          ${r.status !== 'dismissed' ? `<button type="button" class="btn-danger" data-rstat="dismissed" data-rid="${safe(r.id)}">${ico('x', 13)}<span>رفض</span></button>` : ''}
+          ${r.status !== 'open' ? `<button type="button" class="btn-warn" data-rstat="open" data-rid="${safe(r.id)}">${ico('refresh', 13)}<span>إعادة فتح</span></button>` : ''}
+          <button type="button" class="btn-ghost" data-gift-id="${safe(r.reporter_id)}" data-gift-name="${safe(r.reporter_name)}">${ico('gift', 14)}<span>هدية للمبلِّغ</span></button>
+        </div>
+      </article>`).join('')}</div>`
+    : `<div class="empty">${ico('check', 30)}<span>ما فما حتى ريبورد في هاذ القسم.</span></div>`;
+
+  return `
+    <section class="panel">
+      <div class="panel-h">
+        <h2>${ico('flag', 18)}<span>بلاغات اللاعبين (الريبوردات)</span></h2>
+      </div>
+      <div class="pills" style="margin-top:0">
+        ${pill('all', 'الكل')}
+        ${pill('open', 'مفتوح')}
+        ${pill('resolved', 'محلول')}
+        ${pill('dismissed', 'مرفوض')}
+      </div>
+    </section>
+    ${cards}`;
+}
+
+function renderGifts() {
+  const presets = COIN_PRESETS.map(v =>
+    `<button type="button" class="preset${+state.giftCoins === v ? ' on' : ''}" data-preset="${v}">${ico('coin', 14)}<span>${v}</span></button>`
+  ).join('');
+
+  const itemBtn = (id, label, media) =>
+    `<button type="button" class="it-opt${state.giftItem === id ? ' on' : ''}" data-item="${id}">${media}<span>${label}</span></button>`;
+
+  const itemsHtml =
+    itemBtn('', 'بدون هدية عنصر', `<span class="it-ico">${ico('coin', 16)}</span>`) +
+    ITEMS.map(x => itemBtn(
+      x.id,
+      safe(x.name),
+      x.img ? `<img src="${x.img}" alt="" loading="lazy">` : `<span class="it-ico">${ico(x.ico, 16)}</span>`
+    )).join('');
+
+  const logHtml = state.gifts.length
+    ? state.gifts.slice(0, 35).map(g => `
+      <div class="gift-log-row">
+        <div style="min-width:0">
+          <b>${safe(g.target_name || g.target_id)}</b>
+          <small>
+            ${+g.coins > 0 ? fmt(g.coins) + ' قطعة' : ''}
+            ${+g.coins > 0 && g.item_id ? ' + ' : ''}
+            ${g.item_id ? safe(ITEM_NAME[g.item_id] || g.item_id) : ''}
+            ${g.message ? ' · ' + safe(g.message) : ''}
+          </small>
+          <small>${fmtDate(g.created_at)}</small>
+        </div>
+        <span class="st-badge ${g.claimed ? 'resolved' : 'open'}" style="flex:none">${g.claimed ? 'تم الاستلام' : 'في الانتظار'}</span>
+      </div>`).join('')
+    : `<div class="empty">${ico('gift', 28)}<span>مازال ما بعثت حتى هدية.</span></div>`;
+
+  return `
+    <div class="gifts-layout">
+      <div style="display:grid;gap:14px">
+        <section class="panel">
+          <div class="panel-h"><h2>${ico('gift', 18)}<span>ابعث فلوس أو هدية للاعب</span></h2></div>
+          <form class="form-grid" id="gift-form">
+            ${state.giftTargetId ? `<div class="sel-player"><span><b>اللاعب:</b> ${safe(state.giftTargetName || 'لاعب')} <span class="num" style="opacity:.8">(${safe(state.giftTargetId)})</span></span><button type="button" class="btn-ghost" style="min-height:30px;padding:0 8px" id="gift-clear-t">تغيير</button></div>` : ''}
+            <div class="field">
+              <label for="gf-id">معرّف اللاعب (16 حرف)</label>
+              <input id="gf-id" dir="ltr" maxlength="16" placeholder="مثال: a1b2c3d4e5f60718" value="${safe(state.giftTargetId)}" required>
+            </div>
+            <div class="field">
+              <label>اختيار سريع للفلوس</label>
+              <div class="presets">${presets}</div>
+            </div>
+            <div class="field">
+              <label for="gf-coins">مبلغ الفلوس (0 إلى 100000)</label>
+              <input id="gf-coins" type="number" min="0" max="100000" value="${fmt(state.giftCoins).replace(/,/g, '')}">
+            </div>
+            <div class="field">
+              <label>هدية إضافية من المتجر (اختياري)</label>
+              <div class="item-grid">${itemsHtml}</div>
+            </div>
+            <div class="field">
+              <label for="gf-msg">رسالة قصيرة مع الهدية</label>
+              <input id="gf-msg" maxlength="180" value="${safe(state.giftMsg)}" placeholder="هدية من إدارة LASMER">
+            </div>
+            <button type="submit" class="btn-gold" id="gf-send">${ico('send', 17)}<span>ابعث الهدية توا</span></button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-h"><h2>${ico('mega', 18)}<span>هدية جماعية لكل الأعضاء</span></h2></div>
+          <form class="form-grid" id="bc-form">
+            <div class="field">
+              <label for="bc-coins">مبلغ الفلوس لكل حساب (1 إلى 50000)</label>
+              <input id="bc-coins" type="number" min="1" max="50000" value="${Math.max(1, +state.bcCoins || 100)}" required>
+            </div>
+            <div class="field">
+              <label for="bc-msg">الرسالة</label>
+              <input id="bc-msg" maxlength="180" value="${safe(state.bcMsg)}" placeholder="هدية جماعية من إدارة LASMER">
+            </div>
+            <button type="submit" class="btn-gold">${ico('mega', 17)}<span>إرسال لكل اللاعبين (${fmt(state.overview && state.overview.total_players)})</span></button>
+          </form>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-h">
+          <h2>${ico('clock', 18)}<span>سجل الهدايا المرسلة</span></h2>
+          <span class="sub">${fmt(state.gifts.length)}</span>
+        </div>
+        <div class="list">${logHtml}</div>
+      </section>
+    </div>`;
+}
+
+function renderSettings() {
+  return `
+    <section class="panel">
+      <div class="panel-h"><h2>${ico('lock', 18)}<span>تغيير كلمة سر الأدمن</span></h2></div>
+      <form class="form-grid" id="pw-change-form" style="max-width:440px">
+        <div class="field">
+          <label for="ch-old">كلمة السر الحالية</label>
+          <input id="ch-old" type="password" required>
+        </div>
+        <div class="field">
+          <label for="ch-new">كلمة السر الجديدة (8 حروف على الأقل)</label>
+          <input id="ch-new" type="password" minlength="8" required>
+        </div>
+        <div class="field">
+          <label for="ch-cfm">أكّد كلمة السر الجديدة</label>
+          <input id="ch-cfm" type="password" minlength="8" required>
+        </div>
+        <div id="ch-res" class="hidden"></div>
+        <button type="submit" class="btn-gold">${ico('shield', 17)}<span>حفظ كلمة السر الجديدة</span></button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>${ico('settings', 18)}<span>التطبيق والحماية</span></h2></div>
+      <div class="list" style="font-size:13px;color:var(--mut);line-height:1.7">
+        <div>باش تثبّت لوحة الإدارة كتطبيق وحدو في التليفون: افتح هاذ الرابط في المتصفح ثم اضغط <b>إضافة إلى الشاشة الرئيسية (Install / Add to Home screen)</b> — يظهر بأيقونة <b>LASMER Admin</b> منفصل تماماً على اللعبة.</div>
+        <div>كلمة السر ما تتخزّنش في المتصفح أبداً وتتمسح أول ما تسكّر الصفحة أو تضغط «قفل اللوحة».</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+          <button type="button" class="btn-ghost" id="set-refresh">${ico('refresh', 16)}<span>تحديث البيانات توا</span></button>
+          <button type="button" class="btn-danger" id="set-lock">${ico('lock', 16)}<span>قفل اللوحة</span></button>
+        </div>
+      </div>
+    </section>`;
+}
+
+function renderView() {
+  const v = $('#view');
+  if (state.tab === 'overview') v.innerHTML = renderOverview();
+  else if (state.tab === 'players') v.innerHTML = renderPlayers();
+  else if (state.tab === 'reports') v.innerHTML = renderReports();
+  else if (state.tab === 'gifts') v.innerHTML = renderGifts();
+  else v.innerHTML = renderSettings();
+  bindViewEvents();
+}
+
+function switchTab(id) {
+  state.tab = id;
+  renderNav();
+  renderView();
+  window.scrollTo({top: 0, behavior: 'instant'});
+}
+
+function bindViewEvents() {
+  const qEl = $('#pl-q');
+  if (qEl) {
+    let t = null;
+    qEl.addEventListener('input', () => {
+      state.playerQ = qEl.value.trim();
+      clearTimeout(t);
+      t = setTimeout(() => loadPlayers(), 320);
+    });
+    qEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); state.playerQ = qEl.value.trim(); loadPlayers(); }
+    });
+  }
+  const clr = $('#pl-clear');
+  if (clr) clr.addEventListener('click', () => { state.playerQ = ''; loadPlayers(); });
+  const go = $('#pl-go');
+  if (go) go.addEventListener('click', () => { state.playerQ = ($('#pl-q').value || '').trim(); loadPlayers(); });
+
+  const gForm = $('#gift-form');
+  if (gForm) {
+    const idEl = $('#gf-id'), cEl = $('#gf-coins'), mEl = $('#gf-msg');
+    idEl.addEventListener('input', () => { state.giftTargetId = idEl.value.trim().toLowerCase(); });
+    cEl.addEventListener('input', () => { state.giftCoins = Math.max(0, Math.min(100000, parseInt(cEl.value, 10) || 0)); });
+    mEl.addEventListener('input', () => { state.giftMsg = mEl.value; });
+    const cT = $('#gift-clear-t');
+    if (cT) cT.addEventListener('click', () => { state.giftTargetId = ''; state.giftTargetName = ''; renderView(); });
+
+    gForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const target = idEl.value.trim().toLowerCase();
+      const coins = Math.max(0, Math.min(100000, parseInt(cEl.value, 10) || 0));
+      const item = state.giftItem || null;
+      const msg = mEl.value.trim();
+      if (!/^[0-9a-f]{16}$/.test(target)) { toast(errText('invalid_target')); return; }
+      if (!coins && !item) { toast(errText('empty_gift')); return; }
+      const btn = $('#gf-send'); btn.disabled = true;
+      const r = await rpc('rl_admin_send_gift', {
+        p_key: ADMIN_KEY,
+        p_target_id: target,
+        p_coins: coins,
+        p_item_id: item,
+        p_message: msg
+      });
+      btn.disabled = false;
+      if (!r.ok) { if (!handleAuthError(r.error)) toast(errText(r.error)); return; }
+      toast('تبعت الهدية بنجاح إلى ' + ((r.data && r.data.target_name) || target));
+      state.giftItem = '';
+      loadAll(false);
+    });
+  }
+
+  const bcForm = $('#bc-form');
+  if (bcForm) {
+    const bcEl = $('#bc-coins'), bmEl = $('#bc-msg');
+    bcEl.addEventListener('input', () => { state.bcCoins = Math.max(1, Math.min(50000, parseInt(bcEl.value, 10) || 1)); });
+    bmEl.addEventListener('input', () => { state.bcMsg = bmEl.value; });
+    bcForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const coins = Math.max(1, Math.min(50000, parseInt(bcEl.value, 10) || 0));
+      const msg = bmEl.value.trim() || 'هدية جماعية من إدارة LASMER';
+      const total = (state.overview && state.overview.total_players) || 0;
+      confirmBox(
+        'تأكيد الهدية الجماعية',
+        `متأكد تحب تبعث ${fmt(coins)} قطعة لكل الأعضاء (${fmt(total)} حساب)؟`,
+        async () => {
+          const r = await rpc('rl_admin_broadcast_coins', {p_key: ADMIN_KEY, p_coins: coins, p_message: msg});
+          if (!r.ok) { if (!handleAuthError(r.error)) toast(errText(r.error)); return; }
+          toast('تبعت الهدية لـ ' + fmt(r.data && r.data.count) + ' حساب!');
+          loadAll(false);
+        }
+      );
+    });
+  }
+
+  const pwForm = $('#pw-change-form');
+  if (pwForm) {
+    pwForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const o = $('#ch-old').value, n = $('#ch-new').value, c = $('#ch-cfm').value;
+      const box = $('#ch-res');
+      box.classList.remove('hidden', 'err-box', 'ok-box');
+      if (n.trim().length < 8) { box.className = 'err-box'; box.textContent = errText('new_key_too_short'); return; }
+      if (n !== c) { box.className = 'err-box'; box.textContent = 'تأكيد كلمة السر الجديدة غير متطابق.'; return; }
+      const r = await rpc('rl_admin_change_key', {p_old_key: o, p_new_key: n});
+      if (!r.ok) {
+        if (!handleAuthError(r.error)) { box.className = 'err-box'; box.textContent = errText(r.error); }
+        return;
+      }
+      ADMIN_KEY = n;
+      pwForm.reset();
+      box.className = 'ok-box';
+      box.textContent = 'تم تغيير كلمة السر بنجاح وتشفيرها في السيرفر.';
+      toast('تبدّلت كلمة سر الأدمن');
+    });
+  }
+
+  const sr = $('#set-refresh');
+  if (sr) sr.addEventListener('click', () => loadAll(true));
+  const sl = $('#set-lock');
+  if (sl) sl.addEventListener('click', () => lockPanel());
+}
+
+/* ---- Delegated click handler (prevents attribute XSS) ---- */
+document.addEventListener('click', async e => {
+  const tabBtn = e.target.closest('[data-tab]');
+  if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+
+  const sortBtn = e.target.closest('[data-sort]');
+  if (sortBtn) { state.playerSort = sortBtn.dataset.sort; renderView(); return; }
+
+  const copyBtn = e.target.closest('[data-copy]');
+  if (copyBtn) {
+    const val = copyBtn.dataset.copy;
+    try { await navigator.clipboard.writeText(val); toast('تم نسخ المعرّف: ' + val); }
+    catch (_) { toast(val); }
+    return;
+  }
+
+  const giftBtn = e.target.closest('[data-gift-id]');
+  if (giftBtn) {
+    state.giftTargetId = giftBtn.dataset.giftId;
+    state.giftTargetName = giftBtn.dataset.giftName || '';
+    switchTab('gifts');
+    return;
+  }
+
+  const rf = e.target.closest('[data-rfilter]');
+  if (rf) { state.reportFilter = rf.dataset.rfilter; loadReports(); return; }
+
+  const rs = e.target.closest('[data-rstat]');
+  if (rs) {
+    const r = await rpc('rl_admin_resolve_report', {p_key: ADMIN_KEY, p_report_id: rs.dataset.rid, p_status: rs.dataset.rstat});
+    if (!r.ok) { if (!handleAuthError(r.error)) toast(errText(r.error)); return; }
+    toast('تحدّثت حالة الريبورد');
+    loadAll(false);
+    return;
+  }
+
+  const pr = e.target.closest('[data-preset]');
+  if (pr) {
+    state.giftCoins = parseInt(pr.dataset.preset, 10) || 0;
+    const cEl = $('#gf-coins');
+    if (cEl) cEl.value = String(state.giftCoins);
+    document.querySelectorAll('.preset').forEach(b => b.classList.toggle('on', b === pr));
+    return;
+  }
+
+  const it = e.target.closest('[data-item]');
+  if (it) {
+    state.giftItem = it.dataset.item;
+    document.querySelectorAll('.it-opt').forEach(b => b.classList.toggle('on', b === it));
+    return;
+  }
+});
+
+/* ---- Login / Lock ---- */
+function lockPanel(msg) {
+  ADMIN_KEY = '';
+  state.overview = null;
+  state.players = [];
+  state.reports = [];
+  state.gifts = [];
+  $('#app').classList.add('hidden');
+  $('#login').classList.remove('hidden');
+  $('#pw-in').value = '';
+  const err = $('#login-err');
+  if (msg) { err.textContent = msg; err.classList.remove('hidden'); }
+  else { err.classList.add('hidden'); }
+}
+
+$('#pw-eye').innerHTML = ico('eye', 19);
+$('#pw-eye').addEventListener('click', () => {
+  const p = $('#pw-in');
+  p.type = p.type === 'password' ? 'text' : 'password';
+});
+$('#login-btn').innerHTML = ico('lock', 17) + '<span>دخول للوحة الإدارة</span>';
+$('#sec-note').innerHTML = ico('shield', 14) + '<span>محمي بتشفير السيرفر · منفصل تماماً عن اللعبة</span>';
+$('#btn-refresh').innerHTML = ico('refresh', 19);
+$('#btn-lock').innerHTML = ico('lock', 19);
+$('#btn-refresh').addEventListener('click', () => loadAll(true));
+$('#btn-lock').addEventListener('click', () => lockPanel());
+
+$('#login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const key = $('#pw-in').value;
+  const err = $('#login-err'), btn = $('#login-btn');
+  err.classList.add('hidden');
+  if (!key || key.length < 4) { err.textContent = 'أدخل كلمة السر متاعك.'; err.classList.remove('hidden'); return; }
+  btn.disabled = true;
+  const r = await rpc('rl_admin_overview', {p_key: key});
+  btn.disabled = false;
+  if (!r.ok) {
+    err.textContent = errText(r.error);
+    err.classList.remove('hidden');
+    return;
+  }
+  ADMIN_KEY = key;
+  state.overview = r.data || {};
+  $('#pw-in').value = '';
+  $('#login').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  renderNav();
+  renderView();
+  await loadAll(false);
+});
+
+/* Auto-refresh every 45s while visible & unlocked */
+setInterval(() => {
+  if (!ADMIN_KEY || document.hidden || state.tab === 'gifts' || state.tab === 'settings') return;
+  loadAll(false);
+}, 45000);
+
+})();
+</script>
+</body>
+</html>

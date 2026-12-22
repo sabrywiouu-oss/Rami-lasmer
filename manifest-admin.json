@@ -1,0 +1,19 @@
+{
+  "name": "LASMER Admin",
+  "short_name": "LASMER Admin",
+  "description": "لوحة التحكم الخاصة لإدارة لعبة LASMER GAMING",
+  "start_url": "/admin.html",
+  "scope": "/admin.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#091224",
+  "theme_color": "#0e1a30",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

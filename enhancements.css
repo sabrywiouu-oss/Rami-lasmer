@@ -395,4 +395,22 @@ body.cb-noir .ob{background:url(/cardback_noir.jpg) center/cover no-repeat!impor
 
 .rl-a{display:grid;place-items:center}
 
+/* ===== لوحة الدردشة العائمة (لا تغطي الكوارط ولا تخفي الأزرار) ===== */
+#cp{display:none;flex-direction:column;gap:7px;position:fixed!important;inset:auto 10px calc(env(safe-area-inset-bottom,0px) + 10px) 10px!important;z-index:22!important;max-height:46vh!important;padding:10px!important;border:2px solid var(--gold)!important;border-radius:16px!important;background:linear-gradient(165deg,#1b2d50fa,#0d172cfa)!important;box-shadow:0 12px 34px #000c,inset 0 1px 0 #ffffff1a!important;direction:rtl;color:#fff;box-sizing:border-box;overflow:hidden}
+#cp .cp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding-bottom:6px;border-bottom:1px solid #d9ab5533;font:700 13px Rubik,sans-serif;color:var(--gold-hi)}
+#cp .cp-hd span{display:inline-flex;align-items:center;gap:6px}
+#cp .cp-x{width:30px;height:30px;border-radius:9px;border:1px solid #d9ab5566;background:#0e1a30;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+#cp #cl{flex:1 1 auto;min-height:48px;height:auto!important;max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:2px 2px 4px;font:500 12.5px/1.5 Rubik,sans-serif;word-break:break-word}
+#cp #cl:empty::before{content:"مازال ما ثمّاش رسائل — اكتب أول رسالة";color:#9aa8c7;font-size:12px;text-align:center;margin:auto 0}
+#cp #cl>div{background:#0e1a30cc;border:1px solid #ffffff12;border-radius:9px;padding:5px 9px}
+#cp #cl b{color:var(--gold-hi);margin-inline-end:4px}
+#cp .cp-row{display:flex;align-items:center;gap:6px;flex:none}
+#cp .cp-row input{flex:1 1 auto;min-width:0;width:auto!important;margin:0!important;padding:8px 10px!important;height:38px;border:1.5px solid var(--gold)!important;border-radius:10px!important;background:#0a1324!important;color:#fff!important;font:600 13px Rubik,sans-serif!important;outline:0}
+#cp .cp-send{flex:none;height:38px;padding:0 14px;border:1.5px solid #ffe7a8;border-radius:10px;background:linear-gradient(145deg,#c99535,#7d5418);color:#fff8e1;font:700 13px Rubik,sans-serif;cursor:pointer;white-space:nowrap}
+@media (orientation:landscape){
+  #cp{inset:calc(env(safe-area-inset-top,0px) + 54px) auto auto max(8px,env(safe-area-inset-left,0px))!important;width:min(315px,44vw)!important;max-height:calc(100dvh - 150px)!important}
+  #cp #cl{max-height:calc(100dvh - 250px)}
+}
+
+
 

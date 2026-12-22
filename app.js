@@ -389,22 +389,45 @@ q('#pp').src=localStorage.pic||'/icon.png';q('#pn').value=localStorage.rnm||'';
 q('#pf').onchange=()=>{const f=q('#pf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8);q('#pp').src=localStorage.pic;pic=true};i.src=URL.createObjectURL(f)};
 const H=async(n,p)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rami|'+n+'|'+p)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 q('#ps').onclick=async()=>{
-const nn=q('#pn').value.replace(/[<>&"']/g,'').trim().slice(0,12),cur=q('#po').value,np=q('#pw').value,old=localStorage.acctn||localStorage.rnm||'';
+const nn=q('#pn').value.replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim().slice(0,12),cur=q('#po').value,np=q('#pw').value,old=localStorage.acctn||localStorage.rnm||'';
 if(!nn)return toast('اكتب اسمك');
+const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+if(norm(nn)!==norm(localStorage.rnm||'')&&window.RLBOARD&&RLBOARD.checkNameAvailable){
+  const chk=await RLBOARD.checkNameAvailable(nn);
+  if(chk&&chk.available===false)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر (بدّل حرف أو رقم)');
+}
 if(np||cur){if(np.length<4)return toast('كلمة السر الجديدة 4 حروف على الأقل');
 if(localStorage.acct&&await H(old,cur)!==localStorage.acct)return toast('كلمة السر الحالية غالطة');
 localStorage.acct=await H(nn,np);localStorage.acctn=nn}
 else if(nn!==old&&!localStorage.acctn)localStorage.acctn=old;
 let ch=pic;
-if(nn!==(localStorage.rnm||'')){const h=document.querySelector('#hn');if(h){h.value=nn;h.dispatchEvent(new Event('input'));h.dispatchEvent(new Event('change'))}localStorage.rnm=nn;ch=true}
+if(nn!==(localStorage.rnm||'')){
+  if(window.RLBOARD&&RLBOARD.reserveName){const rs=await RLBOARD.reserveName(nn);if(rs&&rs.taken)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر (بدّل حرف أو رقم)')}
+  const h=document.querySelector('#hn');if(h){h.value=nn;h.dispatchEvent(new Event('input'));h.dispatchEvent(new Event('change'))}localStorage.rnm=nn;ch=true
+}
 toast('تم الحفظ');e.remove();if(ch)setTimeout(()=>location.reload(),500)}};
 
 // التسجيل أول مرة
 if(localStorage.acct)return;
-const d=box(`<img src="/icon.png" style="width:96px;align-self:center;border-radius:22px"><h3>سجّل حسابك</h3><input id="rn" maxlength="12" placeholder="اسمك"><input id="rp" type="password" placeholder="مدباس (4 على الأقل)"><label>${window.RLI?window.RLI('camera',15):''} تصويرة (اختياري)<br><input id="rf" type="file" accept="image/*"></label><button class="bt">ابدا</button>`),q=s=>d.querySelector(s);d.dataset.lock=1;
+const d=box(`<img src="/icon.png" style="width:96px;align-self:center;border-radius:22px"><h3>سجّل حسابك</h3><input id="rn" maxlength="12" placeholder="اسمك"><div id="rn-st" style="font-size:12px;min-height:17px;text-align:center"></div><input id="rp" type="password" placeholder="مدباس (4 على الأقل)"><label>${window.RLI?window.RLI('camera',15):''} تصويرة (اختياري)<br><input id="rf" type="file" accept="image/*"></label><button class="bt">ابدا</button>`),q=s=>d.querySelector(s);d.dataset.lock=1;
+const rnSt=q('#rn-st'),rnIn=q('#rn'),rnBtn=q('button');let rnTimer=null;
+const setRn=(t,c)=>{rnSt.textContent=t||'';rnSt.style.color=c||'#c8bfa6'};
+rnIn.oninput=()=>{clearTimeout(rnTimer);const v=rnIn.value.replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim();if(v.length<2){setRn('');return}setRn('نتثبتو من الاسم...','#c8bfa6');rnTimer=setTimeout(async()=>{if(!window.RLBOARD||!RLBOARD.checkNameAvailable){setRn('');return}const chk=await RLBOARD.checkNameAvailable(v,'');if(rnIn.value.replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim()!==v)return;if(chk&&chk.available===false)setRn('هاذ الاسم مستعمل من قبل، بدّل حرف أو رقم','#fca5a5');else if(chk&&!chk.offline)setRn('الاسم متاح','#6ee7b7');else setRn('')},350)};
 q('#rf').onchange=()=>{const f=q('#rf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8)};i.src=URL.createObjectURL(f)};
-q('button').onclick=async()=>{const nm=q('#rn').value.replace(/[<>&"']/g,'').trim(),pw=q('#rp').value;if(!nm||pw.length<4)return toast('اكتب اسمك ومدباس من 4 حروف على الأقل');
-const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rami|'+nm+'|'+pw)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+rnBtn.onclick=async()=>{const nm=q('#rn').value.replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim(),pw=q('#rp').value;if(!nm||pw.length<4)return toast('اكتب اسمك ومدباس من 4 حروف على الأقل');
+rnBtn.disabled=true;
+const hex=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const h=await hex('rami|'+nm+'|'+pw);
+const sk=(!localStorage.friends||localStorage.friends=='{}')?h:(JSON.parse(localStorage.skey||'null')||h);
+const pid=(await hex(sk)).slice(0,16),ptok=await hex('rl:'+sk);
+if(window.RLBOARD&&RLBOARD.checkNameAvailable){
+  const chk=await RLBOARD.checkNameAvailable(nm,'');
+  if(chk&&chk.available===false){rnBtn.disabled=false;setRn('هاذ الاسم مستعمل من قبل، بدّل حرف أو رقم','#fca5a5');return toast('هاذ الاسم مستعمل من قبل، لازم اسم مختلف ولو بحرف أو رقم')}
+}
+if(window.RLBOARD&&RLBOARD.reserveName){
+  const rs=await RLBOARD.reserveName(nm,pid,ptok);
+  if(rs&&rs.taken){rnBtn.disabled=false;setRn('هاذ الاسم مستعمل من قبل، بدّل حرف أو رقم','#fca5a5');return toast('هاذ الاسم مستعمل من قبل، لازم اسم مختلف ولو بحرف أو رقم')}
+}
 if(!localStorage.friends||localStorage.friends=='{}')localStorage.skey=JSON.stringify(h);
 localStorage.rnm=nm;localStorage.acct=h;location.reload()};
 })();

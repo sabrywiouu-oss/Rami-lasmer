@@ -32,6 +32,22 @@ alter table public.rl_players
 create index if not exists rl_players_xp_idx        on public.rl_players (xp desc);
 create index if not exists rl_players_last_seen_idx on public.rl_players (last_seen desc);
 create index if not exists rl_players_name_idx      on public.rl_players (name);
+do $$
+declare v_rec record; v_suf text; v_base text;
+begin
+  for v_rec in (
+    select player_id, name, rn from (
+      select player_id, name, row_number() over (partition by lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) order by xp desc, updated_at asc) as rn
+      from public.rl_players
+    ) d where rn > 1
+  ) loop
+    v_suf := '_' || v_rec.rn;
+    v_base := left(regexp_replace(btrim(v_rec.name), '\s+', ' ', 'g'), 20 - char_length(v_suf));
+    update public.rl_players set name = v_base || v_suf where player_id = v_rec.player_id;
+  end loop;
+end;
+$$;
+create unique index if not exists rl_players_name_unique_idx on public.rl_players (lower(regexp_replace(btrim(name), '\s+', ' ', 'g')));
 
 -- قفل الجدول: RLS مفعّل وبلا صلاحيات مباشرة لـ anon أو authenticated
 alter table public.rl_players enable row level security;
@@ -76,7 +92,8 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_name text := left(btrim(coalesce(p_name, '')), 20);
+  v_name text := left(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'), 20);
+  v_norm text := lower(v_name);
   v_av   text := case
                    when p_avatar is not null
                     and char_length(p_avatar) <= 12000
@@ -91,20 +108,51 @@ begin
   if p_token is null or p_token !~ '^[0-9a-f]{64}$' then return; end if;
   if char_length(v_name) < 1 then return; end if;
 
-  insert into public.rl_players as p (player_id, token, name, avatar, play_seconds, rounds, updated_at)
-  values (p_id, p_token, v_name, v_av, v_sec, v_rnd, now())
-  on conflict (player_id) do update
-    set name         = excluded.name,
-        avatar       = coalesce(excluded.avatar, p.avatar),
-        play_seconds = greatest(p.play_seconds, excluded.play_seconds),
-        rounds       = greatest(p.rounds, excluded.rounds),
-        updated_at   = now()
-    where p.token = excluded.token;
+  if exists (
+    select 1 from public.rl_players p
+    where lower(regexp_replace(btrim(p.name), '\s+', ' ', 'g')) = v_norm
+      and p.player_id <> p_id
+  ) then
+    raise exception 'name_taken' using errcode = '23505';
+  end if;
+
+  begin
+    insert into public.rl_players as p (player_id, token, name, avatar, play_seconds, rounds, updated_at)
+    values (p_id, p_token, v_name, v_av, v_sec, v_rnd, now())
+    on conflict (player_id) do update
+      set name         = excluded.name,
+          avatar       = coalesce(excluded.avatar, p.avatar),
+          play_seconds = greatest(p.play_seconds, excluded.play_seconds),
+          rounds       = greatest(p.rounds, excluded.rounds),
+          updated_at   = now()
+      where p.token = excluded.token;
+  exception when unique_violation then
+    raise exception 'name_taken' using errcode = '23505';
+  end;
 end;
 $$;
 
 revoke all on function public.rl_save_profile(text, text, text, text, int, int) from public;
 grant execute on function public.rl_save_profile(text, text, text, text, int, int) to anon, authenticated;
+
+drop function if exists public.rl_check_name(text, text);
+create or replace function public.rl_check_name(p_name text, p_exclude_id text default null)
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_norm text := lower(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'));
+  v_excl text := nullif(btrim(coalesce(p_exclude_id, '')), '');
+begin
+  if char_length(v_norm) < 1 then return false; end if;
+  if v_excl is not null and v_excl !~ '^[0-9a-f]{16}$' then v_excl := null; end if;
+  return not exists (
+    select 1 from public.rl_players p
+    where lower(regexp_replace(btrim(p.name), '\s+', ' ', 'g')) = v_norm
+      and (v_excl is null or p.player_id <> v_excl)
+  );
+end;
+$$;
+revoke all on function public.rl_check_name(text, text) from public;
+grant execute on function public.rl_check_name(text, text) to anon, authenticated;
 
 -- 4) تسجيل نتيجة مباراة (محمي بالـ token، ويمنع التكرار، ويحسب XP في السيرفر)
 drop function if exists public.rl_submit_result(uuid, text, text, text, text, int, int, int, int);

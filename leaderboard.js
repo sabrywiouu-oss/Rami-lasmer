@@ -60,6 +60,37 @@ async function syncProfile(){
   const body={p_id:await myId(),p_token:await myToken(),p_name:d.name,p_avatar:av,p_seconds:Math.min(d.secs,1e6),p_rounds:Math.min(d.rounds,1e6)};
   const r=await fetch(CFG.url+'/rest/v1/rpc/rl_save_profile',{method:'POST',headers:hdr(),body:JSON.stringify(body)});
   if(r.ok)lastSig=sig;
+  else if(r.status===409)return false;
+  return r.ok;
+}
+let nameRpcReady=true;
+const normName=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+async function checkNameAvailable(name,excludeId){
+  const n=String(name||'').replace(/\s+/g,' ').trim().slice(0,20);
+  if(!n)return{ok:false,available:false,reason:'empty'};
+  if(!ready()||!nameRpcReady)return{ok:true,available:true,offline:true};
+  try{
+    let excl=excludeId;
+    if(excl===undefined){excl=LS('skey',null)?await myId():null}
+    else if(!excl){excl=null}
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_check_name',{method:'POST',headers:hdr(),body:JSON.stringify({p_name:n,p_exclude_id:excl})});
+    if(r.status===404){nameRpcReady=false;return{ok:true,available:true,offline:true}}
+    if(!r.ok)return{ok:true,available:true,offline:true};
+    const av=(await r.json())===true;
+    return{ok:true,available:av};
+  }catch(_){return{ok:true,available:true,offline:true}}
+}
+async function reserveName(name,id,token){
+  const n=String(name||'').replace(/\s+/g,' ').trim().slice(0,20);
+  if(!ready()||!nameRpcReady||!n)return{ok:true};
+  try{
+    const pid=id||await myId(),ptok=token||await myToken();
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_save_profile',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:pid,p_token:ptok,p_name:n,p_avatar:null,p_seconds:0,p_rounds:0})});
+    if(r.ok){lastSig='';return{ok:true}}
+    const txt=await r.text().catch(()=>'');
+    if(r.status===409||/name_taken|23505|duplicate/i.test(txt))return{ok:false,taken:true};
+    return{ok:true,offline:true};
+  }catch(_){return{ok:true,offline:true}}
 }
 
 /* ---------- حفظ النتائج ---------- */
@@ -139,7 +170,8 @@ function html(kind,rows,me,note,q){
 function profileHtml(p,i){
   const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:_I('cards',38);
   const st=(l,v)=>`<div class="rl-s"><small>${l}</small><b>${v}</b></div>`;
-  return `<div class="rl-panel"><div class="rl-pf"><div class="rl-a big">${av}</div><b>${safe(p.player_name)}</b></div><div class="rl-stats">${st(_I('star',13)+' المستوى',lvl(p.xp))}${st(_I('xp',13)+' XP',+p.xp||0)}${st(_I('cards',13)+' الطرح',+p.rounds||0)}${st(_I('clock',13)+' وقت اللعب',dur(p.play_seconds))}${st(_I('play',13)+' مباريات أونلاين',+p.games||0)}${st(_I('trophy',13)+' انتصارات',+p.wins||0)}</div><div class="rl-act">${addUI(p,i,lastMe)}</div><button class="bt" style="width:100%;margin-top:12px" onclick="RLBOARD.back()">رجوع</button></div>`;
+  const repBtn=rel(p.player_id,lastMe)==='me'?'':`<button class="rl-rep" onclick="event.stopPropagation();RLBOARD.reportPlayer(${i})">${_I('flag',14)} إبلاغ</button>`;
+  return `<div class="rl-panel"><div class="rl-pf"><div class="rl-a big">${av}</div><b>${safe(p.player_name)}</b></div><div class="rl-stats">${st(_I('star',13)+' المستوى',lvl(p.xp))}${st(_I('xp',13)+' XP',+p.xp||0)}${st(_I('cards',13)+' الطرح',+p.rounds||0)}${st(_I('clock',13)+' وقت اللعب',dur(p.play_seconds))}${st(_I('play',13)+' مباريات أونلاين',+p.games||0)}${st(_I('trophy',13)+' انتصارات',+p.wins||0)}</div><div class="rl-act">${addUI(p,i,lastMe)}${repBtn}</div><button class="bt" style="width:100%;margin-top:12px" onclick="RLBOARD.back()">رجوع</button></div>`;
 }
 function show(h){
   modal(h);
@@ -153,6 +185,7 @@ async function open(kind){
   show(html(kind,[],'',_I('clock',16)+' نحمّل الترتيب...'));
   try{
     await syncProfile().catch(()=>{});
+    claimGifts().catch(()=>{});
     const me=await myId();
     const ids=kind==='friends'?[me,...Object.keys(LS('friends',{}))]:null;
     const rows=await fetchBoard(ids,kind==='friends'?30:20);
@@ -230,7 +263,74 @@ async function pullWallet(){
     return w&&typeof w==='object'?w:null;
   }catch(_){return null}
 }
-window.RLBOARD={open,player,back,add,search,syncProfile,syncWallet,pullWallet,queueWallet,walletReady:()=>ready()&&walletSupported};
+/* ---------- الإبلاغ (ريبورد) + استلام هدايا الأدمن ---------- */
+let adminRpcReady=true,lastGiftCheck=0,repTarget={id:'',name:''},repSending=false;
+async function submitReport(targetId,targetName,reason,details){
+  if(!ready()||!adminRpcReady)return false;
+  try{
+    await syncProfile().catch(()=>{});
+    const body={
+      p_id:await myId(),
+      p_token:await myToken(),
+      p_target_id:targetId&&/^[0-9a-f]{16}$/.test(targetId)?targetId:null,
+      p_target_name:targetName?String(targetName).slice(0,20):null,
+      p_reason:String(reason||'مشكلة').slice(0,60),
+      p_details:String(details||'').slice(0,400)
+    };
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_submit_report',{method:'POST',headers:hdr(),body:JSON.stringify(body)});
+    if(r.status===404){adminRpcReady=false;return false}
+    if(!r.ok)return false;
+    return (await r.json())===true;
+  }catch(_){return false}
+}
+async function claimGifts(force){
+  if(!ready()||!adminRpcReady)return[];
+  if(!force&&Date.now()-lastGiftCheck<30000)return[];
+  lastGiftCheck=Date.now();
+  try{
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_claim_gifts',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:await myId(),p_token:await myToken()})});
+    if(r.status===404){adminRpcReady=false;return[]}
+    if(!r.ok)return[];
+    const list=await r.json();
+    if(Array.isArray(list)&&list.length&&window.LASMER&&typeof LASMER.applyGifts==='function'){
+      LASMER.applyGifts(list);
+    }
+    return Array.isArray(list)?list:[];
+  }catch(_){return[]}
+}
+function openReport(targetId,targetName){
+  addStyle();
+  repTarget={id:targetId&&/^[0-9a-f]{16}$/.test(targetId)?targetId:'',name:String(targetName||'').slice(0,20)};
+  if(typeof modal!=='function')return;
+  if(!ready()){show(`<div class="rl-panel"><h3>${_I('flag',18)} إبلاغ</h3><div class="rl-note">الإبلاغ يخدم وقت يتفعّل Supabase.</div><button class="bt" style="width:100%" onclick="modal('')">رجوع</button></div>`);return}
+  const head=repTarget.id?`<div class="rl-rep-to">${_I('user',14)} بلاغ ضد: <b>${safe(repTarget.name||'لاعب')}</b></div>`:`<div class="rl-rep-to">${_I('shield',14)} إبلاغ مباشر لإدارة LASMER</div>`;
+  show(`<div class="rl-panel"><h3>${_I('flag',18)} إرسال ريبورد</h3>${head}
+    <label class="rl-lbl">السبب</label>
+    <select id="rl-rep-r" class="rl-in">
+      <option value="غش / تلاعب">غش / تلاعب</option>
+      <option value="إساءة / كلام غير لائق">إساءة / كلام غير لائق</option>
+      <option value="مشكلة تقنية في اللعبة">مشكلة تقنية في اللعبة</option>
+      <option value="اقتراح أو طلب مساعدة">اقتراح أو طلب مساعدة</option>
+      <option value="أخرى">أخرى</option>
+    </select>
+    <label class="rl-lbl">تفاصيل (اختياري)</label>
+    <textarea id="rl-rep-d" class="rl-in rl-ta" maxlength="400" placeholder="اشرح المشكلة باختصار..."></textarea>
+    <button id="rl-rep-send" class="bt" style="width:100%;margin-top:10px" onclick="RLBOARD.sendReport()">${_I('check',15)} إرسال البلاغ</button>
+    <button class="bt g" style="width:100%;margin-top:7px" onclick="modal('')">إلغاء</button>
+  </div>`);
+}
+function reportPlayer(i){const p=lastRows[i];if(!p)return;openReport(p.player_id,p.player_name)}
+async function sendReport(){
+  if(repSending)return;
+  const rEl=document.getElementById('rl-rep-r'),dEl=document.getElementById('rl-rep-d'),b=document.getElementById('rl-rep-send');
+  const reason=(rEl&&rEl.value)||'مشكلة',details=(dEl&&dEl.value||'').trim();
+  repSending=true;if(b)b.disabled=true;
+  const ok=await submitReport(repTarget.id,repTarget.name,reason,details);
+  repSending=false;if(b)b.disabled=false;
+  if(ok){modal('');say('وصل الريبورد متاعك للإدارة، شكراً!')}
+  else say(adminRpcReady?'تعذّر الإرسال توا (يمكن وصلت للحد: 5 بلاغات بالساعة)':'ميزة البلاغات مازال ما تفعّلتش في السيرفر');
+}
+window.RLBOARD={open,player,back,add,search,syncProfile,syncWallet,pullWallet,queueWallet,checkNameAvailable,reserveName,normName,submitReport,claimGifts,openReport,reportPlayer,sendReport,walletReady:()=>ready()&&walletSupported};
 
 /* ---------- الأزرار في الصفحة الرئيسية + الستايل ---------- */
 function addStyle(){
@@ -259,7 +359,10 @@ function addStyle(){
   '.rl-st{flex:none;border-radius:8px;padding:5px 8px;background:#0e1a30cc;color:#c8bfa6;font:700 11px Rubik,sans-serif}.rl-st.ok{background:#1b6e44;color:#fff}'+
   '.rl-act{text-align:center;margin-top:12px}.rl-act .rl-add{padding:11px 28px;font-size:15px}.rl-act .rl-st{display:inline-block;padding:9px 16px;font-size:14px}'+
   '.rl-a.big{width:88px;height:88px;font-size:38px}.rl-pf{display:grid;justify-items:center;gap:6px;padding:14px;margin-bottom:10px}.rl-pf b{font-size:20px}'+
-  '.rl-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rl-s{display:grid;gap:3px;text-align:center;padding:11px 6px;border-radius:12px;background:#0e1a30cc;border:1px solid #d9ab5544}.rl-s small{color:#c8bfa6;font-size:12px}.rl-s b{font-size:17px;font-variant-numeric:tabular-nums}';
+  '.rl-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rl-s{display:grid;gap:3px;text-align:center;padding:11px 6px;border-radius:12px;background:#0e1a30cc;border:1px solid #d9ab5544}.rl-s small{color:#c8bfa6;font-size:12px}.rl-s b{font-size:17px;font-variant-numeric:tabular-nums}'+
+  '.rl-act{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}.rl-rep{border:1px solid #e8758c88;border-radius:10px;padding:9px 14px;background:#99304855;color:#ffd7df;font:700 13px Rubik,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px}'+
+  '.rl-rep-to{background:#0e1a30cc;border:1px solid #d9ab5544;border-radius:10px;padding:8px 10px;margin:6px 0 8px;font-size:13px;color:#f3d58a;display:flex;align-items:center;gap:6px}'+
+  '.rl-lbl{display:block;font-size:12px;color:#c8bfa6;margin:8px 0 4px}.rl-in{width:100%;box-sizing:border-box;background:#0e1a30;border:1.5px solid #d9ab5566;border-radius:10px;padding:9px 10px;color:#fff;font:600 13px Rubik,sans-serif}.rl-ta{min-height:82px;resize:vertical}';
   document.head.appendChild(s);
 }
 function addButtons(){
@@ -270,6 +373,6 @@ function addButtons(){
   b.innerHTML='<button class="rl-btn" onclick="RLBOARD.open(\'friends\')">'+_I('trophy',16)+' الترتيب</button>';
   home.insertBefore(b,home.querySelector('.hb'));
 }
-const init=()=>{addButtons();flush().catch(()=>{});setTimeout(()=>syncProfile().catch(()=>{}),3000);setTimeout(()=>{if(window.LASMER&&LASMER.pullCloud)LASMER.pullCloud()},3500);setInterval(()=>syncProfile().catch(()=>{}),20000)};
+const init=()=>{addButtons();flush().catch(()=>{});setTimeout(()=>syncProfile().catch(()=>{}),3000);setTimeout(()=>{if(window.LASMER&&LASMER.pullCloud)LASMER.pullCloud()},3500);setTimeout(()=>claimGifts(true).catch(()=>{}),4500);setInterval(()=>{if(!document.hidden){syncProfile().catch(()=>{});claimGifts(false).catch(()=>{})}},20000)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

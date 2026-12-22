@@ -152,9 +152,26 @@ function profile(){
   <div class="lx-row"><span>${I('bolt',16)} أفضل سلسلة</span><b>${P.bestStreak}</b></div>
   <label class="lx-muted">تغيير اسم العرض</label><input id="lx-name" maxlength="12" value="${safe(name)}">
   <label class="lx-muted">صورة شخصية (اختياري)</label><input id="lx-avatar-file" type="file" accept="image/*">
-  <button class="bt" style="width:100%;margin-top:8px" onclick="LASMER.saveProfile()">حفظ الملف</button>`);
+  <button class="bt" style="width:100%;margin-top:8px" onclick="LASMER.saveProfile()">حفظ الملف</button>
+  <button class="bt g" style="width:100%;margin-top:6px" onclick="window.RLBOARD&&RLBOARD.openReport('','')">${I('flag',15)} الإبلاغ عن مشكلة / دعم</button>`);
 }
-function saveProfile(){const n=clean($('#lx-name')?.value);if(n)setName(n);const syncNow=()=>{try{if(window.RLBOARD&&RLBOARD.syncProfile)RLBOARD.syncProfile().catch(()=>{});if(window.RLBOARD&&RLBOARD.syncWallet)RLBOARD.syncWallet(P).catch(()=>{})}catch(_){}};const f=$('#lx-avatar-file')?.files?.[0];if(f){if(f.size>8e6){toast('الصورة كبيرة برشة، اختار صورة أصغر من 8 ميڨا');return}const u=URL.createObjectURL(f);shrinkImg(u,d=>{URL.revokeObjectURL(u);if(!d){toast('ما نجمناش نقراو الصورة');return}setPic(d);profile();syncNow();toast('تم حفظ الملف الشخصي')});return}save();profile();syncNow();toast('تم حفظ الملف الشخصي')}
+async function saveProfile(){
+  const n=clean($('#lx-name')?.value).replace(/\s+/g,' ').trim();
+  const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+  if(n&&norm(n)!==norm(curName())&&window.RLBOARD&&RLBOARD.checkNameAvailable){
+    const chk=await RLBOARD.checkNameAvailable(n);
+    if(chk&&chk.available===false)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر (بدّل حرف أو رقم)');
+    if(RLBOARD.reserveName){
+      const rs=await RLBOARD.reserveName(n);
+      if(rs&&rs.taken)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر (بدّل حرف أو رقم)');
+    }
+  }
+  if(n)setName(n);
+  const syncNow=()=>{try{if(window.RLBOARD&&RLBOARD.syncProfile)RLBOARD.syncProfile().catch(()=>{});if(window.RLBOARD&&RLBOARD.syncWallet)RLBOARD.syncWallet(P).catch(()=>{})}catch(_){}};
+  const f=$('#lx-avatar-file')?.files?.[0];
+  if(f){if(f.size>8e6){toast('الصورة كبيرة برشة، اختار صورة أصغر من 8 ميڨا');return}const u=URL.createObjectURL(f);shrinkImg(u,d=>{URL.revokeObjectURL(u);if(!d){toast('ما نجمناش نقراو الصورة');return}setPic(d);profile();syncNow();toast('تم حفظ الملف الشخصي')});return}
+  save();profile();syncNow();toast('تم حفظ الملف الشخصي')
+}
 let shopTab='frames';
 function shop(tab){
   if(tab)shopTab=tab;
@@ -197,6 +214,31 @@ function shop(tab){
 const findItem=(id,kind)=>(kind==='back'?BACKS:kind==='avatar'?AVATARS:FRAMES).find(a=>a.id===id);
 function buy(id,kind='frame'){const x=findItem(id,kind);if(!x||P.owned.includes(id))return;if(P.coins<x.cost)return toast('رصيدك ما يكفيش');P.coins-=x.cost;P.owned.push(id);if(kind==='frame')P.frame=id;else if(kind==='back')P.cardBack=id;else{P.badge=id;P.useBadge=true}save();apply();drawHome();refresh();sfx('manaa');shop(shopTab);toast('مبروك! شريت '+x.name)}
 function equip(id,kind='frame'){if(!P.owned.includes(id))return;if(kind==='frame')P.frame=id;else if(kind==='back')P.cardBack=id;else{P.badge=id;P.useBadge=true}save();apply();drawHome();shop(shopTab);toast('تم التفعيل')}
+function applyGifts(gifts){
+  if(!Array.isArray(gifts)||!gifts.length)return;
+  const catalog=[...FRAMES,...BACKS,...AVATARS];
+  let totalCoins=0,newItems=[],lastMsg='';
+  gifts.forEach(g=>{
+    if(!g||typeof g!=='object')return;
+    const c=Math.max(0,Math.min(100000,Math.floor(+g.coins||0)));
+    if(c>0)totalCoins+=c;
+    if(g.item_id){
+      const it=catalog.find(x=>x.id===g.item_id);
+      if(it&&!P.owned.includes(it.id)){P.owned.push(it.id);newItems.push(it.name)}
+    }
+    if(g.message)lastMsg=String(g.message).slice(0,120);
+  });
+  if(!totalCoins&&!newItems.length)return;
+  P.coins+=totalCoins;
+  save();apply();drawHome();refresh();
+  try{if(window.RLBOARD&&RLBOARD.syncWallet)RLBOARD.syncWallet(P).catch(()=>{})}catch(_){}
+  sfx('win');confetti('win');
+  const parts=[];
+  if(totalCoins)parts.push('+'+totalCoins+' قطعة');
+  if(newItems.length)parts.push(newItems.join('، '));
+  banner('هدية من الإدارة: '+parts.join(' + '),'gift');
+  toast((lastMsg?lastMsg+' — ':'هدية من الإدارة! ')+parts.join(' + '));
+}
 function getMissions(){
   ensurePeriods();
   return [
@@ -352,8 +394,12 @@ function hookChat(){
   if(HOST)add(curName(),t);else if(HC&&HC.open)HC.send({t:'chat',x:t});else return toast('انقطع الاتصال بالهوست');i.value=''};
  const h=window.hostConn;if(h)window.hostConn=function(conn){h(conn);conn.on('data',m=>{if(m&&m.t==='chat'&&conn.uid){const p=PL.find(a=>a.id===conn.uid);add(p&&p.name,m.x)}})};
  const g=window.guestMsg;if(g)window.guestMsg=function(m){const r=g(m);if(m&&m.t==='state')rc();return r}
- if(!$('#cp')){const p=document.createElement('div');p.id='cp';p.innerHTML='<div id="cl"></div><input id="ci" maxlength="120" placeholder="اكتب رسالة" onkeydown="if(event.key===\'Enter\')say()"><button class="bt" onclick="say()">ابعث</button> <button class="bt g" onclick="chat()">سكّر</button>';document.body.appendChild(p)}
- const b=document.createElement('button');b.innerHTML=I('chat',19);b.onclick=()=>chat();$('#lx-rx').prepend(b)}
+ let p=$('#cp');
+ if(!p){p=document.createElement('div');p.id='cp';document.body.appendChild(p)}
+ p.innerHTML=`<div class="cp-hd"><span>${I('chat',15)} الدردشة</span><button type="button" class="cp-x" onclick="chat()" aria-label="سكّر">${I('x',16)}</button></div><div id="cl"></div><div class="cp-row"><input id="ci" maxlength="120" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter')say();else if(event.key==='Escape')chat()"><button type="button" class="cp-send" onclick="say()">ابعث</button></div>`;
+ window.chat=function(force){const c=$('#cp');if(!c)return;const open=typeof force==='boolean'?force:!c.classList.contains('open');c.classList.toggle('open',open);c.style.display=open?'flex':'none';if(open){if(typeof rc==='function')rc();const rx=$('#lx-rx');if(rx)rx.classList.remove('open');setTimeout(()=>{const cl=$('#cl');if(cl)cl.scrollTop=cl.scrollHeight},30)}};
+ const b=document.createElement('button');b.innerHTML=I('chat',19);b.onclick=()=>chat();$('#lx-rx').prepend(b);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const c=$('#cp');if(c&&c.classList.contains('open'))chat(false)}})}
 function addExtras(){const home=$('#home'),box=$('#lx-actions');if(!home||!box||$('#lx-games'))return;
  const g=document.createElement('div');g.id='lx-games';g.className='lx-games';g.innerHTML=`<button class="on">${I('cards',18)} رامي<small>جاهز للعب</small></button><button onclick="LASMER.soon('شكبة')">${I('star',18)} شكبة<small>قيد التطوير</small></button><button onclick="LASMER.soon('أونو')">${I('flame',18)} أونو<small>قيد التطوير</small></button>`;
  home.insertBefore(g,$('#lx-summary'));
@@ -416,7 +462,7 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  const W=home.clientWidth||innerWidth,z=Math.min(W,520)/672;v.style.transform=`scale(${z})`;v.style.left=(W-672*z)/2+'px'}
 function code(){panel(`<h3>${I('key',20)} ادخل بالكود</h3><input id="lx-code" inputmode="numeric" maxlength="4" placeholder="XXXX"><div class="setup-actions" style="margin-top:8px"><button class="bt" onclick="joinRoom(document.getElementById('lx-code').value)">${I('target',16)} ادخل الغرفة</button><button class="bt gold" onclick="quickPlay()">${I('bolt',16)} لعب سريع (طاولة عامّة)</button></div>`)}
 function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{if(document.hidden)return;const h=$('#home');if(h&&h.style.display!=='none')drawHome()},1000)}
-window.LASMER={friends,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,pullCloud,syncCloud,confetti,sfx};
+window.LASMER={friends,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,pullCloud,syncCloud,confetti,sfx};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();apply();startHome()});else{addHome();addExtras();apply();startHome()}
 })();
 
