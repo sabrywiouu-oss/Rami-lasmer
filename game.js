@@ -30,19 +30,23 @@ const state=R=>R.g&&R.P.forEach((p,i)=>tx(p.w,{t:'state',st:R.g.view(i)}));
 const lobby=R=>all(R,{t:'lobby',pl:R.P.map(p=>({id:p.id,name:p.name})),S:R.S,own:R.own});
 const num=(v,l,d)=>l.includes(v)?v:d;
 function join(w,m,ip){ // ينضم أو يصنع غرفة
-const code=String(m.code).slice(-4),no=e=>{tx(w,{t:'err',m:e})};
+let code=String(m.code).slice(-4);const no=e=>{tx(w,{t:'err',m:e})};
 if((fails.get(ip)||0)>15)return no('برشا محاولات، استنى دقيقة');
 if(typeof m.key!='string'||m.key.length<32||!/^\d{4}$/.test(code))return no('حدّث اللعبة');
 const id=crypto.createHash('sha256').update(m.key).digest('hex').slice(0,16);
 let R=rooms.get(code);
-if(m.create){if(R)return no('عاود أنشئ الغرفة');if(rooms.size>2000)return no('السيرفر معبّي');const s=m.create;
+if(m.create){if(rooms.size>2000)return no('السيرفر معبّي');
+if(R){let found='';for(let t=0;t<20;t++){const c=String(crypto.randomInt(0,10000)).padStart(4,'0');if(!rooms.has(c)){found=c;break}}
+if(!found){for(let c=0;c<10000;c++){const k=String(c).padStart(4,'0');if(!rooms.has(k)){found=k;break}}}
+if(!found)return no('السيرفر معبّي');code=found;R=null}
+const s=m.create;
 R={own:id,P:[],g:null,key:'',t:Date.now(),seen:Date.now(),S:{n:num(s.n,[2,3,4],2),target:num(s.target,[201,501,701,1001],501),mane:num(s.mane,[51,71,81],71),zlaa:!!s.zlaa,fav:!!s.fav,table:0}};rooms.set(code,R)}
 if(!R){fails.set(ip,(fails.get(ip)||0)+1);return no('الغرفة هذي ما لقيناهاش')}
 let p=R.P.find(x=>x.id==id);
 if(!p){if(R.g)return no('اللعبة بدات');if(R.P.length>=R.S.n)return no('الغرفة مليانة');p={id};R.P.push(p)}
 else if(p.w&&p.w!==w){p.w.R=null;p.w.close()}
 p.w=w;if(!R.g)p.name=clean(m.name,12)||'لاعب';w.R=R;w.pid=id;
-tx(w,{t:'you',id});lobby(R);
+tx(w,{t:'you',id,code});lobby(R);
 if(R.g){tx(w,{t:'start',seats:R.P.map(x=>x.id)});tx(w,{t:'state',st:R.g.view(R.P.indexOf(p))})}}
 function message(w,m){const R=w.R;if(!R||!m)return;const i=R.P.findIndex(p=>p.id==w.pid),p=R.P[i];if(!p)return;
 if(m.t=='go'){if(!R.g&&w.pid==R.own&&R.P.length>1){R.g=engine();R.g.start(R.S,R.P.map(x=>({name:x.name})));

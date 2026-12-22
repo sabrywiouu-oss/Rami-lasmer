@@ -6,7 +6,7 @@ const page=()=>{const h=fs.readFileSync(path.join(root,'index.html'),'utf8').rep
 return Buffer.from(h.slice(0,k)+'<script>'+fs.readFileSync(path.join(root,'app.js'),'utf8')+'</script>'+h.slice(k))};
 const UNUSED=/^((jack|queen|king)_of_[a-z]+|ace_of_spades2)\.png$/;
 const read=n=>n=='/'?page():fs.readFileSync(path.join(root,n));
-const NAMES=()=>['/','/update.js','/manifest.json','/enhancements.js','/enhancements.css','/leaderboard.js','/supabase-config.js',...fs.readdirSync(root).filter(f=>f.endsWith('.png')&&!UNUSED.test(f)).map(f=>'/'+f)];
+const NAMES=()=>['/','/update.js','/manifest.json','/enhancements.js','/enhancements.css','/leaderboard.js','/supabase-config.js',...['/bg.jpg','/music.mp3'].filter(f=>fs.existsSync(path.join(root,f.slice(1)))),...fs.readdirSync(root).filter(f=>f.endsWith('.png')&&!UNUSED.test(f)).map(f=>'/'+f)];
 function list(){const files={},sizes={};
 for(const n of NAMES()){const b=read(n);files[n]=crypto.createHash('md5').update(b).digest('hex');sizes[n]=b.length}
 return JSON.stringify({files,sizes})}
@@ -25,14 +25,14 @@ const tx=(w,m)=>w&&w.readyState==1&&w.send(JSON.stringify(m));
 const online=new Map(),pend=new Map(),acc=new Map();
 const box=(M,id)=>M.get(id)||(M.size<5000&&M.set(id,new Map()),M.get(id));
 function social(w,m){
-if(m.k=='me'){if(typeof m.key!='string'||m.key.length<32)return 1;w.id=crypto.createHash('sha256').update(m.key).digest('hex').slice(0,16);w.nm=String(m.name||'').slice(0,20);online.set(w.id,w);
+if(m.k=='me'){if(typeof m.key!='string'||m.key.length<32)return 1;const nid=crypto.createHash('sha256').update(m.key).digest('hex').slice(0,16);if(online.size>=5000&&!online.has(nid))return 1;w.id=nid;w.nm=String(m.name||'').slice(0,20);online.set(w.id,w);
 (pend.get(w.id)||[]).forEach((name,id)=>tx(w,{k:'req',id,name}));(acc.get(w.id)||[]).forEach((name,id)=>tx(w,{k:'acc',id,name}));acc.delete(w.id);return 1}
 if(!['find','who','req','acc','rej','inv'].includes(m.k))return 0;
 if(!w.id)return 1;const to=String(m.to||''),me={id:w.id,name:w.nm},T=online.get(to);
 if(m.k=='find'){const q=String(m.q||'').toLowerCase();tx(w,{k:'found',list:[...online.values()].filter(u=>u.id!=w.id&&u.nm.toLowerCase().includes(q)).slice(0,10).map(u=>({id:u.id,name:u.nm}))})}
 else if(m.k=='who'){const on={};(Array.isArray(m.ids)?m.ids:[]).slice(0,200).forEach(i=>{const u=online.get(i);if(u)on[i]=u.nm});tx(w,{k:'who',on})}
 else if(m.k=='req'){const B=box(pend,to);if(to!=w.id&&B&&B.size<50){B.set(w.id,w.nm);tx(T,{k:'req',...me})}}
-else if(m.k=='inv')tx(T,{k:'inv',code:String(m.code),...me});
+else if(m.k=='inv'){const code=String(m.code||'');if(/^\d{4}$/.test(code))tx(T,{k:'inv',code,...me})}
 else{const B=pend.get(w.id),name=B&&B.get(to);if(name===undefined)return 1;B.delete(to);
 if(m.k=='acc'){tx(w,{k:'acc',id:to,name});if(T)tx(T,{k:'acc',...me});else{const A=box(acc,to);A&&A.size<50&&A.set(w.id,w.nm)}}}
 return 1}
@@ -45,4 +45,4 @@ else if(m.k=='d'&&m.d){m.d.t=='join'?!w.R&&game.join(w,m.d,ip):game.message(w,m.
 w.on('close',()=>{if(online.get(w.id)===w)online.delete(w.id);game.leave(w)})});
 setInterval(()=>[pend,acc].forEach(M=>M.forEach((B,k)=>{if(!B.size)M.delete(k)})),36e5);
 setInterval(()=>wss.clients.forEach(w=>{if(!w.alive)return w.terminate();w.alive=0;w.ping()}),25000);
-srv.listen(process.env.PORT||3000);
+srv.listen(Number(process.env.PORT)||3000,'0.0.0.0');

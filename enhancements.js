@@ -37,7 +37,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(_){}}
 const $=s=>document.querySelector(s);
 const safe=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const level=()=>Math.floor(P.xp/100)+1,into=()=>P.xp%100;
-const toast=(m)=>{if(typeof window.toast==='function')window.toast(m);else alert(m)};
+const toast=(m)=>{if(typeof window.toast==='function')window.toast(m);else if(typeof console!=='undefined')console.info(m)};
 const clean=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12);
 const curName=()=>{let n='';try{n=(typeof S!=='undefined'&&S.name)||''}catch(_){}return n||P.name||($('#hn')&&$('#hn').value)||'لاعب'};
 // تبديل الاسم: نبدّلو اللعبة نفسها (sn معرّفة بـ const فما تتلقاش في window)
@@ -152,7 +152,7 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  const clock=`${two(left/3600|0)}:${two((left/60|0)%60)}:${two(left%60)}`;
  const done=Math.round((Math.min(P.daily.date===day()?P.daily.wins:0,1)+Math.min(P.games,5)/5+Math.min(P.wins,10)/10)/3*100);
  let pic='';try{pic=localStorage.pic||P.avatar}catch(_){}
- const full=(x,y)=>art(x,y,83,81,'raw'),link=(y,u)=>el('hit',553,y,83,81,'',`window.open('${u}','_blank')`);
+ const full=(x,y)=>art(x,y,83,81,'raw'),link=(y,u,lbl)=>`<a class="hv hit" href="${safe(u)}" target="_blank" rel="noopener noreferrer" aria-label="${safe(lbl)}" style="${box(553,y,83,81)}"></a>`;
  const html=
  el('card gold',38,105,372,188)+el('card red',38,232,372,61)
  +(pic?`<img class="hv-ava" style="${box(56,122,86,86)}" src="${safe(pic)}">`:art(56,122,86,86,'round'))
@@ -175,13 +175,13 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  +el('card blue',293,1164,238,120,txt('المهام<br>والجوائز',done+'% مكتمل'),'LASMER.missions()')+art(305,1180,80,88,'soft')
  +el('card gold',37,1303,494,100,txt('تعلّم تلعب (قواعد الألعاب)','📖 قواعد الرامي'),'LASMER.rules()')+art(50,1312,130,85,'soft')
  +full(553,1022)+full(553,1122)+full(553,1223)+full(553,1323)
- +link(1022,'https://discord.gg/QYR9ZjgQa')+link(1122,'https://www.instagram.com/sabry_abdhamid')+link(1223,'https://www.tiktok.com/@sabry_abd_hamid')+el('hit',553,1323,83,81,'','window.openSettings?openSettings():LASMER.profile()')
+ +link(1022,'https://discord.gg/QYR9ZjgQa','Discord')+link(1122,'https://www.instagram.com/sabry_abdhamid','Instagram')+link(1223,'https://www.tiktok.com/@sabry_abd_hamid','TikTok')+el('hit',553,1323,83,81,'','window.openSettings?openSettings():LASMER.profile()')
  +el('pill bar',37,1423,494,44,`المباريات: ${P.games}　|　الفوز: ${P.wins}　|　سلسلة الانتصارات 🔥 ${P.streak}`,'LASMER.stats()');
  if(v._h!==html){v._h=html;v.innerHTML=html}
- $('#hv-clock').textContent=ready?'الآن':clock;
+ const ck=$('#hv-clock');if(ck)ck.textContent=ready?'الآن':clock;
  const W=home.clientWidth||innerWidth,z=Math.min(W,520)/672;v.style.transform=`scale(${z})`;v.style.left=(W-672*z)/2+'px'}
 function code(){panel(`<h3>🔑 ادخل بالكود</h3><input id="lx-code" inputmode="numeric" maxlength="4" placeholder="XXXX"><button class="bt" onclick="joinRoom(document.getElementById('lx-code').value)">ادخل الغرفة</button>`)}
-function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{const h=$('#home');if(h&&h.style.display!=='none')drawHome()},1000)}
+function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{if(document.hidden)return;const h=$('#home');if(h&&h.style.display!=='none')drawHome()},1000)}
 window.LASMER={friends,code,daily,spin,rules,soon,react,profile,shop,missions,stats,saveProfile,buy,equip};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();apply();startHome()});else{addHome();addExtras();apply();startHome()}
 })();
