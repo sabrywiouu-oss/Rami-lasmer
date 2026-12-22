@@ -1,3 +1,5 @@
+// الـ APK (حتى القديم) يفتح الصفحة المخزّنة: نعدّيه لنسخة السيرفر باش يتحدّث وحدو
+if(window.Android&&!location.search&&navigator.onLine)location.replace("/?live=1");
 /* LASMER icon live-update: اللوغو يتبدّل من السيرفر بلا build جديد للـ APK */
 (()=>{
 const K='lasmer_icv',RX=/\/icon\.png(\?.*)?$/;

@@ -183,3 +183,9 @@ html body #home>#hv{position:absolute!important;top:env(safe-area-inset-top,0px)
 #spl .bar i{display:none!important}
 #spl .bar::before{content:"";position:absolute;left:0;top:0;height:100%;width:3%;background:repeating-linear-gradient(115deg,#fff0 0 10px,#fff7 10px 18px,#fff0 18px 30px),linear-gradient(90deg,#20d9f5,#b45cff,#ff5fc8,#ffd76a);animation:lx-grow 20s linear forwards}
 @keyframes lx-grow{to{width:100%}}
+
+/* سهم الرجوع متاع التطبيق ما يغطيش بطاقة اللاعب */
+html.cov body #home>#hv{top:calc(env(safe-area-inset-top,0px) + 48px)}
+
+/* إخفاء شريط "فما تحديث جديد" على الناس الكل */
+a[href$="Rami-LASMER.apk"]{display:none!important}
