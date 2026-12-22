@@ -1,4 +1,4 @@
-const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws'),crypto=require('crypto');
+const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws'),crypto=require('crypto'),game=require('./game');
 const root=__dirname,MT={'.html':'text/html; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
 const EX={'enhancements.js':'text/javascript; charset=utf-8','leaderboard.js':'text/javascript; charset=utf-8','supabase-config.js':'text/javascript; charset=utf-8','enhancements.css':'text/css; charset=utf-8','update.js':'text/javascript; charset=utf-8','sw.js':'text/javascript; charset=utf-8','files.json':'application/json; charset=utf-8','manifest.json':'application/manifest+json; charset=utf-8'};
 // index.html ما يتبدلش: السيرفر يركّب update.js في بلاصة الميزاجور القديم وقت البعثان
@@ -20,7 +20,7 @@ if(f=='/files.json')return send(EX['files.json'],listCached());
 if(f=='/'||f=='/index.html')return send(MT['.html'],page());
 f=path.join(root,f);const type=EX[path.relative(root,f)]||MT[path.extname(f)];if(!f.startsWith(root+path.sep)||!type)return r.writeHead(404).end();
 send(type,fs.readFileSync(f))}catch(e){r.writeHead(404).end()}});
-const rooms=new Map(),tx=(w,m)=>w&&w.readyState==1&&w.send(JSON.stringify(m));let n=0;
+const tx=(w,m)=>w&&w.readyState==1&&w.send(JSON.stringify(m));
 // الأصحاب: قائمة الأصحاب محفوظة في التليفونات، السيرفر يوصّل برك
 const online=new Map(),pend=new Map(),acc=new Map();
 const box=(M,id)=>M.get(id)||(M.size<5000&&M.set(id,new Map()),M.get(id));
@@ -36,14 +36,13 @@ else if(m.k=='inv')tx(T,{k:'inv',code:String(m.code),...me});
 else{const B=pend.get(w.id),name=B&&B.get(to);if(name===undefined)return 1;B.delete(to);
 if(m.k=='acc'){tx(w,{k:'acc',id:to,name});if(T)tx(T,{k:'acc',...me});else{const A=box(acc,to);A&&A.size<50&&A.set(w.id,w.nm)}}}
 return 1}
-new WebSocketServer({server:srv,maxPayload:1e6}).on('connection',w=>{w.alive=1;w.on('pong',()=>w.alive=1);
-w.on('message',b=>{let m;try{m=JSON.parse(b)}catch(e){return}if(!m)return;
-if(social(w,m))return;
-if(m.k=='host'&&!w.room){if(rooms.has(m.code))return tx(w,{k:'taken'});rooms.set(m.code,{host:w,g:new Map()});w.room=m.code;w.host=1;tx(w,{k:'open'})}
-else if(m.k=='join'&&!w.room){const R=rooms.get(m.code);if(!R)return tx(w,{k:'nopeer'});w.room=m.code;w.cid=++n;R.g.set(w.cid,w);tx(R.host,{k:'conn',cid:w.cid});tx(w,{k:'open'})}
-else if(m.k=='d'){const R=rooms.get(w.room);if(!R)return;w.host?tx(R.g.get(m.cid),{k:'d',d:m.d}):tx(R.host,{k:'d',cid:w.cid,d:m.d})}});
-w.on('close',()=>{if(online.get(w.id)===w)online.delete(w.id);const R=rooms.get(w.room);if(!R)return;if(w.host){rooms.delete(w.room);R.g.forEach(c=>c.close())}else{R.g.delete(w.cid);tx(R.host,{k:'close',cid:w.cid})}})
-});
+const wss=new WebSocketServer({server:srv,maxPayload:6e4});
+wss.on('connection',(w,q)=>{const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',').pop().trim();w.alive=1;w.on('pong',()=>w.alive=1);w.on('error',()=>{});let n=0,t=0;
+w.on('message',b=>{const s=Date.now()/1000|0;if(s!=t){t=s;n=0}if(++n>30)return;
+try{const m=JSON.parse(b);if(!m||social(w,m))return;
+if(m.k=='join')tx(w,{k:'open'});
+else if(m.k=='d'&&m.d){m.d.t=='join'?!w.R&&game.join(w,m.d,ip):game.message(w,m.d)}}catch(e){console.error(e.message)}});
+w.on('close',()=>{if(online.get(w.id)===w)online.delete(w.id);game.leave(w)})});
 setInterval(()=>[pend,acc].forEach(M=>M.forEach((B,k)=>{if(!B.size)M.delete(k)})),36e5);
-setInterval(()=>rooms.forEach(R=>[R.host,...R.g.values()].forEach(w=>{if(!w.alive)return w.terminate();w.alive=0;w.ping()})),25000);
+setInterval(()=>wss.clients.forEach(w=>{if(!w.alive)return w.terminate();w.alive=0;w.ping()}),25000);
 srv.listen(process.env.PORT||3000);

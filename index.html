@@ -617,7 +617,7 @@ modal(`<h3>${BM?'🤖 ضد البوت':'👥 إنشاء غرفة'}</h3>
 <h4>قواعد</h4><div class="rw">${t('zlaa','الزلعة')}${t('fav','تفضيل الجوكر')}</div>
 <h4>الطاولة</h4>${tbGrid()}
 ${BM?'<button class="bt" onclick="startBot()">🤖 ابدا ضد البوت</button>':'<button class="bt" onclick="mkRoom()">➕ أنشئ الغرفة (كود 4 أرقام)</button>'}<button class="bt g" onclick="home()">رجوع</button>`)}
-function lobby(){hideHome();modal(`<h3>الغرفة</h3><div style="text-align:center;font:800 46px Orbitron;letter-spacing:.2em">${RC}</div><h4>${HOST?'عطي الكود هذا لصحابك':'نستناو الهوست يبدا اللعبة...'}</h4>${LIVE().map(x=>`<div>👤 ${cl(x.name)||'لاعب'}${x.id==UID?' (انت)':''}</div>`).join('')}${HOST?`<button class="bt" onclick="startOnline()">ابدا اللعبة (${LIVE().length} لاعبين)</button>`:''}<button class="bt g" onclick="home()">خروج</button>`)}
+function lobby(){hideHome();modal(`<h3>الغرفة</h3><div style="text-align:center;font:800 46px Orbitron;letter-spacing:.2em">${RC}</div><h4>${UID==OWN?'عطي الكود هذا لصحابك':'نستناو الهوست يبدا اللعبة...'}</h4>${LIVE().map(x=>`<div>👤 ${cl(x.name)||'لاعب'}${x.id==UID?' (انت)':''}</div>`).join('')}${UID==OWN?`<button class="bt" onclick="startOnline()">ابدا اللعبة (${LIVE().length} لاعبين)</button>`:''}<button class="bt g" onclick="home()">خروج</button>`)}
 function hostConn(conn){
 conn.on('data',m=>{if(!m)return;
 if(m.t=='join'){const uid=String(m.uid||'').replace(/[^\w]/g,'').slice(0,16),nm=cl(m.name)||'لاعب';if(!uid)return;
@@ -629,20 +629,15 @@ bc({t:'lobby',pl:PL,S});if(ST&&G){conn.send({t:'start',seats:SEATS});conn.send({
 else if(m.t=='act'&&conn.uid){const a=m.a||{};a.uid=conn.uid;if(G&&ST&&a.seat>0&&a.seat<G.P.length&&SEATS[a.seat]===conn.uid)run(a)}});
 conn.on('close',()=>{if(conn.uid&&CONNS.includes(conn)){CONNS=CONNS.filter(c=>c!==conn);if(!ST){PL=PL.filter(x=>x.id!=conn.uid);bc({t:'lobby',pl:PL,S});lobby()}}})}
 function guestMsg(m){if(!m||!ONL||HOST)return;
-if(m.t=='lobby'){PL=m.pl||[];S={...S,...m.S,mode:'room',name:S.name};if(!ST)lobby()}
+if(m.t=='you')UID=m.id;
+else if(m.t=='lobby'){OWN=m.own;PL=m.pl||[];S={...S,...m.S,mode:'room',name:S.name};if(!ST)lobby()}
 else if(m.t=='err'){toast(m.m);home()}
 else if(m.t=='start'){SEATS=m.seats||[];ST=1;hideHome();$('#mo').innerHTML=''}
 else if(m.t=='state'){const i=SEATS.indexOf(UID);if(i<0)return;ST=1;MY=i;recv(m.st)}
 else if(m.t=='end'){toast('الهوست خرج من الغرفة');home()}}
-async function mkRoom(){if(!window.Peer)return toast('مكتبة الاتصال ما تحملتش — تأكد من الانترنت');
-let c=null,pe=null;
-for(let i=0;i<6&&!c;i++){const x=String(1000+Math.random()*9000|0);
-try{pe=await new Promise((ok,ko)=>{let op=0;const p=new Peer(PEERS+x,ICE);p.on('open',()=>{op=1;ok(p)});p.on('error',e=>{if(op)return;try{p.destroy()}catch(_){}ko(e)})});c=x}
-catch(e){if(!e||e.type!='unavailable-id')return toast('ما نجمتش نتصل بالسيرفر — جرّب مرة أخرى')}}
-if(!c)return toast('جرّب مرة أخرى');
-PEER=pe;RC=c;ONL=1;HOST=1;MY=0;ST=0;SEATS=[];CONNS=[];PL=[{id:UID,name:S.name||'انت',t:Date.now()}];
-pe.on('connection',hostConn);pe.on('error',e=>console.error(e));pe.on('disconnected',()=>{try{pe.reconnect()}catch(e){}});
-lobby()}
+let OWN='',MK=0;
+const KEY=()=>{let k;try{k=JSON.parse(localStorage.skey)}catch(e){}if(!k){k=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.skey=JSON.stringify(k)}return k};
+async function mkRoom(){MK={...S};await joinRoom(String(1000+Math.random()*9000|0));MK=0}
 async function joinRoom(c){c=String(c||'').trim();if(!window.Peer)return toast('مكتبة الاتصال ما تحملتش — تأكد من الانترنت');if(!/^\d{4}$/.test(c))return toast('الكود 4 أرقام');
 toast('نتّصل...');let pe=null,cn=null;
 try{pe=await new Promise((ok,ko)=>{let op=0;const p=new Peer(ICE);p.on('open',()=>{op=1;ok(p)});p.on('error',e=>{if(!op)ko(e)})});
@@ -650,9 +645,8 @@ cn=await new Promise((ok,ko)=>{let d=0;const f=(fn,v)=>{if(!d){d=1;clearTimeout(
 catch(e){try{pe&&pe.destroy()}catch(_){}return toast(e&&e.type=='peer-unavailable'?'الغرفة هذي ما لقيناهاش':e&&e.type=='timeout'?'ما نجمتش نتصل بالغرفة — جرّب مرة أخرى':'ما نجمتش ندخل — تأكد من الكود والانترنت')}
 PEER=pe;HC=cn;RC=c;ONL=1;HOST=0;ST=0;LTN=-1;PL=[];
 cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالهوست');home()}});
-pe.on('error',e=>console.error(e));cn.send({t:'join',uid:UID,name:S.name||'لاعب'})}
-function startOnline(){const L=PL.slice(0,S.n||4).map(x=>({uid:x.id,name:x.id==UID?(S.name||'انت'):(cl(x.name)||'لاعب')}));if(L.length<2)return toast('لازمك لاعب زيادة');
-SEATS=L.map(x=>x.uid);ST=1;bc({t:'start',seats:SEATS,S});newGame(L)}
+pe.on('error',e=>console.error(e));cn.send({t:'join',code:c,key:KEY(),create:MK,name:S.name||'لاعب'})}
+function startOnline(){if(PL.length<2)return toast('لازمك لاعب زيادة');HC&&HC.send({t:'go'})}
 function newGame(L){hideHome();G={P:L.map(x=>({name:x.name,score:0,hand:[],pend:[],melded:0,bot:x.bot})),S:{...S},dealer:-1,vote:0,chat:[],sel:new Set()};deal(1)}
 function deal(q){const n=G.P.length;G.tn=0;G.tkM=0;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.pick=0;G.tookD=null;G.sel=new Set();
 G.dealer=(G.dealer+1)%n;G.turn=G.dealer;G.phase='play';G.P.forEach(p=>{p.hand=[];p.melded=0;p.pend=[];p.ord=0});
