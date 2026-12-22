@@ -177,9 +177,20 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  +el('pill bar',37,1423,494,44,`المباريات: ${P.games}　|　الفوز: ${P.wins}　|　سلسلة الانتصارات 🔥 ${P.streak}`,'LASMER.stats()');
  if(v._h!==html){v._h=html;v.innerHTML=html}
  $('#hv-clock').textContent=ready?'الآن':clock;
- v.style.zoom=Math.min(innerWidth,520)/672}
+ const W=home.clientWidth||innerWidth,z=Math.min(W,520)/672;v.style.transform=`scale(${z})`;v.style.left=(W-672*z)/2+'px'}
 function code(){panel(`<h3>🔑 ادخل بالكود</h3><input id="lx-code" inputmode="numeric" maxlength="4" placeholder="XXXX"><button class="bt" onclick="joinRoom(document.getElementById('lx-code').value)">ادخل الغرفة</button>`)}
 function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{const h=$('#home');if(h&&h.style.display!=='none')drawHome()},1000)}
 window.LASMER={friends,code,daily,spin,rules,soon,react,profile,shop,missions,stats,saveProfile,buy,equip};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();apply();startHome()});else{addHome();addExtras();apply();startHome()}
 })();
+
+// في الـ APK كي الصفحة تجي من السيرفر: فحص الأنترنت و زر الرجوع للغرفة
+addEventListener('load',()=>{if(!window.Android||document.querySelector('a[href$="Rami-LASMER.apk"]'))return;
+ const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false),mk=window.mkRoom,jr=window.joinRoom;
+ window.mkRoom=(...a)=>net()&&mk(...a);
+ window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
+ const b=document.createElement('button');b.className='bt';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';document.body.appendChild(b);
+ setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(_){}
+  if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
+  const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
+  if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>window.joinRoom(l.c)}},1000)});

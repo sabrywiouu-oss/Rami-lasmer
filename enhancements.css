@@ -140,7 +140,7 @@ body.ing #lx-rx{display:flex}
 /* ===== شاشة التحميل حسب تصميم صبري (672×1530) ===== */
 #spl{--w:min(100vw,calc(100vh * 672 / 1530));--u:calc(var(--w) / 672);--l:calc(50% - 336 * var(--u));--t:calc(50% - 765 * var(--u));background:#0d0c28 url(/splash.png) center/var(--w) auto no-repeat!important}
 #spl>img,#spl h2,#spl .by,#spl p,#spl .so svg{display:none!important}
-#spl .bar{position:absolute!important;left:calc(var(--l) + 97 * var(--u));top:calc(var(--t) + 965 * var(--u));width:calc(481 * var(--u))!important;height:calc(25 * var(--u))!important;border-radius:0;background:#171a38!important;direction:ltr}
+#spl .bar{position:absolute!important;left:calc(var(--l) + 97 * var(--u));top:calc(var(--t) + 965 * var(--u));width:calc(481 * var(--u))!important;height:calc(25 * var(--u))!important;border-radius:0;background-color:#171a38!important;direction:ltr}
 #spl .bar i{width:100%!important;height:100%;background:linear-gradient(90deg,#20d9f5,#b45cff,#ff5fc8,#ffd76a)!important;transform-origin:left;animation:lx-load 20s linear forwards!important}
 @keyframes lx-load{from{transform:scaleX(.03)}to{transform:scaleX(1)}}
 #spl .so{display:contents!important}
@@ -175,3 +175,11 @@ body.ing #lx-rx{display:flex}
 /* الـ APK (app.js) عندو رئيسية متاعو: نخليو الجديدة هي اللي تظهر */
 html body #home>#hv{display:block!important}
 html body #home{background:#0e1a30!important}
+
+/* تصليح: توسيط الرئيسية */
+html body #home{overflow-x:hidden}
+html body #home>#hv{position:absolute!important;top:env(safe-area-inset-top,0px);margin:0!important;width:672px!important;max-width:none!important;transform-origin:0 0}
+/* تصليح: خط التحميل (ما عادش يعتمد على <i>) */
+#spl .bar i{display:none!important}
+#spl .bar::before{content:"";position:absolute;left:0;top:0;height:100%;width:3%;background:repeating-linear-gradient(115deg,#fff0 0 10px,#fff7 10px 18px,#fff0 18px 30px),linear-gradient(90deg,#20d9f5,#b45cff,#ff5fc8,#ffd76a);animation:lx-grow 20s linear forwards}
+@keyframes lx-grow{to{width:100%}}
