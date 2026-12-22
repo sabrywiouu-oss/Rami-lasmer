@@ -41,7 +41,7 @@ wss.on('connection',(w,q)=>{const ip=String(q.headers['x-forwarded-for']||q.sock
 w.on('message',b=>{const s=Date.now()/1000|0;if(s!=t){t=s;n=0}if(++n>30)return;
 try{const m=JSON.parse(b);if(!m||social(w,m))return;
 if(m.k=='join')tx(w,{k:'open'});
-else if(m.k=='d'&&m.d){m.d.t=='join'?!w.R&&game.join(w,m.d,ip):game.message(w,m.d)}}catch(e){console.error(e.message)}});
+else if(m.k=='d'&&m.d){m.d.t=='join'||m.d.t=='quick'?!w.R&&game.join(w,m.d.t=='quick'?{...m.d,quick:1}:m.d,ip):game.message(w,m.d)}}catch(e){console.error(e.message)}});
 w.on('close',()=>{if(online.get(w.id)===w)online.delete(w.id);game.leave(w)})});
 setInterval(()=>[pend,acc].forEach(M=>M.forEach((B,k)=>{if(!B.size)M.delete(k)})),36e5);
 setInterval(()=>wss.clients.forEach(w=>{if(!w.alive)return w.terminate();w.alive=0;w.ping()}),25000);

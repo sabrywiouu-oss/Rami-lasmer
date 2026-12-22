@@ -213,3 +213,66 @@ html.cov body #home>#hv{top:calc(env(safe-area-inset-top,0px) + 48px)}
 
 /* إخفاء شريط "فما تحديث جديد" على الناس الكل */
 a[href$="Rami-LASMER.apk"]{display:none!important}
+
+/* ===== الإضافات الجديدة: المتجر، ظهر الوراق، المهام، الكلام التونسي، الاحتفال، السجل ===== */
+.lx-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}
+.lx-tab{min-height:38px;border:1.5px solid #7d7468;border-radius:11px;background:#17223c;color:#e8e0cf;font:700 12px Rubik,sans-serif;cursor:pointer;transition:transform .12s,border-color .15s}
+.lx-tab.on{border-color:var(--gold-hi);background:linear-gradient(150deg,#b5842e,#6c4a18);color:#fff4d2;box-shadow:0 0 12px #d9ab5544}
+.lx-preview{width:46px;height:64px;border-radius:8px;margin:2px auto;border:2px solid #f3d58a;box-shadow:0 4px 10px #0008}
+.lx-preview.cb-default{background:repeating-linear-gradient(45deg,#1f355e 0 6px,#10203d 6px 12px);border-color:#fff}
+.lx-preview.cb-navy{background:repeating-linear-gradient(45deg,#1e3a6e 0 5px,#0e1a30 5px 10px);border-color:#f3d58a}
+.lx-preview.cb-crimson{background:repeating-linear-gradient(135deg,#8c1d38 0 6px,#4a0e1d 6px 12px);border-color:#f3d58a}
+.lx-preview.cb-emerald{background:repeating-linear-gradient(45deg,#1b6e44 0 6px,#0b3b24 6px 12px);border-color:#e6bd60}
+.lx-preview.cb-noir{background:repeating-linear-gradient(135deg,#1f1f24 0 5px,#0b0b0e 5px 10px),linear-gradient(160deg,#d9ab55,#6c4a18);border-color:#f3d58a;box-shadow:0 0 12px #d9ab5555}
+.lx-item button.buy{background:linear-gradient(150deg,#b5842e,#6c4a18);border-color:#f3d58a;color:#fff4d2}
+.lx-item button.eq{background:linear-gradient(150deg,#23804f,#135233);border-color:#62c98c;color:#fff}
+.lx-badge-ico{width:54px;height:54px;border-radius:50%;margin:2px auto;display:grid;place-items:center;font-size:28px;background:linear-gradient(145deg,#263452,#121b31);border:2.5px solid var(--gold);box-shadow:0 4px 12px #0008}
+.hv-badge{position:absolute;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#263452,#121b31);border:4px solid #e8bd62;font-size:44px;box-shadow:0 6px 16px #0008;pointer-events:none}
+
+/* إطار زمردي جديد */
+body.lx-emerald .av,body.lx-emerald .pn2 .av{box-shadow:0 0 0 2px #34d399,0 0 12px #34d39999}
+body.lx-emerald .cd.s{box-shadow:0 0 0 3px #34d399,0 .4em 1em #000a!important}
+
+/* أشكال ظهور الأوراق وسط اللعب */
+body.cb-navy .cd.b{background:repeating-linear-gradient(45deg,#1e3a6e 0 .35em,#0e1a30 .35em .7em)!important;border:.3em solid #f3d58a!important;color:#f3d58a!important}
+body.cb-crimson .cd.b{background:repeating-linear-gradient(135deg,#8c1d38 0 .35em,#4a0e1d .35em .7em)!important;border:.3em solid #f3d58a!important;color:#ffe7a8!important}
+body.cb-emerald .cd.b{background:repeating-linear-gradient(45deg,#1b6e44 0 .35em,#0b3b24 .35em .7em)!important;border:.3em solid #e6bd60!important;color:#fff4d2!important}
+body.cb-noir .cd.b{background:repeating-linear-gradient(135deg,#232329 0 .32em,#0d0d10 .32em .64em)!important;border:.3em solid #f3d58a!important;color:#f3d58a!important;box-shadow:0 0 .6em #d9ab5566}
+
+/* المهام اليومية والأسبوعية */
+.lx-sec-h{font:700 13px Rubik,sans-serif;color:var(--gold-hi);margin:10px 0 4px;padding-inline:2px}
+.lx-mission{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:6px 0;border:1px solid #d9ab5544;border-radius:12px;background:#0e1a30cc}
+.lx-mission .mi{flex:1;min-width:0;display:grid;gap:4px}
+.lx-mission .mi b{font-size:13px;color:#fff}
+.lx-mission .mi small{font-size:11px;color:var(--muted)}
+.lx-claim{flex:none;min-height:36px;padding:6px 12px;border-radius:10px;border:1.5px solid #f3d58a;background:linear-gradient(150deg,#b5842e,#6c4a18);color:#fff4d2;font:700 12px Rubik,sans-serif;cursor:pointer;white-space:nowrap}
+.lx-claim.wait{background:#17223c;border-color:#5a647a;color:var(--muted);cursor:default}
+.lx-claim.done{background:#135233;border-color:#62c98c;color:#dfffe9;cursor:default}
+
+/* سجل المباريات */
+.lx-hist{display:grid;gap:6px;margin-top:6px;max-height:190px;overflow:auto}
+.lx-hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;border:1px solid #d9ab5533;background:#0e1a30cc;font-size:12px}
+.lx-hrow.w{border-color:#62c98c88;background:#13523344}
+.lx-hrow b{font-variant-numeric:tabular-nums}
+
+/* الكلام السريع بالتونسي + الإيموجي */
+#lx-rx{align-items:flex-start}
+#lx-rx .lx-rx-tray{display:none;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:linear-gradient(160deg,#263452f2,#121b31f5);border:1.5px solid var(--gold);box-shadow:0 10px 26px #000a;max-width:min(82vw,290px);direction:rtl}
+#lx-rx.open .lx-rx-tray{display:flex}
+#lx-rx .lx-rx-emo{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+#lx-rx .lx-rx-emo button{width:38px;height:36px;border-radius:10px;border:1px solid #d9ab5566;background:#0e1a30;color:#fff;font-size:16px}
+#lx-rx .lx-rx-ph{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#lx-rx .lx-rx-ph button{width:auto;height:auto;min-height:34px;padding:6px 8px;border-radius:10px;border:1px solid #d9ab5566;background:#17223c;color:#f8f3e6;font:700 12px Rubik,sans-serif;white-space:nowrap}
+#lx-rx .lx-rx-ph button:active,#lx-rx .lx-rx-emo button:active{transform:scale(.95);background:#6c4a18}
+.lx-bubble{max-width:min(88vw,320px);text-align:center;animation:lxBbl 2.4s ease forwards}
+@keyframes lxBbl{0%{transform:translate(-50%,14px) scale(.85);opacity:0}12%{transform:translate(-50%,0) scale(1.04);opacity:1}22%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-24px) scale(.96);opacity:0}}
+
+/* تأثيرات الاحتفال: كونفيتي ذهبي وبانر فرشة/فوز */
+.lx-confetti{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}
+.lx-cf{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;opacity:.95;animation:lxFall var(--d,2s) linear var(--dl,0s) forwards}
+@keyframes lxFall{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translate3d(var(--dx,0px),105vh,0) rotate(var(--r,540deg));opacity:0}}
+.lx-banner{position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:1000;padding:12px 26px;border-radius:18px;border:2px solid #ffe7a8;background:linear-gradient(150deg,#b5842e,#6c4a18);color:#fff9e6;font:800 22px Rubik,sans-serif;box-shadow:0 12px 36px #000b,0 0 28px #d9ab5588;pointer-events:none;white-space:nowrap;animation:lxBan 2.2s ease forwards}
+@keyframes lxBan{0%{transform:translate(-50%,20px) scale(.7);opacity:0}15%{transform:translate(-50%,0) scale(1.08);opacity:1}28%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-22px) scale(.94);opacity:0}}
+.lx-sync-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;margin:8px 0;border-radius:12px;border:1px solid #d9ab5544;background:#0e1a30cc;font-size:12px}
+.lx-sync-row button{min-height:32px;padding:4px 12px;border-radius:9px;border:1.5px solid #55c4d4;background:linear-gradient(120deg,#176273,#113a55);color:#fff;font:700 12px Rubik,sans-serif;cursor:pointer}
+

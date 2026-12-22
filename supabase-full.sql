@@ -339,3 +339,76 @@ grant execute on function public.rl_ping(text, text, text, text[]) to anon, auth
 
 -- حذف اسم الدالة القديمة المهجورة فقط (لا يمسح أي جدول أو بيانات)
 drop function if exists public.rl_leaderboard(text[], int);
+
+-- 8) حفظ واسترجاع رصيد الكوينز والمشتريات والإطارات والمهام في السحابة
+alter table public.rl_players
+  add column if not exists wallet            jsonb,
+  add column if not exists wallet_updated_at timestamptz;
+
+drop function if exists public.rl_save_wallet(text, text, jsonb);
+
+create or replace function public.rl_save_wallet(
+  p_id     text,
+  p_token  text,
+  p_wallet jsonb
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ok int := 0;
+begin
+  if p_id is null or p_id !~ '^[0-9a-f]{16}$' then return false; end if;
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then return false; end if;
+  if p_wallet is null or jsonb_typeof(p_wallet) <> 'object' then return false; end if;
+  if octet_length(p_wallet::text) > 16000 then return false; end if;
+
+  select 1 into v_ok
+  from public.rl_players
+  where player_id = p_id and token = p_token;
+
+  if v_ok is distinct from 1 then return false; end if;
+
+  update public.rl_players
+    set wallet            = p_wallet,
+        wallet_updated_at = now(),
+        updated_at        = now()
+    where player_id = p_id and token = p_token;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.rl_save_wallet(text, text, jsonb) from public;
+grant execute on function public.rl_save_wallet(text, text, jsonb) to anon, authenticated;
+
+drop function if exists public.rl_get_wallet(text, text);
+
+create or replace function public.rl_get_wallet(
+  p_id    text,
+  p_token text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_w jsonb;
+begin
+  if p_id is null or p_id !~ '^[0-9a-f]{16}$' then return null; end if;
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then return null; end if;
+
+  select wallet into v_w
+  from public.rl_players
+  where player_id = p_id and token = p_token;
+
+  return v_w;
+end;
+$$;
+
+revoke all on function public.rl_get_wallet(text, text) from public;
+grant execute on function public.rl_get_wallet(text, text) to anon, authenticated;
+

@@ -27,20 +27,25 @@ const tx=(w,d)=>w&&w.readyState==1&&w.send(JSON.stringify({k:'d',d}));
 const clean=(s,n)=>String(s||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,n);
 const all=(R,d)=>R.P.forEach(p=>tx(p.w,d));
 const state=R=>R.g&&R.P.forEach((p,i)=>tx(p.w,{t:'state',st:R.g.view(i)}));
-const lobby=R=>all(R,{t:'lobby',pl:R.P.map(p=>({id:p.id,name:p.name})),S:R.S,own:R.own});
+const lobby=R=>all(R,{t:'lobby',pl:R.P.map(p=>({id:p.id,name:p.name})),S:R.S,own:R.own,quick:!!R.quick});
 const num=(v,l,d)=>l.includes(v)?v:d;
-function join(w,m,ip){ // ينضم أو يصنع غرفة
-let code=String(m.code).slice(-4);const no=e=>{tx(w,{t:'err',m:e})};
+const newCode=()=>{for(let t=0;t<40;t++){const c=String(crypto.randomInt(0,10000)).padStart(4,'0');if(!rooms.has(c))return c}for(let c=0;c<10000;c++){const k=String(c).padStart(4,'0');if(!rooms.has(k))return k}return ''};
+const QUICK_PHRASES=new Set(['👏','😂','😮','😡','🔥','GG','صحّيت 👏','برّا عاد 😅','يا لطيف 😮','منعة! 🔥','فرشة! 🏆','حظك باهي 🍀','ثبّت روحك 😎','GG 🤝']);
+function join(w,m,ip){ // ينضم أو يصنع غرفة (بما فيها اللعب السريع)
+let code=String(m.code||'0000').slice(-4);const no=e=>{tx(w,{t:'err',m:e})};
 if((fails.get(ip)||0)>15)return no('برشا محاولات، استنى دقيقة');
-if(typeof m.key!='string'||m.key.length<32||!/^\d{4}$/.test(code))return no('حدّث اللعبة');
+if(typeof m.key!='string'||m.key.length<32||(!m.quick&&!/^\d{4}$/.test(code)))return no('حدّث اللعبة');
 const id=crypto.createHash('sha256').update(m.key).digest('hex').slice(0,16);
-let R=rooms.get(code);
-if(m.create){if(rooms.size>2000)return no('السيرفر معبّي');
-if(R){let found='';for(let t=0;t<20;t++){const c=String(crypto.randomInt(0,10000)).padStart(4,'0');if(!rooms.has(c)){found=c;break}}
-if(!found){for(let c=0;c<10000;c++){const k=String(c).padStart(4,'0');if(!rooms.has(k)){found=k;break}}}
-if(!found)return no('السيرفر معبّي');code=found;R=null}
+let R=m.quick?null:rooms.get(code);
+if(m.quick){
+  // ابحث عن أول غرفة عامّة متاحة قبل بداية اللعبة
+  for(const [c,r] of rooms){if(r.quick&&!r.g&&r.P.length<r.S.n&&r.P.some(x=>x.w)){code=c;R=r;break}}
+  if(!R){if(rooms.size>2000)return no('السيرفر معبّي');code=newCode();if(!code)return no('السيرفر معبّي');const s=m.S||{};
+    R={own:id,quick:true,rm:new Set(),P:[],g:null,key:'',t:Date.now(),seen:Date.now(),S:{n:num(s.n,[2,3,4],4),target:num(s.target,[201,501,701,1001],501),mane:num(s.mane,[51,71,81],71),zlaa:!!s.zlaa,fav:!!s.fav,table:0}};rooms.set(code,R)}
+}else if(m.create){if(rooms.size>2000)return no('السيرفر معبّي');
+if(R){const found=newCode();if(!found)return no('السيرفر معبّي');code=found;R=null}
 const s=m.create;
-R={own:id,P:[],g:null,key:'',t:Date.now(),seen:Date.now(),S:{n:num(s.n,[2,3,4],2),target:num(s.target,[201,501,701,1001],501),mane:num(s.mane,[51,71,81],71),zlaa:!!s.zlaa,fav:!!s.fav,table:0}};rooms.set(code,R)}
+R={own:id,quick:false,rm:new Set(),P:[],g:null,key:'',t:Date.now(),seen:Date.now(),S:{n:num(s.n,[2,3,4],2),target:num(s.target,[201,501,701,1001],501),mane:num(s.mane,[51,71,81],71),zlaa:!!s.zlaa,fav:!!s.fav,table:0}};rooms.set(code,R)}
 if(!R){fails.set(ip,(fails.get(ip)||0)+1);return no('الغرفة هذي ما لقيناهاش')}
 let p=R.P.find(x=>x.id==id);
 if(!p){if(R.g)return no('اللعبة بدات');if(R.P.length>=R.S.n)return no('الغرفة مليانة');p={id};R.P.push(p)}
@@ -48,15 +53,25 @@ else if(p.w&&p.w!==w){p.w.R=null;p.w.close()}
 p.w=w;if(!R.g)p.name=clean(m.name,12)||'لاعب';w.R=R;w.pid=id;
 tx(w,{t:'you',id,code});lobby(R);
 if(R.g){tx(w,{t:'start',seats:R.P.map(x=>x.id)});tx(w,{t:'state',st:R.g.view(R.P.indexOf(p))})}}
+function startMatch(R){R.rm=new Set();R.g=engine();R.g.start(R.S,R.P.map(x=>({name:x.name})));all(R,{t:'start',seats:R.P.map(x=>x.id),S:R.S});state(R)}
 function message(w,m){const R=w.R;if(!R||!m)return;const i=R.P.findIndex(p=>p.id==w.pid),p=R.P[i];if(!p)return;
-if(m.t=='go'){if(!R.g&&w.pid==R.own&&R.P.length>1){R.g=engine();R.g.start(R.S,R.P.map(x=>({name:x.name})));
-all(R,{t:'start',seats:R.P.map(x=>x.id),S:R.S});state(R)}}
+if(m.t=='go'){if(!R.g&&w.pid==R.own&&R.P.length>1)startMatch(R)}
+else if(m.t=='rematch'&&R.g&&R.g.info().over){
+  if(!R.rm)R.rm=new Set();R.rm.add(p.id);
+  const live=R.P.filter(q=>q.w),need=Math.max(2,live.length),votes=live.filter(q=>R.rm.has(q.id)).length;
+  all(R,{t:'rematch',votes,need,ids:[...R.rm]});
+  if(live.length>=2&&votes>=need)startMatch(R);
+}
 else if(m.t=='act'&&R.g&&m.a){if(m.a.k!='back'){R.g.act(i,m.a);state(R)}}
 else if(m.t=='chat'&&R.g){const x=clean(m.x,120);if(x&&Date.now()-(p.c||0)>700){p.c=Date.now();R.g.chat('<b>'+p.name+':</b> '+x);state(R)}}
-else if(m.t=='rx'||m.t=='x'){const d={t:m.t,n:p.name,e:m.e?clean(m.e,4):undefined,xp:Number(m.xp)||0};R.P.forEach(q=>q!==p&&tx(q.w,d))}
+else if(m.t=='rx'||m.t=='x'){
+  if(m.t=='rx'){const e=String(m.e||'').trim();if(!QUICK_PHRASES.has(e)||Date.now()-(p.rx||0)<1200)return;p.rx=Date.now();const d={t:'rx',n:p.name,e};R.P.forEach(q=>q!==p&&tx(q.w,d))}
+  else{const d={t:'x',n:p.name,xp:Number(m.xp)||0};R.P.forEach(q=>q!==p&&tx(q.w,d))}
+}
 else if(m.t=='pic'&&typeof m.pic=='string'&&m.pic.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(m.pic)){p.pic=m.pic;all(R,{t:'pics',pics:Object.fromEntries(R.P.filter(q=>q.pic).map(q=>[q.id,q.pic]))})}}
 function leave(w){const R=w.R;if(!R)return;const p=R.P.find(x=>x.w===w);if(!p)return;p.w=null;
-if(!R.g){R.P.splice(R.P.indexOf(p),1);if(R.own==p.id&&R.P[0])R.own=R.P[0].id;lobby(R)}}
+if(!R.g){R.P.splice(R.P.indexOf(p),1);if(R.own==p.id&&R.P[0])R.own=R.P[0].id;lobby(R)}
+else if(R.rm&&R.rm.size){R.rm.delete(p.id);const live=R.P.filter(q=>q.w),need=Math.max(2,live.length),votes=live.filter(q=>R.rm.has(q.id)).length;if(live.length>=2&&votes>=need)startMatch(R);else all(R,{t:'rematch',votes,need,ids:[...R.rm]})}}
 // بوت يعوّض اللي قطع أكثر من 10 ثواني، و الغرف الفارغة تتفسخ
 setInterval(()=>rooms.forEach((R,code)=>{const now=Date.now();if(R.P.some(p=>p.w))R.seen=now;
 else if(!R.g||now-R.seen>18e5)return rooms.delete(code);

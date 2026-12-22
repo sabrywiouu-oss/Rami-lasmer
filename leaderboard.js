@@ -181,7 +181,55 @@ async function search(q){
     show(html('search',rows,me,lastNote,q));
   }catch(e){if(document.querySelector('#mo .rl-panel')){lastNote='ما نجمناش نبحثو توا. تأكد من الانترنت وجرّب مرة أخرى.';show(html('search',[],'',lastNote,q))}}
 }
-window.RLBOARD={open,player,back,add,search,syncProfile};
+/* ---------- مزامنة الكوينز والمشتريات والمهام في السحابة ---------- */
+let walletTimer=null,walletSupported=true;
+async function syncWallet(raw){
+  if(!ready()||!walletSupported)return false;
+  try{
+    const p=raw||LS('lasmer_profile_v2',{})||{};
+    const w={
+      coins:Math.max(0,Math.floor(+p.coins||0)),
+      xp:Math.max(0,Math.floor(+p.xp||0)),
+      rounds:Math.max(0,Math.floor(+p.rounds||0)),
+      games:Math.max(0,Math.floor(+p.games||0)),
+      wins:Math.max(0,Math.floor(+p.wins||0)),
+      losses:Math.max(0,Math.floor(+p.losses||0)),
+      frasha:Math.max(0,Math.floor(+p.frasha||0)),
+      streak:Math.max(0,Math.floor(+p.streak||0)),
+      bestStreak:Math.max(0,Math.floor(+p.bestStreak||0)),
+      frame:String(p.frame||'default').slice(0,20),
+      cardBack:String(p.cardBack||'cb-default').slice(0,20),
+      badge:String(p.badge||'').slice(0,20),
+      useBadge:!!p.useBadge,
+      owned:Array.isArray(p.owned)?p.owned.slice(0,60):['default','cb-default'],
+      claimed:Array.isArray(p.claimed)?p.claimed.slice(0,60):[],
+      daily:p.daily&&typeof p.daily==='object'?p.daily:{},
+      weekly:p.weekly&&typeof p.weekly==='object'?p.weekly:{},
+      spin:String(p.spin||'').slice(0,16),
+      history:Array.isArray(p.history)?p.history.slice(0,15):[],
+      updatedAt:Math.floor(+p.updatedAt||Date.now())
+    };
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_save_wallet',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:await myId(),p_token:await myToken(),p_wallet:w})});
+    if(r.status===404){walletSupported=false;return false}
+    return r.ok;
+  }catch(_){return false}
+}
+function queueWallet(p){
+  if(!ready()||!walletSupported)return;
+  clearTimeout(walletTimer);
+  walletTimer=setTimeout(()=>syncWallet(p).catch(()=>{}),900);
+}
+async function pullWallet(){
+  if(!ready()||!walletSupported)return null;
+  try{
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_get_wallet',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:await myId(),p_token:await myToken()})});
+    if(r.status===404){walletSupported=false;return null}
+    if(!r.ok)return null;
+    const w=await r.json();
+    return w&&typeof w==='object'?w:null;
+  }catch(_){return null}
+}
+window.RLBOARD={open,player,back,add,search,syncProfile,syncWallet,pullWallet,queueWallet,walletReady:()=>ready()&&walletSupported};
 
 /* ---------- الأزرار في الصفحة الرئيسية + الستايل ---------- */
 function addStyle(){
@@ -221,6 +269,6 @@ function addButtons(){
   b.innerHTML='<button class="rl-btn" onclick="RLBOARD.open(\'friends\')">🏆 الترتيب</button>';
   home.insertBefore(b,home.querySelector('.hb'));
 }
-const init=()=>{addButtons();flush().catch(()=>{});setTimeout(()=>syncProfile().catch(()=>{}),3000);setInterval(()=>syncProfile().catch(()=>{}),20000)};
+const init=()=>{addButtons();flush().catch(()=>{});setTimeout(()=>syncProfile().catch(()=>{}),3000);setTimeout(()=>{if(window.LASMER&&LASMER.pullCloud)LASMER.pullCloud()},3500);setInterval(()=>syncProfile().catch(()=>{}),20000)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
