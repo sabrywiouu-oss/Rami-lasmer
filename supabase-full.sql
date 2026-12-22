@@ -1,9 +1,12 @@
--- LASMER / Rami-lasmer — السكريبت الكامل والموحّد لـ Supabase
+-- LASMER / Rami-lasmer — قاعدة البيانات الكاملة والموحّدة لـ Supabase
 -- الصق هذا الملف كامل في: Supabase > SQL Editor > New query، ثم اضغط Run.
--- آمن للتشغيل أكثر من مرة (idempotent) وما يمسحش البيانات القديمة.
--- يحافظ على نفس التواقيع المطلوبة من leaderboard.js و enhancements.js.
+-- آمن للتشغيل أكثر من مرة (idempotent) ولا يمسح أي جدول أو بيانات قديمة.
+-- متوافق 100% مع leaderboard.js و enhancements.js و app.js.
+-- نظام الـ XP (محسوب في السيرفر فقط):
+--   • الأونلاين (room): +20 XP للمباراة و+30 XP إضافية للفوز (المجموع 50 XP عند الفوز)
+--   • البوت (bot):       +5 XP للمباراة و+10 XP إضافية للفوز (المجموع 15 XP عند الفوز)
 
--- 1) جدول الملفات الشخصية (الاسم + الصورة الصغيرة + XP + الطرح + وقت اللعب + الاتصال)
+-- 1) جدول الملفات الشخصية (الاسم + الصورة المصغّرة + XP + الطرح + وقت اللعب + الاتصال)
 create table if not exists public.rl_players (
   player_id    text primary key check (player_id ~ '^[0-9a-f]{16}$'),
   token        text not null check (token ~ '^[0-9a-f]{64}$'),
@@ -13,23 +16,28 @@ create table if not exists public.rl_players (
   rounds       int  not null default 0 check (rounds between 0 and 10000000),
   play_seconds int  not null default 0 check (play_seconds between 0 and 100000000),
   last_seen    timestamptz,
-  room         text,
+  room         text check (room is null or room ~ '^[0-9]{4}$'),
   room_for     text[],
   updated_at   timestamptz not null default now()
 );
 
 alter table public.rl_players
-  add column if not exists rounds int not null default 0,
+  add column if not exists rounds       int not null default 0,
   add column if not exists play_seconds int not null default 0,
-  add column if not exists last_seen timestamptz,
-  add column if not exists room text,
-  add column if not exists room_for text[],
-  add column if not exists updated_at timestamptz not null default now();
+  add column if not exists last_seen    timestamptz,
+  add column if not exists room         text,
+  add column if not exists room_for     text[],
+  add column if not exists updated_at   timestamptz not null default now();
 
+create index if not exists rl_players_xp_idx        on public.rl_players (xp desc);
+create index if not exists rl_players_last_seen_idx on public.rl_players (last_seen desc);
+create index if not exists rl_players_name_idx      on public.rl_players (name);
+
+-- قفل الجدول: RLS مفعّل وبلا صلاحيات مباشرة لـ anon أو authenticated
 alter table public.rl_players enable row level security;
 revoke all on public.rl_players from anon, authenticated;
 
--- 2) جدول نتائج المباريات (السيرفر يحسب الفوز والـ XP)
+-- 2) جدول نتائج المباريات (يحفظ كل مباراة مرة وحدة فقط عبر id الفريد)
 create table if not exists public.rl_results (
   id            uuid primary key,
   player_id     text not null references public.rl_players(player_id) on delete cascade,
@@ -43,14 +51,16 @@ create table if not exists public.rl_results (
   created_at    timestamptz not null default now()
 );
 
-create index if not exists rl_results_player_idx on public.rl_results (player_id);
-create index if not exists rl_results_created_idx on public.rl_results (created_at desc);
+create index if not exists rl_results_player_idx      on public.rl_results (player_id);
+create index if not exists rl_results_player_mode_idx on public.rl_results (player_id, mode, won);
+create index if not exists rl_results_created_idx     on public.rl_results (created_at desc);
 
 alter table public.rl_results enable row level security;
 revoke all on public.rl_results from anon, authenticated;
 
 -- 3) حفظ الملف الشخصي (بدون قبول XP من التليفون)
 drop function if exists public.rl_save_profile(text, text, text, text, int);
+drop function if exists public.rl_save_profile(text, text, text, text, int, int);
 
 create or replace function public.rl_save_profile(
   p_id      text,
@@ -74,7 +84,7 @@ declare
                    then p_avatar
                    else null
                  end;
-  v_sec  int  := greatest(0, least(coalesce(p_seconds, 0), 10000000));
+  v_sec  int  := greatest(0, least(coalesce(p_seconds, 0), 100000000));
   v_rnd  int  := greatest(0, least(coalesce(p_rounds, 0), 10000000));
 begin
   if p_id is null or p_id !~ '^[0-9a-f]{16}$' then return; end if;
@@ -96,7 +106,9 @@ $$;
 revoke all on function public.rl_save_profile(text, text, text, text, int, int) from public;
 grant execute on function public.rl_save_profile(text, text, text, text, int, int) to anon, authenticated;
 
--- 4) تسجيل نتيجة مباراة (محمي بالـ token، ويمنع التكرار بـ p_rid، ويحسب الـ XP في السيرفر)
+-- 4) تسجيل نتيجة مباراة (محمي بالـ token، ويمنع التكرار، ويحسب XP في السيرفر)
+drop function if exists public.rl_submit_result(uuid, text, text, text, text, int, int, int, int);
+
 create or replace function public.rl_submit_result(
   p_rid     uuid,
   p_id      text,
@@ -160,7 +172,7 @@ begin
     raise exception 'unauthorized';
   end if;
 
-  -- إدخال آمن: إذا نفس p_rid موجود من قبل، ما نعاودوش نحسبو XP
+  -- إدخال آمن: إذا نفس p_rid موجود من قبل، لا يُعاد احتساب XP
   insert into public.rl_results (
     id, player_id, player_name, mode, players_count, final_score, rank, won, target
   )
@@ -170,8 +182,13 @@ begin
   on conflict (id) do nothing;
 
   if found then
-    -- حساب XP من السيرفر برك: +20 للمباراة و+30 إضافية للفوز
-    v_xp_add := 20 + case when v_won then 30 else 0 end;
+    -- الأونلاين نقاط كاملة (+20 / +30 للفوز)، البوت نقاط أقل (+5 / +10 للفوز)
+    if p_mode = 'room' then
+      v_xp_add := 20 + case when v_won then 30 else 0 end;
+    else
+      v_xp_add := 5 + case when v_won then 10 else 0 end;
+    end if;
+
     update public.rl_players
       set xp         = least(10000000, xp + v_xp_add),
           name       = v_name,
@@ -184,7 +201,7 @@ $$;
 revoke all on function public.rl_submit_result(uuid, text, text, text, text, int, int, int, int) from public;
 grant execute on function public.rl_submit_result(uuid, text, text, text, text, int, int, int, int) to anon, authenticated;
 
--- 5) قراءة الترتيب (مع rounds و play_seconds المطابقة لـ leaderboard.js)
+-- 5) قراءة الترتيب العالمي (GLOBAL) وترتيب الأصدقاء
 drop function if exists public.rl_board(text[], int);
 
 create or replace function public.rl_board(
@@ -226,7 +243,9 @@ $$;
 revoke all on function public.rl_board(text[], int) from public;
 grant execute on function public.rl_board(text[], int) to anon, authenticated;
 
--- 6) البحث عن لاعب بالاسم (مع حماية من حروف % و _ و \)
+-- 6) البحث الآمن عن لاعب بالاسم (يحمي من حروف % و _ و \)
+drop function if exists public.rl_search(text, int);
+
 create or replace function public.rl_search(
   p_q     text,
   p_limit int default 15
@@ -267,7 +286,9 @@ $$;
 revoke all on function public.rl_search(text, int) from public;
 grant execute on function public.rl_search(text, int) to anon, authenticated;
 
--- 7) حالة الأصحاب المتصلين والانضمام لغرفة صاحبك (مطابق لـ enhancements.js)
+-- 7) حالة الأصدقاء المتصلين ومشاركة كود الغرفة المفتوحة
+drop function if exists public.rl_ping(text, text, text, text[]);
+
 create or replace function public.rl_ping(
   p_id      text,
   p_token   text,
@@ -285,7 +306,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if p_id is null or p_token is null then return; end if;
+  if p_id is null or p_id !~ '^[0-9a-f]{16}$' then return; end if;
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then return; end if;
 
   update public.rl_players p
     set last_seen = now(),
@@ -315,5 +337,5 @@ $$;
 revoke all on function public.rl_ping(text, text, text, text[]) from public;
 grant execute on function public.rl_ping(text, text, text, text[]) to anon, authenticated;
 
--- تنظيف أي دالة قديمة
+-- حذف اسم الدالة القديمة المهجورة فقط (لا يمسح أي جدول أو بيانات)
 drop function if exists public.rl_leaderboard(text[], int);

@@ -228,7 +228,7 @@ const $$=(t,c,x,p)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e
 const load=(k,d)=>{try{return JSON.parse(localStorage[k])}catch(e){return d}},save=(k,v)=>localStorage[k]=JSON.stringify(v);
 const key=load('skey')||Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');save('skey',key);
 let friends=load('friends',{}),reqs={},on={},found=[],ws,view='';
-const name=()=>document.querySelector('#hn').value.trim();
+const name=()=>{try{const p=load('lasmer_profile_v2',{})||{};return String((document.querySelector('#hn')&&document.querySelector('#hn').value)||(typeof S!=='undefined'&&S.name)||localStorage.rnm||p.name||'').trim().slice(0,20)}catch(_){return ''}};
 const send=m=>ws&&ws.readyState==1&&ws.send(JSON.stringify(m));
 const hello=()=>{if(name()){send({k:'me',key,name:name()});send({k:'who',ids:Object.keys(friends)})}};
 function connect(){ws=new WebSocket(location.origin.replace('http','ws'));ws.onopen=hello;ws.onclose=()=>{on={};setTimeout(connect,4000)};
@@ -250,7 +250,8 @@ found.forEach(u=>row('👤 '+u.name,friends[u.id]?[]:[['إرسال طلب',()=>{
 $$('h3','fr-h','📩 طلبات الصداقة',list);if(!Object.keys(reqs).length)$$('div','fr-e','ما عندك حتى طلب صداقة',list);
 for(const i in reqs)row(reqs[i],[['قبول',()=>send({k:'acc',to:i})],['رفض',()=>{send({k:'rej',to:i});delete reqs[i];draw()}]]);
 $$('h3','fr-h','👥 أصحابي',list);if(!Object.keys(friends).length)$$('div','fr-e','ما زلت ما زدتش حتى صاحب، لوّج على اسم صاحبك',list);
-for(const i in friends)row((on[i]?'🟢 ':'⚪ ')+friends[i],[...(on[i]?[['استدعي',()=>invite(i)]]:[]),['🗑',()=>{delete friends[i];save('friends',friends);draw()}]])}
+for(const i in friends){const mt=window.RLMATES&&window.RLMATES[i],isOn=!!(on[i]||(mt&&mt.online)),rm=mt&&/^\d{4}$/.test(String(mt.room||''))?String(mt.room):'';
+row((isOn?'🟢 ':'⚪ ')+friends[i],[...(rm?[['ادخل لغرفتو',()=>{sp.style.display='none';view='';joinRoom(rm)}]]:[]),...(on[i]?[['استدعي',()=>invite(i)]]:[]),['🗑',()=>{delete friends[i];save('friends',friends);draw()}]])}}
 function invite(to){if(!ONL)mkRoom();let n=0;const t=setInterval(()=>{if(ONL&&RC){clearInterval(t);send({k:'inv',to,code:RC});toast('تبعثت الدعوة، الكود '+RC);sp.style.display='none';view=''}else if(++n>40)clearInterval(t)},250)}
 function invited(m){const d=$$('div','sr','',document.body);d.style.cssText='position:fixed;top:40px;left:10px;right:10px;z-index:600;background:#2e1060;color:#fff;direction:rtl';$$('span','',m.name+' يستدعي فيك على طرح',d);
 $$('button','','ادخل',d).onclick=()=>{d.remove();if(G||ONL)return toast('اخرج من الطرح الحالي أول');sp.style.display='none';view='';joinRoom(m.code)};$$('button','','لا',d).onclick=()=>d.remove();setTimeout(()=>d.remove(),30000)}
@@ -290,7 +291,7 @@ setInterval(()=>{const hm=document.querySelector('#home');if(hm&&hm.style.displa
 const b=[...document.querySelectorAll('#home button,#home a')].filter(e=>!sx.contains(e)&&!e.classList.contains('jn')&&e.textContent.trim());
 const s=b.map(e=>e.textContent.trim()).join('|');if(s==sig)return;sig=s;menu.innerHTML='';side.innerHTML='';
 const small=/⚙️|Discord|📖|📊|🎨|🌐/;
-const SOC=[['discord','https://discord.gg/58dgDqCzt','#7c8cff'],['insta','https://www.instagram.com/sabry_abdhamid','#ff4fd8'],['tiktok','https://www.tiktok.com/@sabry_abd_hamid','#00e5ff']];
+const SOC=[['discord','https://discord.gg/lasmercommunity','#7c8cff'],['insta','https://www.instagram.com/sabry_abdhamid','#ff4fd8'],['tiktok','https://www.tiktok.com/@sabry_abd_hamid','#00e5ff']];
 SOC.forEach(([ic,u,c])=>{const x=$$('button','sd',' ',side);x.innerHTML=IV(ic);x.style.setProperty('--n',c);x.onclick=()=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}});
 const DI={'📖':'book','📊':'chart','🎨':'palette','🌐':'globe','⚙️':'gear'};
 {const x=$$('button','sd',' ',side);x.innerHTML=IV('gear');x.style.setProperty('--n','#b794ff');x.title='الإعدادات';x.onclick=()=>window.openSettings&&window.openSettings()}

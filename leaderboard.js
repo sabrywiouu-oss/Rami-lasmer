@@ -46,7 +46,7 @@ let playS=Math.max(0,Math.floor(+LS(PS,0)||0));
 setInterval(()=>{if(document.hidden)return;playS+=10;try{localStorage[PS]=JSON.stringify(playS)}catch(_){}},10000);
 function profileData(){
   const p=LS('lasmer_profile_v2',{})||{};
-  let name='';try{name=String((typeof S!=='undefined'&&S.name)||localStorage.rnm||'').trim().slice(0,20)}catch(_){}
+  let name='';try{const h=document.querySelector('#hn');name=String((typeof S!=='undefined'&&S.name)||localStorage.rnm||p.name||(h&&h.value)||'').trim().slice(0,20)}catch(_){}
   let pic='';try{pic=localStorage.pic||''}catch(_){}
   return {name,xp:Math.max(0,Math.floor(+p.xp||0)),rounds:Math.max(0,Math.floor(+p.rounds||0)),secs:playS,src:pic||p.avatar||''};
 }
@@ -133,7 +133,7 @@ function html(kind,rows,me,note,q){
     const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:'🃏';
     return `<div class="rl-r c${c}${p.player_id===me?' me':''}" onclick="RLBOARD.player(${i})"><div class="rl-n">${kind==='search'?'•':i+1}</div><div class="rl-a">${av}</div><div class="rl-i"><b>${safe(p.player_name)}</b><small>⭐ مستوى ${lvl(p.xp)}　✨ ${+p.xp||0} XP</small></div>${kind==='friends'?'':addUI(p,i,me)}</div>`;
   }).join('')+'</div>';
-  return `<div class="rl-panel"><h3>🏆 الترتيب</h3><div class="rl-tabs">${tab('friends','👥 الأصدقاء')}${tab('world','🌍 Global')}</div>${sb}${body}<div class="rl-hint">اضغط على لاعب باش تشوف البروفيل متاعو</div></div>`;
+  return `<div class="rl-panel"><h3>🏆 الترتيب</h3><div class="rl-tabs">${tab('friends','👥 الأصدقاء')}${tab('world','🌍 Global')}</div>${sb}${body}<div class="rl-hint">الأونلاين: +20 XP (+30 للفوز) · البوت: +5 XP (+10 للفوز)<br>اضغط على لاعب باش تشوف البروفيل متاعو</div></div>`;
 }
 function profileHtml(p,i){
   const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:'🃏';
@@ -181,7 +181,7 @@ async function search(q){
     show(html('search',rows,me,lastNote,q));
   }catch(e){if(document.querySelector('#mo .rl-panel')){lastNote='ما نجمناش نبحثو توا. تأكد من الانترنت وجرّب مرة أخرى.';show(html('search',[],'',lastNote,q))}}
 }
-window.RLBOARD={open,player,back,add,search};
+window.RLBOARD={open,player,back,add,search,syncProfile};
 
 /* ---------- الأزرار في الصفحة الرئيسية + الستايل ---------- */
 function addStyle(){

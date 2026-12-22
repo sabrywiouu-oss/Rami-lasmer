@@ -1,45 +1,209 @@
--- LASMER / Rami-lasmer — تحديث الترتيب (صورة + XP + مباريات)
--- الصق هذا الملف كله في: Supabase > SQL Editor > New query، ثم Run.
--- لازم تكون شغّلت supabase-setup.sql قبل. آمن للتشغيل أكثر من مرة.
+-- LASMER / Rami-lasmer — تحديث الترتيب والملف الشخصي والنتائج (متطابق مع supabase-full.sql)
+-- الصق هذا الملف في: Supabase > SQL Editor > New query، ثم اضغط Run.
+-- آمن للتشغيل أكثر من مرة (idempotent) ولا يمسح أي بيانات قديمة.
+-- حساب XP في السيرفر:
+--   • الأونلاين (room): +20 XP للمباراة و+30 XP للفوز
+--   • البوت (bot):       +5 XP للمباراة و+10 XP للفوز
 
--- جدول الملفات الشخصية (الاسم + الصورة الصغيرة + XP)
 create table if not exists public.rl_players (
-  player_id  text primary key check (player_id ~ '^[0-9a-f]{16}$'),
-  token      text not null check (token ~ '^[0-9a-f]{64}$'),
-  name       text not null check (char_length(name) between 1 and 20),
-  avatar     text check (avatar is null or (char_length(avatar) <= 12000 and avatar like 'data:image/jpeg;base64,%')),
-  xp         int  not null default 0 check (xp between 0 and 10000000),
-  updated_at timestamptz not null default now()
+  player_id    text primary key check (player_id ~ '^[0-9a-f]{16}$'),
+  token        text not null check (token ~ '^[0-9a-f]{64}$'),
+  name         text not null check (char_length(name) between 1 and 20),
+  avatar       text check (avatar is null or (char_length(avatar) <= 12000 and avatar like 'data:image/jpeg;base64,%')),
+  xp           int  not null default 0 check (xp between 0 and 10000000),
+  rounds       int  not null default 0 check (rounds between 0 and 10000000),
+  play_seconds int  not null default 0 check (play_seconds between 0 and 100000000),
+  last_seen    timestamptz,
+  room         text check (room is null or room ~ '^[0-9]{4}$'),
+  room_for     text[],
+  updated_at   timestamptz not null default now()
 );
 
--- RLS شغّال وما فيه حتى policy: ما أحد يقدر يقرا ولا يكتب في الجدول مباشرة.
+alter table public.rl_players
+  add column if not exists rounds       int not null default 0,
+  add column if not exists play_seconds int not null default 0,
+  add column if not exists updated_at   timestamptz not null default now();
+
+create index if not exists rl_players_xp_idx   on public.rl_players (xp desc);
+create index if not exists rl_players_name_idx on public.rl_players (name);
+
 alter table public.rl_players enable row level security;
 revoke all on public.rl_players from anon, authenticated;
 
--- حفظ الملف الشخصي: صاحب الحساب برك (بالـ token السري متاعو) يقدر يبدّل ملفو.
+create table if not exists public.rl_results (
+  id            uuid primary key,
+  player_id     text not null references public.rl_players(player_id) on delete cascade,
+  player_name   text not null check (char_length(player_name) between 1 and 20),
+  mode          text not null check (mode in ('room', 'bot')),
+  players_count int  not null check (players_count between 2 and 4),
+  final_score   int  not null check (final_score between -500 and 10000),
+  rank          int  not null check (rank between 1 and 4),
+  won           boolean not null default false,
+  target        int  check (target is null or target in (201, 501, 701, 1001)),
+  created_at    timestamptz not null default now()
+);
+
+create index if not exists rl_results_player_idx      on public.rl_results (player_id);
+create index if not exists rl_results_player_mode_idx on public.rl_results (player_id, mode, won);
+create index if not exists rl_results_created_idx     on public.rl_results (created_at desc);
+
+alter table public.rl_results enable row level security;
+revoke all on public.rl_results from anon, authenticated;
+
+drop function if exists public.rl_save_profile(text, text, text, text, int);
+drop function if exists public.rl_save_profile(text, text, text, text, int, int);
+
 create or replace function public.rl_save_profile(
-  p_id text, p_token text, p_name text, p_avatar text, p_xp int)
+  p_id      text,
+  p_token   text,
+  p_name    text,
+  p_avatar  text,
+  p_seconds int,
+  p_rounds  int
+)
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  insert into public.rl_players as p (player_id, token, name, avatar, xp)
-  values (p_id, p_token, p_name, p_avatar, greatest(coalesce(p_xp, 0), 0))
+declare
+  v_name text := left(btrim(coalesce(p_name, '')), 20);
+  v_av   text := case
+                   when p_avatar is not null
+                    and char_length(p_avatar) <= 12000
+                    and p_avatar like 'data:image/jpeg;base64,%'
+                   then p_avatar
+                   else null
+                 end;
+  v_sec  int  := greatest(0, least(coalesce(p_seconds, 0), 100000000));
+  v_rnd  int  := greatest(0, least(coalesce(p_rounds, 0), 10000000));
+begin
+  if p_id is null or p_id !~ '^[0-9a-f]{16}$' then return; end if;
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then return; end if;
+  if char_length(v_name) < 1 then return; end if;
+
+  insert into public.rl_players as p (player_id, token, name, avatar, play_seconds, rounds, updated_at)
+  values (p_id, p_token, v_name, v_av, v_sec, v_rnd, now())
   on conflict (player_id) do update
-    set name = excluded.name,
-        avatar = excluded.avatar,
-        xp = greatest(p.xp, excluded.xp),
-        updated_at = now()
+    set name         = excluded.name,
+        avatar       = coalesce(excluded.avatar, p.avatar),
+        play_seconds = greatest(p.play_seconds, excluded.play_seconds),
+        rounds       = greatest(p.rounds, excluded.rounds),
+        updated_at   = now()
     where p.token = excluded.token;
+end;
 $$;
 
-revoke all on function public.rl_save_profile(text, text, text, text, int) from public;
-grant execute on function public.rl_save_profile(text, text, text, text, int) to anon, authenticated;
+revoke all on function public.rl_save_profile(text, text, text, text, int, int) from public;
+grant execute on function public.rl_save_profile(text, text, text, text, int, int) to anon, authenticated;
 
--- قراءة الترتيب (حسب XP ثم الفوز)
-create or replace function public.rl_board(p_ids text[] default null, p_limit int default 20)
-returns table (player_id text, player_name text, avatar text, xp int, games bigint, wins bigint)
+drop function if exists public.rl_submit_result(uuid, text, text, text, text, int, int, int, int);
+
+create or replace function public.rl_submit_result(
+  p_rid     uuid,
+  p_id      text,
+  p_token   text,
+  p_name    text,
+  p_mode    text,
+  p_players int,
+  p_score   int,
+  p_rank    int,
+  p_target  int
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name   text    := left(btrim(coalesce(p_name, '')), 20);
+  v_won    boolean := (p_rank = 1);
+  v_xp_add int     := 0;
+  v_ok     int     := 0;
+begin
+  if p_rid is null then
+    raise exception 'missing result id';
+  end if;
+  if p_id is null or p_id !~ '^[0-9a-f]{16}$' then
+    raise exception 'invalid player id';
+  end if;
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
+    raise exception 'invalid token';
+  end if;
+  if char_length(v_name) < 1 then
+    v_name := 'لاعب';
+  end if;
+  if p_mode not in ('room', 'bot') then
+    raise exception 'invalid mode';
+  end if;
+  if p_players is null or p_players < 2 or p_players > 4 then
+    raise exception 'invalid players count';
+  end if;
+  if p_rank is null or p_rank < 1 or p_rank > p_players then
+    raise exception 'invalid rank';
+  end if;
+  if p_score is null or p_score < -500 or p_score > 10000 then
+    raise exception 'invalid score';
+  end if;
+  if p_target is not null and p_target not in (201, 501, 701, 1001) then
+    raise exception 'invalid target';
+  end if;
+
+  insert into public.rl_players (player_id, token, name, updated_at)
+  values (p_id, p_token, v_name, now())
+  on conflict (player_id) do nothing;
+
+  select 1 into v_ok
+  from public.rl_players
+  where player_id = p_id and token = p_token;
+
+  if v_ok is distinct from 1 then
+    raise exception 'unauthorized';
+  end if;
+
+  insert into public.rl_results (
+    id, player_id, player_name, mode, players_count, final_score, rank, won, target
+  )
+  values (
+    p_rid, p_id, v_name, p_mode, p_players, p_score, p_rank, v_won, p_target
+  )
+  on conflict (id) do nothing;
+
+  if found then
+    if p_mode = 'room' then
+      v_xp_add := 20 + case when v_won then 30 else 0 end;
+    else
+      v_xp_add := 5 + case when v_won then 10 else 0 end;
+    end if;
+
+    update public.rl_players
+      set xp         = least(10000000, xp + v_xp_add),
+          name       = v_name,
+          updated_at = now()
+      where player_id = p_id and token = p_token;
+  end if;
+end;
+$$;
+
+revoke all on function public.rl_submit_result(uuid, text, text, text, text, int, int, int, int) from public;
+grant execute on function public.rl_submit_result(uuid, text, text, text, text, int, int, int, int) to anon, authenticated;
+
+drop function if exists public.rl_board(text[], int);
+
+create or replace function public.rl_board(
+  p_ids   text[] default null,
+  p_limit int    default 20
+)
+returns table (
+  player_id    text,
+  player_name  text,
+  avatar       text,
+  xp           int,
+  games        bigint,
+  wins         bigint,
+  rounds       int,
+  play_seconds int
+)
 language sql
 stable
 security definer
@@ -50,18 +214,61 @@ as $$
     p.name as player_name,
     p.avatar,
     p.xp,
-    count(r.id) filter (where r.mode = 'room')                 as games,
-    count(r.id) filter (where r.mode = 'room' and r.won)       as wins
+    count(r.id) filter (where r.mode = 'room')           as games,
+    count(r.id) filter (where r.mode = 'room' and r.won) as wins,
+    p.rounds,
+    p.play_seconds
   from public.rl_players p
   left join public.rl_results r on r.player_id = p.player_id
   where p_ids is null or p.player_id = any (p_ids[1:200])
-  group by p.player_id, p.name, p.avatar, p.xp
-  order by xp desc, wins desc, games desc
+  group by p.player_id, p.name, p.avatar, p.xp, p.rounds, p.play_seconds
+  order by p.xp desc, wins desc, games desc, p.rounds desc
   limit greatest(1, least(coalesce(p_limit, 20), 50));
 $$;
 
 revoke all on function public.rl_board(text[], int) from public;
 grant execute on function public.rl_board(text[], int) to anon, authenticated;
 
--- الدالة القديمة ما عادش نحتاجوها
+drop function if exists public.rl_search(text, int);
+
+create or replace function public.rl_search(
+  p_q     text,
+  p_limit int default 15
+)
+returns table (
+  player_id    text,
+  player_name  text,
+  avatar       text,
+  xp           int,
+  games        bigint,
+  wins         bigint,
+  rounds       int,
+  play_seconds int
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    p.player_id,
+    p.name as player_name,
+    p.avatar,
+    p.xp,
+    count(r.id) filter (where r.mode = 'room')           as games,
+    count(r.id) filter (where r.mode = 'room' and r.won) as wins,
+    p.rounds,
+    p.play_seconds
+  from public.rl_players p
+  left join public.rl_results r on r.player_id = p.player_id
+  where char_length(btrim(coalesce(p_q, ''))) >= 2
+    and p.name ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%' escape '\'
+  group by p.player_id, p.name, p.avatar, p.xp, p.rounds, p.play_seconds
+  order by p.xp desc, wins desc, games desc
+  limit greatest(1, least(coalesce(p_limit, 15), 30));
+$$;
+
+revoke all on function public.rl_search(text, int) from public;
+grant execute on function public.rl_search(text, int) to anon, authenticated;
+
 drop function if exists public.rl_leaderboard(text[], int);
