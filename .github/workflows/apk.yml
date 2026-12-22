@@ -121,6 +121,9 @@ jobs:
               if (!"rami-lasmer.onrender.com".equals(r.getUrl().getHost()) || p == null || r.getUrl().getQuery() != null) return null;
               boolean page = p.equals("/");
               if (!page && !p.endsWith(".png")) return null;
+              // أونلاين: الصفحة و صور الواجهة من السيرفر (تحديث بلا APK جديد)
+              android.net.NetworkInfo ni = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
+              if (ni != null && ni.isConnected() && (page || p.matches("/(home-art|splash|logo|icon)\\.png"))) return null;
               try { return new WebResourceResponse(page ? "text/html" : "image/png", page ? "utf-8" : null, getAssets().open(page ? "index.html" : p.substring(1))); }
               catch (IOException e) { return null; }
             }
@@ -204,6 +207,7 @@ jobs:
         run: |
           gh release delete latest --yes --cleanup-tag --repo ${{ github.repository }} || true
           gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "LASMER GAMING" --notes "build ${{ github.run_number }}"
+
 
 
 
