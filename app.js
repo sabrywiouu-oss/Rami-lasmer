@@ -355,17 +355,13 @@ const st=document.createElement('style');st.textContent=`body{-webkit-user-selec
 document.addEventListener('contextmenu',e=>{if(e.target.tagName!='INPUT')e.preventDefault()});
 const bar=[...document.body.children].find(e=>e.tagName=='DIV'&&e.textContent=='👏😂😡🔥');if(bar)bar.id='emo';
 const vol=()=>+(localStorage.vol??0.4);
-// موسيقى: music.mp3 كان موجودة، وإلا لحن مولّد
-const mp3=new Audio('/music.mp3');mp3.loop=true;let synth=false,ac,gain,n=0,timer;mp3.onerror=()=>synth=true;
-const notes=[220,330,440,523,175,262,349,440,262,392,523,659,196,294,392,494];
-function tick(){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=notes[n++%16];g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g);g.connect(gain);o.start(t);o.stop(t+.7)}
-function music(){if(!touched)return;const on=!G&&!document.hidden&&vol()>0;
-if(!synth){mp3.volume=vol();on?mp3.paused&&mp3.play().catch(()=>{}):mp3.pause();return}
-if(!on){clearInterval(timer);timer=0;return}
-try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();gain=ac.createGain();gain.connect(ac.destination)}gain.gain.value=vol();if(ac.state==='suspended')ac.resume().catch(()=>{});timer=timer||setInterval(tick,280)}catch(_){}}
+// موسيقى الخلفية: ملف music.mp3 فقط (بدون لحن مولّد بالكود)
+const mp3=new Audio('/music.mp3');mp3.loop=true;mp3.preload='auto';
+function music(){if(!touched)return;const v=Math.max(0,Math.min(1,vol())),on=!G&&!document.hidden&&v>0;
+mp3.volume=v;if(on){if(mp3.paused)mp3.play().catch(()=>{})}else if(!mp3.paused){mp3.pause()}}
 let touched=false;
 // تبدا من أول لمسة باش ما يمنعهاش المتصفح على التليفون
-const unlockMusic=()=>{if(!touched){touched=true;music()}};
+const unlockMusic=()=>{if(!touched){touched=true;music()}else if(!G&&!document.hidden&&vol()>0&&mp3.paused){music()}};
 ['pointerdown','touchstart','click','keydown'].forEach(e=>document.addEventListener(e,unlockMusic,{passive:true,capture:true}));
 setInterval(music,1000);document.addEventListener('visibilitychange',music);
 const box=h=>{const d=document.createElement('div');d.className='ov';d.innerHTML='<div class="bx">'+h+'</div>';document.body.appendChild(d);return d};
