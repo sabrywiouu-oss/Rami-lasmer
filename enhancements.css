@@ -274,5 +274,125 @@ body.cb-noir .cd.b{background:repeating-linear-gradient(135deg,#232329 0 .32em,#
 .lx-banner{position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:1000;padding:12px 26px;border-radius:18px;border:2px solid #ffe7a8;background:linear-gradient(150deg,#b5842e,#6c4a18);color:#fff9e6;font:800 22px Rubik,sans-serif;box-shadow:0 12px 36px #000b,0 0 28px #d9ab5588;pointer-events:none;white-space:nowrap;animation:lxBan 2.2s ease forwards}
 @keyframes lxBan{0%{transform:translate(-50%,20px) scale(.7);opacity:0}15%{transform:translate(-50%,0) scale(1.08);opacity:1}28%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-22px) scale(.94);opacity:0}}
 .lx-sync-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;margin:8px 0;border-radius:12px;border:1px solid #d9ab5544;background:#0e1a30cc;font-size:12px}
-.lx-sync-row button{min-height:32px;padding:4px 12px;border-radius:9px;border:1.5px solid #55c4d4;background:linear-gradient(120deg,#176273,#113a55);color:#fff;font:700 12px Rubik,sans-serif;cursor:pointer}
+.lx-sync-row button{min-height:32px;padding:4px 12px;border-radius:9px;border:1.5px solid #55c4d4;background:linear-gradient(120deg,#176273,#113a55);color:#fff;font:700 12px Rubik,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+
+/* ===== أيقونات SVG المخصّصة + الأفاتارات الاحترافية + تصليح التداخل والالتفاف ===== */
+.lx-ico{display:inline-block;vertical-align:middle;flex-shrink:0}
+.bt,.lx-tab,.lx-item button,.lx-claim,.lx-btn,.rl-btn,.rl-tab,.rl-add,.rl-sb button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+#mo h3,#mo h4,.lx-sec-h,.rl-panel h3{display:flex;align-items:center;justify-content:center;gap:7px}
+.lx-sec-h{justify-content:flex-start}
+#mo .md{padding-top:max(64px,calc(env(safe-area-inset-top,0px) + 56px))!important;padding-bottom:max(24px,env(safe-area-inset-bottom,0px) + 16px)!important}
+.lx-item{text-align:center;justify-items:center}
+.lx-item .lx-price{display:inline-flex;align-items:center;justify-content:center;gap:4px;font:700 13px Rubik,sans-serif;color:var(--gold-hi);font-variant-numeric:tabular-nums}
+.lx-item button{width:100%;min-height:42px;padding:8px 6px;font-size:12.5px}
+.lx-tabs .lx-tab{padding:6px 4px;font-size:11.5px;min-height:40px}
+.lx-av-wrap{width:84px;height:84px;border-radius:50%;overflow:hidden;margin:2px auto;border:2.5px solid var(--gold-hi);background:#0e1a30;box-shadow:0 6px 18px #0009,0 0 14px #d9ab5533;flex-shrink:0}
+.lx-av-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.hv-badge{padding:0;overflow:hidden;border:4px solid #e8bd62;background:#0e1a30;box-shadow:0 6px 16px #0008,0 0 12px #d9ab5544}
+.hv-badge img{width:100%;height:100%;object-fit:cover;display:block}
+.lx-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.lx-frame-prev{width:62px;height:62px;border-radius:50%;margin:4px auto;background:radial-gradient(circle at 35% 30%,#263452,#0e1a30 75%);display:grid;place-items:center;box-shadow:0 4px 12px #0008}
+.lx-frame-prev.f-default{border:3px solid #9d7be8;box-shadow:0 0 10px #7c3aed66}
+.lx-frame-prev.f-gold{border:3.5px solid #f5c451;box-shadow:0 0 14px #f5c45199,inset 0 0 10px #f5c45133}
+.lx-frame-prev.f-cyan{border:3.5px solid #22d3ee;box-shadow:0 0 14px #22d3ee99,inset 0 0 10px #22d3ee33}
+.lx-frame-prev.f-rose{border:3.5px solid #fb7185;box-shadow:0 0 14px #fb718599,inset 0 0 10px #fb718533}
+.lx-frame-prev.f-emerald{border:3.5px solid #34d399;box-shadow:0 0 14px #34d39999,inset 0 0 10px #34d39933}
+#lx-rx button{display:inline-flex;align-items:center;justify-content:center}
+#lx-rx .lx-rx-emo button{width:38px;height:36px;padding:0}
+#lx-rx .lx-rx-ph button{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.lx-bubble{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.lx-banner{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.hv .hv-t b,.hv .hv-t span,.hv.pill,.hv.name small,.hv.rank{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.hv.name,.hv.name b{align-items:center}
+.hv.rank{flex-direction:column;gap:4px}
+.hv.rank>span{display:inline-flex;align-items:center;gap:4px}
+.hv.pill.bar{gap:10px}
+.hv.pill.bar>span{display:inline-flex;align-items:center;gap:4px}
+
+/* ===== متجر LASMER الاحترافي الفاخر (شعار دوّار + بطاقات ندرة + كوارط مصمّمة) ===== */
+@keyframes lxSpin{to{transform:rotate(360deg)}}
+@keyframes lxSpinRev{to{transform:rotate(-360deg)}}
+@keyframes lxSheen{0%{transform:translateX(-140%) skewX(-22deg)}100%{transform:translateX(220%) skewX(-22deg)}}
+.lx-shop-hero{position:relative;display:flex;align-items:center;gap:14px;padding:14px 14px 13px;margin-bottom:10px;border-radius:18px;border:1.5px solid #e8bd62cc;background:radial-gradient(circle at 86% 20%,#d9ab5533,transparent 55%),radial-gradient(circle at 12% 85%,#38bdf822,transparent 55%),linear-gradient(150deg,#243456,#0d172c);box-shadow:0 10px 28px #000a,inset 0 1px 0 #fff4d233;overflow:hidden}
+.lx-shop-hero::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,#fff4d21a,transparent);animation:lxSheen 4.8s ease-in-out infinite;pointer-events:none}
+.lx-spin-emblem{position:relative;width:74px;height:74px;flex:none;display:grid;place-items:center}
+.lx-spin-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#f5c451,#fff4d2,#b5842e,transparent 40%,#38bdf8,transparent 70%,#f5c451);padding:2.5px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:lxSpin 5s linear infinite;filter:drop-shadow(0 0 8px #f5c45188)}
+.lx-spin-ring.r2{inset:5px;opacity:.65;background:conic-gradient(from 180deg,#ffe066,transparent 35%,#38bdf8,transparent 75%,#ffe066);animation:lxSpinRev 7s linear infinite}
+.lx-spin-core{width:56px;height:56px;border-radius:50%;overflow:hidden;border:2px solid #f5c451;background:#0e1a30;box-shadow:0 0 18px #f5c45166,inset 0 0 10px #000a;display:grid;place-items:center;z-index:1}
+.lx-spin-core img{width:100%;height:100%;object-fit:cover;display:block}
+.lx-spin-crown{position:absolute;top:-5px;left:50%;transform:translateX(-50%);z-index:2;filter:drop-shadow(0 2px 6px #000c)}
+.lx-shop-meta{flex:1;min-width:0;display:grid;gap:4px;text-align:right;z-index:1}
+.lx-shop-title{display:inline-flex;align-items:center;gap:6px;font:800 18px Rubik,sans-serif;color:#ffe7a8;text-shadow:0 2px 8px #000a}
+.lx-shop-sub{font:600 11px Rubik,sans-serif;color:#d6cbb2;opacity:.92}
+.lx-shop-bal{display:inline-flex;align-items:center;gap:5px;width:fit-content;margin-top:2px;padding:4px 12px;border-radius:99px;border:1px solid #f5c451aa;background:linear-gradient(120deg,#0e1a30dd,#1e2e52dd);color:#fff4d2;font:700 13px Rubik,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 3px 10px #0007}
+.lx-shop-bal b{color:#ffe066;font-size:14px}
+.lx-shop-bal small{color:#c8bfa6;font-size:11px;font-weight:600}
+
+/* شبكة بطاقات المتجر الاحترافية */
+.lx-shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mo .lx-item.lx-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:24px 9px 10px;border-radius:16px;overflow:hidden;border:1.5px solid #6b728088;background:radial-gradient(circle at 50% 0%,#ffffff14,transparent 62%),linear-gradient(165deg,#1d2b49,#0c1528);box-shadow:0 8px 22px #0008,inset 0 1px 0 #ffffff1f;transition:transform .16s,border-color .18s,box-shadow .18s}
+#mo .lx-item.lx-card:active{transform:scale(.97)}
+#mo .lx-item.lx-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:#94a3b8}
+#mo .lx-item.lx-card.r-rare{border-color:#38bdf899;background:radial-gradient(circle at 50% 0%,#38bdf828,transparent 62%),linear-gradient(165deg,#193052,#0b1529)}
+#mo .lx-item.lx-card.r-rare::before{background:linear-gradient(90deg,#0284c7,#7dd3fc,#0284c7)}
+#mo .lx-item.lx-card.r-epic{border-color:#a855f7aa;background:radial-gradient(circle at 50% 0%,#a855f72a,transparent 62%),linear-gradient(165deg,#2a2150,#0f1229)}
+#mo .lx-item.lx-card.r-epic::before{background:linear-gradient(90deg,#7e22ce,#e879f9,#7e22ce)}
+#mo .lx-item.lx-card.r-legend{border-color:#f59e0bcc;background:radial-gradient(circle at 50% 0%,#f59e0b33,transparent 65%),linear-gradient(165deg,#332436,#0f1426);box-shadow:0 8px 24px #0009,0 0 16px #f59e0b2e}
+#mo .lx-item.lx-card.r-legend::before{background:linear-gradient(90deg,#ea580c,#fde047,#ea580c)}
+#mo .lx-item.lx-card.r-vip{border-color:#f5c451ee;background:radial-gradient(circle at 50% 0%,#f5c45138,transparent 66%),linear-gradient(165deg,#2e2831,#090c16);box-shadow:0 10px 26px #000b,0 0 20px #f5c45144}
+#mo .lx-item.lx-card.r-vip::before{background:linear-gradient(90deg,#9e6d1c,#fff4d2,#f5c451,#fff4d2,#9e6d1c)}
+#mo .lx-item.lx-card.r-legend::after,#mo .lx-item.lx-card.r-vip::after{content:"";position:absolute;inset:0;width:48%;background:linear-gradient(90deg,transparent,#ffe7a824,transparent);animation:lxSheen 3.6s ease-in-out infinite;pointer-events:none}
+#mo .lx-item.lx-card.is-on{border-color:#34d399!important;box-shadow:0 0 0 1.5px #34d39966,0 10px 24px #000a,0 0 18px #34d39944!important}
+.lx-item.lx-card b{font:800 13.5px Rubik,sans-serif;color:#fff;margin-top:2px;line-height:1.25}
+.lx-item.lx-card small{font:500 10.8px Rubik,sans-serif;color:#c8bfa6;line-height:1.3;min-height:1.3em}
+
+/* شارة الندرة */
+.lx-rtag{position:absolute;top:6px;right:6px;z-index:2;padding:2px 8px;border-radius:99px;font:800 9.5px Rubik,sans-serif;letter-spacing:.02em;color:#f8f3e6;background:#334155;border:1px solid #94a3b866}
+.lx-rtag.r-rare{background:linear-gradient(120deg,#0369a1,#0ea5e9);border-color:#bae6fd88}
+.lx-rtag.r-epic{background:linear-gradient(120deg,#6d28d9,#a855f7);border-color:#f0abfc88}
+.lx-rtag.r-legend{background:linear-gradient(120deg,#c2410c,#f59e0b);border-color:#fef08aaa;color:#fff}
+.lx-rtag.r-vip{background:linear-gradient(120deg,#855a14,#f5c451,#a16d16);border-color:#fff7d6;color:#1a1102}
+
+/* عرض الكوارط الحقيقية (ظهر الوراق) */
+.lx-cardback-art{width:80px;height:118px;border-radius:9px;margin:2px auto;overflow:hidden;border:2px solid #f3d58a;background:#0e1a30;box-shadow:0 10px 22px #000b,0 0 12px #d9ab5533;transition:transform .2s;position:relative;z-index:1}
+.lx-cardback-art.cb-default{background:repeating-linear-gradient(45deg,#1f355e 0 6px,#10203d 6px 12px);border-color:#e2e8f0}
+.lx-cardback-art img{width:100%;height:100%;object-fit:cover;display:block}
+.lx-item.lx-card:hover .lx-cardback-art{transform:translateY(-3px) rotate(-1.5deg)}
+.lx-av-wrap.r-rare{border-color:#38bdf8;box-shadow:0 6px 18px #0009,0 0 14px #38bdf855}
+.lx-av-wrap.r-epic{border-color:#c084fc;box-shadow:0 6px 18px #0009,0 0 16px #a855f766}
+.lx-av-wrap.r-legend{border-color:#fbbf24;box-shadow:0 6px 18px #0009,0 0 18px #f59e0b77}
+.lx-av-wrap.r-vip{border-color:#fff3b8;box-shadow:0 6px 20px #000a,0 0 22px #f5c451aa}
+
+/* أزرار المتجر */
+.lx-item.lx-card button{position:relative;z-index:2;width:100%;min-height:39px;padding:7px 8px;border-radius:11px;font:800 12.5px Rubik,sans-serif;cursor:pointer}
+.lx-item.lx-card button.buy{background:linear-gradient(145deg,#c99535,#7d5418);border:1.5px solid #ffe7a8;color:#fff8e1;box-shadow:0 4px 12px #0007,inset 0 1px 0 #fff4d255}
+.lx-item.lx-card button.use{background:linear-gradient(145deg,#1e3a6e,#102140);border:1.5px solid #7dd3fc99;color:#e0f2fe}
+.lx-item.lx-card button.eq{background:linear-gradient(145deg,#1f8a54,#0f5232);border:1.5px solid #6ee7b7;color:#eafff5;box-shadow:0 0 12px #34d39955}
+
+/* إطاري العنقاء و VIP الدوّارين في المتجر واللعب */
+.lx-frame-prev.f-phoenix{border:3.5px solid #fb923c;box-shadow:0 0 18px #f97316bb,0 0 8px #fde04788,inset 0 0 12px #ea580c55;position:relative}
+.lx-frame-prev.f-phoenix::after,.lx-frame-prev.f-vip::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed #fde047;animation:lxSpin 6s linear infinite;pointer-events:none}
+.lx-frame-prev.f-vip{border:3.5px solid #fff3b8;background:radial-gradient(circle at 35% 30%,#3b2d18,#0a0c12 75%);box-shadow:0 0 22px #f5c451cc,inset 0 0 14px #f5c45144;position:relative}
+.lx-frame-prev.f-vip::after{border-color:#f5c451 #38bdf8 #fff4d2 #f5c451}
+body.lx-phoenix .av,body.lx-phoenix .pn2 .av{box-shadow:0 0 0 2.5px #fb923c,0 0 16px #f97316cc,0 0 24px #fde04766}
+body.lx-phoenix .cd.s{box-shadow:0 0 0 3px #fb923c,0 .4em 1.2em #f9731677!important}
+body.lx-vip .av,body.lx-vip .pn2 .av{box-shadow:0 0 0 2.5px #fff3b8,0 0 18px #f5c451dd,0 0 26px #f5c45188}
+body.lx-vip .cd.s{box-shadow:0 0 0 3px #fff3b8,0 .4em 1.3em #f5c45188!important}
+
+/* ظهور الوراق الحقيقية على الطاولة (الكادوس وأوراق الخصوم) */
+body.cb-navy .cd.b,body.cb-navy #stk{background:url(/cardback_navy.jpg) center/cover no-repeat!important;border:.22em solid #f3d58a!important;color:transparent!important}
+body.cb-crimson .cd.b,body.cb-crimson #stk{background:url(/cardback_crimson.jpg) center/cover no-repeat!important;border:.22em solid #f3d58a!important;color:transparent!important}
+body.cb-emerald .cd.b,body.cb-emerald #stk{background:url(/cardback_emerald.jpg) center/cover no-repeat!important;border:.22em solid #e6bd60!important;color:transparent!important}
+body.cb-phoenix .cd.b,body.cb-phoenix #stk{background:url(/cardback_phoenix.jpg) center/cover no-repeat!important;border:.22em solid #fbbf24!important;color:transparent!important;box-shadow:0 0 .9em #f9731699}
+body.cb-cosmic .cd.b,body.cb-cosmic #stk{background:url(/cardback_cosmic.jpg) center/cover no-repeat!important;border:.22em solid #7dd3fc!important;color:transparent!important;box-shadow:0 0 .9em #38bdf899}
+body.cb-noir .cd.b,body.cb-noir #stk{background:url(/cardback_noir.jpg) center/cover no-repeat!important;border:.22em solid #f5c451!important;color:transparent!important;box-shadow:0 0 1em #f5c451aa}
+body.cb-navy .ob{background:url(/cardback_navy.jpg) center/cover no-repeat!important;border-color:#f3d58a!important}
+body.cb-crimson .ob{background:url(/cardback_crimson.jpg) center/cover no-repeat!important;border-color:#f3d58a!important}
+body.cb-emerald .ob{background:url(/cardback_emerald.jpg) center/cover no-repeat!important;border-color:#e6bd60!important}
+body.cb-phoenix .ob{background:url(/cardback_phoenix.jpg) center/cover no-repeat!important;border-color:#fbbf24!important}
+body.cb-cosmic .ob{background:url(/cardback_cosmic.jpg) center/cover no-repeat!important;border-color:#7dd3fc!important}
+body.cb-noir .ob{background:url(/cardback_noir.jpg) center/cover no-repeat!important;border-color:#f5c451!important}
+
+.rl-a{display:grid;place-items:center}
+
 

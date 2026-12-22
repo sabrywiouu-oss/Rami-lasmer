@@ -60,19 +60,44 @@ function setName(n){n=clean(n);if(!n)return;P.name=n;try{if(typeof sn==='functio
 // الصورة الشخصية: صورة وحدة (localStorage.pic) تستعملها اللعبة و الترتيب
 function shrinkImg(src,cb){const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas'),m=Math.min(im.width,im.height);c.width=c.height=128;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,128,128);cb(c.toDataURL('image/jpeg',.8))}catch(_){cb(null)}};im.onerror=()=>cb(null);im.src=src}
 function setPic(url){P.avatar=url;P.useBadge=false;try{localStorage.pic=url}catch(_){}save();const home=$('#home');if(home){const im=[...home.children].find(e=>e.tagName==='IMG'&&!e.id&&!e.className);if(im)im.src=url}}
-const FRAMES=[{id:'default',name:'الإطار الأساسي',cost:0,ico:'🟣',desc:'الإطار العادي'},{id:'gold',name:'إطار ذهبي',cost:120,ico:'👑',desc:'لمعة ذهبية حول صورتك وأوراقك'},{id:'cyan',name:'إطار نيون',cost:180,ico:'💠',desc:'تأثير أزرق مضيء'},{id:'rose',name:'إطار وردي',cost:180,ico:'🌸',desc:'تأثير وردي مميز'},{id:'emerald',name:'إطار زمردي',cost:200,ico:'💚',desc:'إطار أخضر ملكي فخم'}];
-const BACKS=[{id:'cb-default',name:'كلاسيكي',cost:0,desc:'ظهر الوراق العادي'},{id:'cb-navy',name:'كحلي ذهبي',cost:100,desc:'متناسق مع الرئيسية'},{id:'cb-crimson',name:'أحمر تونسي',cost:150,desc:'نقش أحمر وإطار ذهبي'},{id:'cb-emerald',name:'زمردي فاخر',cost:150,desc:'أخضر ملكي بلمسة ذهبية'},{id:'cb-noir',name:'أسود VIP',cost:220,desc:'فخم بالأسود والذهبي'}];
-const AVATARS=[{id:'av-king',name:'ملك الرامي',cost:80,ico:'👑',desc:'أفاتار التاج الملكي'},{id:'av-joker',name:'الجوكر',cost:100,ico:'🃏',desc:'أفاتار الجوكر'},{id:'av-lion',name:'الأسد',cost:120,ico:'🦁',desc:'أفاتار الشجاعة'},{id:'av-fire',name:'النار',cost:120,ico:'🔥',desc:'أفاتار الحماس'},{id:'av-star',name:'النجم',cost:90,ico:'⭐',desc:'أفاتار النجم اللامع'},{id:'av-diamond',name:'الألماس',cost:180,ico:'💎',desc:'أفاتار VIP'}];
-const badgeEmoji=id=>{const x=AVATARS.find(a=>a.id===id);return x?x.ico:''};
+const I=(n,s=18)=>window.RLI?window.RLI(n,s):'';
+const FRAMES=[
+  {id:'default',name:'الإطار الأساسي',cost:0,ico:'frame',r:'common',desc:'الإطار الكلاسيكي'},
+  {id:'gold',name:'إطار ذهبي',cost:120,ico:'crown',r:'rare',desc:'لمعة ذهبية ملكية'},
+  {id:'cyan',name:'نيون الياقوت',cost:180,ico:'diamond',r:'rare',desc:'توهّج أزرق مضيء'},
+  {id:'rose',name:'روز كوارتز',cost:180,ico:'star',r:'rare',desc:'هالة وردية فخمة'},
+  {id:'emerald',name:'الزمرد الملكي',cost:200,ico:'shield',r:'epic',desc:'زمرد أخضر مضيء'},
+  {id:'phoenix',name:'لهب العنقاء',cost:280,ico:'flame',r:'legend',desc:'طوق نار ذهبي يدور'},
+  {id:'vip',name:'أوبسيديان VIP',cost:380,ico:'crown',r:'vip',desc:'تاج النخبة الدوّار'}
+];
+const BACKS=[
+  {id:'cb-default',name:'كلاسيكي',cost:0,r:'common',img:'',desc:'ظهر الوراق العادي'},
+  {id:'cb-navy',name:'كحلي ملكي',cost:100,r:'rare',img:'/cardback_navy.jpg',desc:'بوصلة ذهبية ملكية'},
+  {id:'cb-crimson',name:'أحمر تونسي',cost:150,r:'epic',img:'/cardback_crimson.jpg',desc:'هلال ونجمة مذهّبة'},
+  {id:'cb-emerald',name:'الزمرد الفاخر',cost:160,r:'epic',img:'/cardback_emerald.jpg',desc:'جوهرة زمرد محفورة'},
+  {id:'cb-phoenix',name:'العنقاء الذهبية',cost:220,r:'legend',img:'/cardback_phoenix.jpg',desc:'أجنحة نار أسطورية'},
+  {id:'cb-cosmic',name:'المجرة السماوية',cost:240,r:'legend',img:'/cardback_cosmic.jpg',desc:'فلك كوني مضيء'},
+  {id:'cb-noir',name:'أوبسيديان VIP',cost:280,r:'vip',img:'/cardback_noir.jpg',desc:'تاج أسود وذهب 24K'}
+];
+const AVATARS=[
+  {id:'av-king',name:'ملك الرامي',cost:80,r:'rare',img:'/avatar_king.jpg',desc:'التاج الملكي الفخم'},
+  {id:'av-star',name:'النجم اللامع',cost:90,r:'rare',img:'/avatar_star.jpg',desc:'بريق النخبة السماوي'},
+  {id:'av-joker',name:'الجوكر',cost:100,r:'epic',img:'/avatar_joker.jpg',desc:'سيد المفاجآت'},
+  {id:'av-lion',name:'الأسد',cost:120,r:'epic',img:'/avatar_lion.jpg',desc:'رمز الشجاعة والهيبة'},
+  {id:'av-fire',name:'العنقاء',cost:140,r:'legend',img:'/avatar_fire.jpg',desc:'طاقة النار الأسطورية'},
+  {id:'av-diamond',name:'الألماس VIP',cost:200,r:'vip',img:'/avatar_diamond.jpg',desc:'فخامة الكبار'}
+];
+const RARITY={common:'عادي',rare:'نادر',epic:'ملحمي',legend:'أسطوري',vip:'VIP'};
+const badgeImg=id=>{const x=AVATARS.find(a=>a.id===id);return x?x.img:''};
 const apply=()=>{
-  document.body.classList.remove('lx-gold','lx-cyan','lx-rose','lx-emerald','cb-default','cb-navy','cb-crimson','cb-emerald','cb-noir');
+  document.body.classList.remove('lx-gold','lx-cyan','lx-rose','lx-emerald','lx-phoenix','lx-vip','cb-default','cb-navy','cb-crimson','cb-emerald','cb-noir','cb-phoenix','cb-cosmic');
   if(P.frame&&P.frame!=='default')document.body.classList.add('lx-'+P.frame);
   if(P.cardBack&&P.cardBack!=='cb-default')document.body.classList.add(P.cardBack);
 };
 // ترحيل الصورة القديمة (إذا كانت محفوظة في الملف الشخصي برك)
 try{if(P.avatar&&!localStorage.pic)shrinkImg(P.avatar,d=>{if(d)setPic(d)})}catch(_){}
-function summary(){return `<div class="lx-summary"><div class="lx-summary-top"><b>⭐ المستوى ${level()}</b><span>✨ ${P.xp} XP　🪙 ${P.coins}</span></div><div class="lx-track"><i style="width:${into()}%"></i></div><div class="lx-summary-top lx-muted"><span>${into()}/100 XP للمستوى التالي</span><span>${P.wins} فوز من ${P.games} مباراة</span></div></div>`}
-function addHome(){const home=$('#home');if(!home||$('#lx-actions'))return;const name=$('#hn');const box=document.createElement('div');box.className='lx-actions';box.id='lx-actions';box.innerHTML='<button class="lx-btn gold" onclick="LASMER.profile()">👤 الملف الشخصي</button><button class="lx-btn" onclick="LASMER.shop()">🛍️ المتجر</button><button class="lx-btn" onclick="LASMER.missions()">🎯 المهام والإنجازات</button><button class="lx-btn" onclick="LASMER.stats()">📊 الإحصائيات</button>';const sum=document.createElement('div');sum.id='lx-summary';sum.innerHTML=summary();const first=home.querySelector('.hb');home.insertBefore(sum,first);home.insertBefore(box,first);if(name)name.addEventListener('input',()=>{const n=clean(name.value);if(n){P.name=n;save()}});}
+function summary(){return `<div class="lx-summary"><div class="lx-summary-top"><b>${I('star',15)} المستوى ${level()}</b><span>${I('xp',14)} ${P.xp} XP　${I('coin',14)} ${P.coins}</span></div><div class="lx-track"><i style="width:${into()}%"></i></div><div class="lx-summary-top lx-muted"><span>${into()}/100 XP للمستوى التالي</span><span>${P.wins} فوز من ${P.games} مباراة</span></div></div>`}
+function addHome(){const home=$('#home');if(!home||$('#lx-actions'))return;const name=$('#hn');const box=document.createElement('div');box.className='lx-actions';box.id='lx-actions';box.innerHTML=`<button class="lx-btn gold" onclick="LASMER.profile()">${I('user',16)} الملف الشخصي</button><button class="lx-btn" onclick="LASMER.shop()">${I('shop',16)} المتجر</button><button class="lx-btn" onclick="LASMER.missions()">${I('target',16)} المهام والإنجازات</button><button class="lx-btn" onclick="LASMER.stats()">${I('chart',16)} الإحصائيات</button>`;const sum=document.createElement('div');sum.id='lx-summary';sum.innerHTML=summary();const first=home.querySelector('.hb');home.insertBefore(sum,first);home.insertBefore(box,first);if(name)name.addEventListener('input',()=>{const n=clean(name.value);if(n){P.name=n;save()}});}
 function panel(html){if(typeof window.modal==='function')window.modal(`<div class="lx-panel">${html}<button class="bt g" style="width:100%;margin-top:8px" onclick="modal('')">رجوع</button></div>`)}
 async function pullCloud(manual){
   if(!window.RLBOARD||!RLBOARD.pullWallet)return;
@@ -104,27 +129,27 @@ async function pullCloud(manual){
   P.owned=owned;P.claimed=claimed;
   if(Array.isArray(w.history)&&w.history.length>(P.history||[]).length)P.history=w.history.slice(0,15);
   ensurePeriods();save(true);apply();refresh();drawHome();
-  if(manual)toast('☁️ تمت المزامنة مع السحابة بنجاح');
+  if(manual)toast('تمت المزامنة مع السحابة بنجاح');
 }
 async function syncCloud(){
   if(!window.RLBOARD||!RLBOARD.syncWallet)return toast('السحابة موش متوفرة توا');
-  toast('☁️ نزامنو حسابك...');
+  toast('نزامنو حسابك...');
   await pullCloud(false);
   const ok=await RLBOARD.syncWallet(P);
-  toast(ok?'✅ تم حفظ الكوينز والمشتريات في السحابة':'⚠️ شغّل supabase-full.sql في Supabase لتفعيل الحفظ السحابي');
+  toast(ok?'تم حفظ الكوينز والمشتريات في السحابة':'شغّل supabase-full.sql في Supabase لتفعيل الحفظ السحابي');
 }
 function profile(){
-  const name=curName(),avIco=P.useBadge&&badgeEmoji(P.badge);
-  const avHtml=avIco?avIco:(P.avatar?`<img src="${safe(P.avatar)}">`:'🃏');
+  const name=curName(),avSrc=P.useBadge&&badgeImg(P.badge);
+  const avHtml=avSrc?`<img src="${safe(avSrc)}" alt="">`:(P.avatar?`<img src="${safe(P.avatar)}" alt="">`:I('cards',30));
   const frameName=(FRAMES.find(f=>f.id===P.frame)||FRAMES[0]).name;
-  panel(`<h3>👤 الملف الشخصي</h3>
+  panel(`<h3>${I('user',20)} الملف الشخصي</h3>
   <div class="lx-row"><div style="display:flex;align-items:center;gap:12px"><div class="lx-avatar">${avHtml}</div><div><b>${safe(name)}</b><div class="lx-muted">${safe(frameName)}</div></div></div><b>المستوى ${level()}</b></div>
   ${summary()}
-  <div class="lx-sync-row"><span>☁️ حفظ الكوينز والمشتريات</span><button onclick="LASMER.syncCloud()">زامن توا</button></div>
-  <div class="lx-row"><span>🏆 الانتصارات</span><b>${P.wins}</b></div>
-  <div class="lx-row"><span>🔥 الفرشات</span><b>${P.frasha||0}</b></div>
-  <div class="lx-row"><span>🎮 المباريات</span><b>${P.games}</b></div>
-  <div class="lx-row"><span>⚡ أفضل سلسلة</span><b>${P.bestStreak}</b></div>
+  <div class="lx-sync-row"><span>${I('cloud',16)} حفظ الكوينز والمشتريات</span><button onclick="LASMER.syncCloud()">${I('refresh',14)} زامن توا</button></div>
+  <div class="lx-row"><span>${I('trophy',16)} الانتصارات</span><b>${P.wins}</b></div>
+  <div class="lx-row"><span>${I('flame',16)} الفرشات</span><b>${P.frasha||0}</b></div>
+  <div class="lx-row"><span>${I('play',16)} المباريات</span><b>${P.games}</b></div>
+  <div class="lx-row"><span>${I('bolt',16)} أفضل سلسلة</span><b>${P.bestStreak}</b></div>
   <label class="lx-muted">تغيير اسم العرض</label><input id="lx-name" maxlength="12" value="${safe(name)}">
   <label class="lx-muted">صورة شخصية (اختياري)</label><input id="lx-avatar-file" type="file" accept="image/*">
   <button class="bt" style="width:100%;margin-top:8px" onclick="LASMER.saveProfile()">حفظ الملف</button>`);
@@ -133,27 +158,45 @@ function saveProfile(){const n=clean($('#lx-name')?.value);if(n)setName(n);const
 let shopTab='frames';
 function shop(tab){
   if(tab)shopTab=tab;
-  const tabs=`<div class="lx-tabs">
-    <button class="lx-tab${shopTab==='frames'?' on':''}" onclick="LASMER.shop('frames')">🖼️ الإطارات</button>
-    <button class="lx-tab${shopTab==='backs'?' on':''}" onclick="LASMER.shop('backs')">🎴 ظهر الوراق</button>
-    <button class="lx-tab${shopTab==='avatars'?' on':''}" onclick="LASMER.shop('avatars')">😎 الأفاتارات</button>
+  const heroSrc=(P.useBadge&&badgeImg(P.badge))||P.avatar||'/icon.png';
+  const hero=`<div class="lx-shop-hero">
+    <div class="lx-spin-emblem">
+      <div class="lx-spin-ring"></div>
+      <div class="lx-spin-ring r2"></div>
+      <div class="lx-spin-core"><img src="${safe(heroSrc)}" alt="LASMER" onerror="this.onerror=null;this.src='/icon.png'"></div>
+      <span class="lx-spin-crown">${I('crown',16)}</span>
+    </div>
+    <div class="lx-shop-meta">
+      <div class="lx-shop-title">${I('shop',18)} <span>متجر LASMER</span></div>
+      <div class="lx-shop-sub">إطارات أسطورية · كوارط فاخرة · أفاتارات ملكية</div>
+      <div class="lx-shop-bal">${I('coin',16)} <b>${P.coins}</b> <small>قطعة</small></div>
+    </div>
   </div>`;
+  const tabs=`<div class="lx-tabs">
+    <button class="lx-tab${shopTab==='frames'?' on':''}" onclick="LASMER.shop('frames')">${I('frame',15)}<span>الإطارات</span></button>
+    <button class="lx-tab${shopTab==='backs'?' on':''}" onclick="LASMER.shop('backs')">${I('cards',15)}<span>الكوارط</span></button>
+    <button class="lx-tab${shopTab==='avatars'?' on':''}" onclick="LASMER.shop('avatars')">${I('crown',15)}<span>الأفاتارات</span></button>
+  </div>`;
+  const tag=r=>`<span class="lx-rtag r-${r||'common'}">${RARITY[r||'common']}</span>`;
+  const buyBtn=(id,kind,cost)=>`<button class="buy" onclick="LASMER.buy('${id}','${kind}')">${I('coin',15)}<span>شراء · ${cost}</span></button>`;
+  const eqBtn=(id,kind,on)=>`<button class="${on?'eq':'use'}" onclick="LASMER.equip('${id}','${kind}')">${on?I('check',15)+'<span>مفعّل</span>':'<span>تفعيل</span>'}</button>`;
   let grid='';
   if(shopTab==='frames'){
     grid=FRAMES.map(x=>{const has=P.owned.includes(x.id),on=P.frame===x.id;
-      return `<div class="lx-item"><div style="font-size:28px;text-align:center">${x.ico}</div><b>${x.name}</b><small>${x.desc}</small><small>🪙 ${x.cost}</small>${has?`<button class="${on?'eq':''}" onclick="LASMER.equip('${x.id}','frame')">${on?'✅ مفعّل':'استعمال'}</button>`:`<button class="buy" onclick="LASMER.buy('${x.id}','frame')">شراء (${x.cost} 🪙)</button>`}</div>`}).join('');
+      return `<div class="lx-item lx-card r-${x.r||'common'}${on?' is-on':''}">${tag(x.r)}<div class="lx-frame-prev f-${x.id}">${I(x.ico,26)}</div><b>${x.name}</b><small>${x.desc}</small>${has?eqBtn(x.id,'frame',on):buyBtn(x.id,'frame',x.cost)}</div>`}).join('');
   }else if(shopTab==='backs'){
     grid=BACKS.map(x=>{const has=P.owned.includes(x.id),on=(P.cardBack||'cb-default')===x.id;
-      return `<div class="lx-item"><div class="lx-preview ${x.id}"></div><b>${x.name}</b><small>${x.desc}</small><small>🪙 ${x.cost}</small>${has?`<button class="${on?'eq':''}" onclick="LASMER.equip('${x.id}','back')">${on?'✅ مفعّل':'استعمال'}</button>`:`<button class="buy" onclick="LASMER.buy('${x.id}','back')">شراء (${x.cost} 🪙)</button>`}</div>`}).join('');
+      const pv=x.img?`<div class="lx-cardback-art ${x.id}"><img src="${x.img}" alt="${safe(x.name)}" loading="lazy"></div>`:`<div class="lx-cardback-art cb-default"></div>`;
+      return `<div class="lx-item lx-card r-${x.r||'common'}${on?' is-on':''}">${tag(x.r)}${pv}<b>${x.name}</b><small>${x.desc}</small>${has?eqBtn(x.id,'back',on):buyBtn(x.id,'back',x.cost)}</div>`}).join('');
   }else{
     grid=AVATARS.map(x=>{const has=P.owned.includes(x.id),on=P.useBadge&&P.badge===x.id;
-      return `<div class="lx-item"><div class="lx-badge-ico">${x.ico}</div><b>${x.name}</b><small>${x.desc}</small><small>🪙 ${x.cost}</small>${has?`<button class="${on?'eq':''}" onclick="LASMER.equip('${x.id}','avatar')">${on?'✅ مفعّل':'استعمال'}</button>`:`<button class="buy" onclick="LASMER.buy('${x.id}','avatar')">شراء (${x.cost} 🪙)</button>`}</div>`}).join('');
+      return `<div class="lx-item lx-card r-${x.r||'common'}${on?' is-on':''}">${tag(x.r)}<div class="lx-av-wrap r-${x.r||'common'}"><img src="${x.img}" alt="${safe(x.name)}" loading="lazy"></div><b>${x.name}</b><small>${x.desc}</small>${has?eqBtn(x.id,'avatar',on):buyBtn(x.id,'avatar',x.cost)}</div>`}).join('');
   }
-  panel(`<h3>🛍️ متجر LASMER</h3><div class="lx-row"><b>رصيدك</b><b>🪙 ${P.coins} قطعة</b></div>${tabs}<div class="lx-grid">${grid}</div><small class="lx-muted" style="display:block;margin-top:8px;text-align:center">مشترياتك محفوظة محلياً وتُزامَن مع السحابة تلقائياً.</small>`);
+  panel(`${hero}${tabs}<div class="lx-grid lx-shop-grid">${grid}</div><small class="lx-muted" style="display:block;margin-top:10px;text-align:center">${I('cloud',13)} مشترياتك محفوظة محلياً وتُزامَن مع السحابة تلقائياً</small>`);
 }
 const findItem=(id,kind)=>(kind==='back'?BACKS:kind==='avatar'?AVATARS:FRAMES).find(a=>a.id===id);
-function buy(id,kind='frame'){const x=findItem(id,kind);if(!x||P.owned.includes(id))return;if(P.coins<x.cost)return toast('رصيدك ما يكفيش');P.coins-=x.cost;P.owned.push(id);if(kind==='frame')P.frame=id;else if(kind==='back')P.cardBack=id;else{P.badge=id;P.useBadge=true}save();apply();drawHome();refresh();sfx('manaa');shop(shopTab);toast('🎉 مبروك! شريت '+x.name)}
-function equip(id,kind='frame'){if(!P.owned.includes(id))return;if(kind==='frame')P.frame=id;else if(kind==='back')P.cardBack=id;else{P.badge=id;P.useBadge=true}save();apply();drawHome();shop(shopTab);toast('✅ تم التفعيل')}
+function buy(id,kind='frame'){const x=findItem(id,kind);if(!x||P.owned.includes(id))return;if(P.coins<x.cost)return toast('رصيدك ما يكفيش');P.coins-=x.cost;P.owned.push(id);if(kind==='frame')P.frame=id;else if(kind==='back')P.cardBack=id;else{P.badge=id;P.useBadge=true}save();apply();drawHome();refresh();sfx('manaa');shop(shopTab);toast('مبروك! شريت '+x.name)}
+function equip(id,kind='frame'){if(!P.owned.includes(id))return;if(kind==='frame')P.frame=id;else if(kind==='back')P.cardBack=id;else{P.badge=id;P.useBadge=true}save();apply();drawHome();shop(shopTab);toast('تم التفعيل')}
 function getMissions(){
   ensurePeriods();
   return [
@@ -172,21 +215,21 @@ const readyCount=()=>getMissions().filter(m=>m.p>=m.g&&!isClaimed(m)).length;
 function missions(){
   const list=getMissions();
   const row=m=>{const cl=isClaimed(m),rdy=m.p>=m.g&&!cl;
-    return `<div class="lx-mission"><div class="mi"><b>${m.t} (${m.p}/${m.g})</b><small>🎁 +${m.c} 🪙 · +${m.x} XP</small><div class="lx-track"><i style="width:${Math.round(m.p/m.g*100)}%"></i></div></div>${cl?'<span class="lx-claim done">✅ تمّت</span>':rdy?`<button class="lx-claim" onclick="LASMER.claim('${m.id}')">🎁 خوذ الجائزة</button>`:'<span class="lx-claim wait">قيد التقدّم</span>'}</div>`};
-  panel(`<h3>🎯 المهام والإنجازات</h3>
-  <div class="lx-sec-h">📅 المهام اليومية</div>${list.filter(m=>m.sec==='daily').map(row).join('')}
-  <div class="lx-sec-h">🗓️ المهام الأسبوعية</div>${list.filter(m=>m.sec==='weekly').map(row).join('')}
-  <div class="lx-sec-h">🏅 الإنجازات</div>${list.filter(m=>m.sec==='perm').map(row).join('')}`);
+    return `<div class="lx-mission"><div class="mi"><b>${m.t} (${m.p}/${m.g})</b><small class="lx-price">${I('gift',13)} +${m.c} ${I('coin',13)} · +${m.x} XP</small><div class="lx-track"><i style="width:${Math.round(m.p/m.g*100)}%"></i></div></div>${cl?`<span class="lx-claim done">${I('check',14)} تمّت</span>`:rdy?`<button class="lx-claim" onclick="LASMER.claim('${m.id}')">${I('gift',14)} خوذ الجائزة</button>`:'<span class="lx-claim wait">قيد التقدّم</span>'}</div>`};
+  panel(`<h3>${I('target',20)} المهام والإنجازات</h3>
+  <div class="lx-sec-h">${I('calendar',16)} المهام اليومية</div>${list.filter(m=>m.sec==='daily').map(row).join('')}
+  <div class="lx-sec-h">${I('week',16)} المهام الأسبوعية</div>${list.filter(m=>m.sec==='weekly').map(row).join('')}
+  <div class="lx-sec-h">${I('medal',16)} الإنجازات</div>${list.filter(m=>m.sec==='perm').map(row).join('')}`);
 }
 function claim(id){
   const m=getMissions().find(x=>x.id===id);if(!m||m.p<m.g||isClaimed(m))return;
   if(m.sec==='daily')P.daily.claimed.push(id);else if(m.sec==='weekly')P.weekly.claimed.push(id);else P.claimed.push(id);
-  P.coins+=m.c;P.xp+=m.x;save();refresh();drawHome();sfx('frasha');confetti('small');missions();toast(`🎉 خذيت +${m.c} 🪙 و+${m.x} XP`);
+  P.coins+=m.c;P.xp+=m.x;save();refresh();drawHome();sfx('frasha');confetti('small');missions();toast(`خذيت +${m.c} قطعة و+${m.x} XP`);
 }
 function stats(){
   const hist=(P.history||[]).slice(0,10);
-  const hHtml=hist.length?`<div class="lx-hist">${hist.map(h=>`<div class="lx-hrow${h.won?' w':''}"><span>${h.won?'🏆':'🎮'} ${h.mode==='room'?'أونلاين':'بوت'} · المركز ${h.rank}/${h.players}</span><b>${h.score} نقطة</b></div>`).join('')}</div>`:'<div class="lx-muted" style="text-align:center;padding:8px">مازال ما ثمّاش سجل مباريات.</div>';
-  panel(`<h3>📊 إحصائياتك</h3><div class="lx-grid"><div class="lx-item"><small>المباريات</small><b>${P.games}</b></div><div class="lx-item"><small>الانتصارات</small><b>${P.wins}</b></div><div class="lx-item"><small>الخسائر</small><b>${P.losses}</b></div><div class="lx-item"><small>نسبة الفوز</small><b>${P.games?Math.round(P.wins/P.games*100):0}%</b></div><div class="lx-item"><small>الفرشات</small><b>${P.frasha||0}</b></div><div class="lx-item"><small>الرصيد</small><b>${P.coins} 🪙</b></div></div><div class="lx-sec-h">📜 آخر المباريات</div>${hHtml}`);
+  const hHtml=hist.length?`<div class="lx-hist">${hist.map(h=>`<div class="lx-hrow${h.won?' w':''}"><span>${I(h.won?'trophy':'play',14)} ${h.mode==='room'?'أونلاين':'بوت'} · المركز ${h.rank}/${h.players}</span><b>${h.score} نقطة</b></div>`).join('')}</div>`:'<div class="lx-muted" style="text-align:center;padding:8px">مازال ما ثمّاش سجل مباريات.</div>';
+  panel(`<h3>${I('chart',20)} إحصائياتك</h3><div class="lx-grid"><div class="lx-item"><small>المباريات</small><b>${P.games}</b></div><div class="lx-item"><small>الانتصارات</small><b>${P.wins}</b></div><div class="lx-item"><small>الخسائر</small><b>${P.losses}</b></div><div class="lx-item"><small>نسبة الفوز</small><b>${P.games?Math.round(P.wins/P.games*100):0}%</b></div><div class="lx-item"><small>الفرشات</small><b>${P.frasha||0}</b></div><div class="lx-item"><small>الرصيد</small><b class="lx-price">${I('coin',15)} ${P.coins}</b></div></div><div class="lx-sec-h">${I('history',16)} آخر المباريات</div>${hHtml}`);
 }
 function sfx(kind){
   try{
@@ -198,8 +241,8 @@ function sfx(kind){
     setTimeout(()=>c.close().catch(()=>{}),900);
   }catch(_){}
 }
-function banner(txt){
-  const b=document.createElement('div');b.className='lx-banner';b.textContent=txt;document.body.appendChild(b);setTimeout(()=>b.remove(),2300);
+function banner(txt,ico='trophy'){
+  const b=document.createElement('div');b.className='lx-banner';b.innerHTML=I(ico,24)+'<span>'+safe(txt)+'</span>';document.body.appendChild(b);setTimeout(()=>b.remove(),2300);
 }
 function confetti(kind){
   const wrap=document.createElement('div');wrap.className='lx-confetti';
@@ -237,15 +280,15 @@ function recordRound(g){
     else{P.losses++;P.streak=0}
   }
   save();refresh();drawHome();
-  if(end&&won){sfx('win');confetti('win');banner('🏆 مبروك ربحت الطرح!')}
-  else if(didFrasha){sfx('frasha');confetti('frasha');banner('🔥 فرشة هايلة!')}
+  if(end&&won){sfx('win');confetti('win');banner('مبروك ربحت الطرح!','trophy')}
+  else if(didFrasha){sfx('frasha');confetti('frasha');banner('فرشة هايلة!','flame')}
 }
 // نكتشفو نهاية الجولة والمنعة من حالة اللعبة
 let roundSig='',meldedPrev=0;
 function check(){
   if(typeof G==='undefined'||!G||!Array.isArray(G.P)||!G.P.length){roundSig='';meldedPrev=0;return}
   const myP=G.P[MY];
-  if(myP){const m=myP.melded?1:0;if(m&&!meldedPrev&&!G.over){sfx('manaa');banner('✅ منعة!')}meldedPrev=m}
+  if(myP){const m=myP.melded?1:0;if(m&&!meldedPrev&&!G.over){sfx('manaa');banner('منعة!','check')}meldedPrev=m}
   if(!G.over){roundSig='';return}
   const sig=(ONL?'r':'b')+'|'+G.P.map(p=>p.name+':'+p.score).join(',');
   if(sig===roundSig)return;roundSig=sig;
@@ -255,26 +298,44 @@ const oRender=window.render;
 if(typeof oRender==='function')window.render=function(){const o=oRender.apply(this,arguments);try{check()}catch(_){}return o};
 // ===== إضافات: الألعاب، الرتبة والموسم، عجلة الحظ، القواعد، التفاعل السريع =====
 const day=()=>new Date().toLocaleDateString('en-CA');
-const RANKS=[['🥉 برونزي',0],['🥈 فضي',300],['🥇 ذهبي',800],['💎 ماسي',1600],['👑 أسطورة',3000]];
+const RANKS=[['برونزي',0,'medal'],['فضي',300,'shield'],['ذهبي',800,'trophy'],['ماسي',1600,'diamond'],['أسطورة',3000,'crown']];
 function seasonInfo(){const d=new Date(),q=Math.floor(d.getMonth()/3),id=d.getFullYear()+'-S'+(q+1);
  if(!P.season||P.season.id!==id){P.season={id,base:P.xp};save()}
  const pts=P.xp-P.season.base;let i=0;while(RANKS[i+1]&&pts>=RANKS[i+1][1])i++;
  const nx=RANKS[i+1];
- return{id,pts,name:RANKS[i][0],next:nx,pct:nx?Math.round((pts-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,left:Math.ceil((new Date(d.getFullYear(),q*3+3,1)-d)/864e5)}}
-function rankCard(){const s=seasonInfo();return `<div class="lx-summary"><div class="lx-summary-top"><b>${s.name}</b><span>موسم ${s.id} · باقي ${s.left} يوم</span></div><div class="lx-track"><i style="width:${s.pct}%"></i></div><div class="lx-muted">${s.next?`${s.pts}/${s.next[1]} نقطة إلى ${s.next[0]}`:'وصلت لأعلى رتبة'}</div></div>`}
+ return{id,pts,name:RANKS[i][0],ico:RANKS[i][2],next:nx,pct:nx?Math.round((pts-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,left:Math.ceil((new Date(d.getFullYear(),q*3+3,1)-d)/864e5)}}
+function rankCard(){const s=seasonInfo();return `<div class="lx-summary"><div class="lx-summary-top"><b>${I(s.ico,15)} ${s.name}</b><span>موسم ${s.id} · باقي ${s.left} يوم</span></div><div class="lx-track"><i style="width:${s.pct}%"></i></div><div class="lx-muted">${s.next?`${s.pts}/${s.next[1]} نقطة إلى ${s.next[0]}`:'وصلت لأعلى رتبة'}</div></div>`}
 const PRIZES=[10,25,15,50,20,100];
 let spinning=false;
-function daily(){const done=P.spin===day();panel(`<h3>🎡 عجلة الحظ اليومية</h3><div class="lx-pointer">▼</div><div id="lx-wheel" class="lx-wheel">${PRIZES.map((v,i)=>`<b style="--a:${i*60+30}deg">${v}</b>`).join('')}</div><button class="bt" style="width:100%" ${done?'disabled':''} onclick="LASMER.spin()">${done?'ارجع غدوة':'دوّر العجلة'}</button>`)}
+function daily(){const done=P.spin===day();panel(`<h3>${I('wheel',20)} عجلة الحظ اليومية</h3><div class="lx-pointer">▼</div><div id="lx-wheel" class="lx-wheel">${PRIZES.map((v,i)=>`<b style="--a:${i*60+30}deg">${v}</b>`).join('')}</div><button class="bt" style="width:100%" ${done?'disabled':''} onclick="LASMER.spin()">${done?'ارجع غدوة':'دوّر العجلة'}</button>`)}
 function spin(){if(spinning||P.spin===day())return;spinning=true;const i=Math.floor(Math.random()*PRIZES.length),w=$('#lx-wheel');P.spin=day();P.coins+=PRIZES[i];save();
  if(w)w.style.transform=`rotate(${1800-(i*60+30)}deg)`;
- setTimeout(()=>{spinning=false;refresh();toast('🎉 ربحت '+PRIZES[i]+' قطعة')},3200)}
+ setTimeout(()=>{spinning=false;refresh();sfx('manaa');confetti('small');toast('ربحت '+PRIZES[i]+' قطعة')},3200)}
 function refresh(){const s=$('#lx-summary');if(s)s.innerHTML=rankCard()+summary()}
-function rules(){panel(`<h3>📖 قواعد الرامي</h3><ul class="lx-rules"><li>في دورك: اسحب ورقة، نزّل إذا تحب، ثم ارمي ورقة.</li><li>المجموعة: 3 أوراق أو أكثر، إمّا تسلسل من نفس النوع أو نفس القيمة بأنواع مختلفة.</li><li>الجوكر يعوّض ورقة ناقصة.</li><li>أول تنزيل يلزمو يبلغ الحد المختار في الغرفة (51 / 71 / 81).</li><li>الأقل نقاطاً هو المتقدّم، والمباراة توفى كي يوصل لاعب للهدف.</li><li>«الزلعة» وبقية الخيارات تتحدد وقت إنشاء الغرفة.</li></ul>`)}
-const soon=n=>toast('🚧 '+n+' قيد التطوير');
-const EMO=['👏','😂','😮','😡','🔥','GG'];
-const PHRASES=['صحّيت 👏','برّا عاد 😅','يا لطيف 😮','منعة! 🔥','فرشة! 🏆','حظك باهي 🍀','ثبّت روحك 😎','GG 🤝'];
-const ALLOWED_RX=new Set([...EMO,...PHRASES]);
-function bubble(e,n){if(!ALLOWED_RX.has(e))return;const b=document.createElement('div');b.className='lx-bubble';b.textContent=e+' — '+String(n||'').slice(0,12);document.body.appendChild(b);setTimeout(()=>b.remove(),2400)}
+function rules(){panel(`<h3>${I('book',20)} قواعد الرامي</h3><ul class="lx-rules"><li>في دورك: اسحب ورقة، نزّل إذا تحب، ثم ارمي ورقة.</li><li>المجموعة: 3 أوراق أو أكثر، إمّا تسلسل من نفس النوع أو نفس القيمة بأنواع مختلفة.</li><li>الجوكر يعوّض ورقة ناقصة.</li><li>أول تنزيل يلزمو يبلغ الحد المختار في الغرفة (51 / 71 / 81).</li><li>الأقل نقاطاً هو المتقدّم، والمباراة توفى كي يوصل لاعب للهدف.</li><li>«الزلعة» وبقية الخيارات تتحدد وقت إنشاء الغرفة.</li></ul>`)}
+const soon=n=>toast(n+' قيد التطوير');
+const RX_ITEMS=[
+  {k:'👏',ico:'star',txt:'',tip:'تصفيق'},
+  {k:'😂',ico:'smile',txt:'',tip:'ضحك'},
+  {k:'😮',ico:'bolt',txt:'',tip:'يا لطيف'},
+  {k:'😡',ico:'flame',txt:'',tip:'غضب'},
+  {k:'🔥',ico:'flame',txt:'',tip:'حماس'},
+  {k:'GG',ico:'trophy',txt:'GG',tip:'GG'}
+];
+const RX_PHRASES=[
+  {k:'صحّيت 👏',ico:'check',txt:'صحّيت'},
+  {k:'برّا عاد 😅',ico:'smile',txt:'برّا عاد'},
+  {k:'يا لطيف 😮',ico:'bolt',txt:'يا لطيف'},
+  {k:'منعة! 🔥',ico:'flame',txt:'منعة!'},
+  {k:'فرشة! 🏆',ico:'trophy',txt:'فرشة!'},
+  {k:'حظك باهي 🍀',ico:'clover',txt:'حظك باهي'},
+  {k:'ثبّت روحك 😎',ico:'crown',txt:'ثبّت روحك'},
+  {k:'GG 🤝',ico:'shield',txt:'GG'}
+];
+const ALL_RX=[...RX_ITEMS,...RX_PHRASES];
+const ALLOWED_RX=new Set(ALL_RX.map(x=>x.k));
+const rxMeta=k=>ALL_RX.find(x=>x.k===k)||{ico:'smile',txt:String(k||''),tip:''};
+function bubble(e,n){if(!ALLOWED_RX.has(e))return;const m=rxMeta(e);const b=document.createElement('div');b.className='lx-bubble';b.innerHTML=I(m.ico,20)+'<span>'+safe((m.txt||m.tip)+' — '+String(n||'').slice(0,12))+'</span>';document.body.appendChild(b);setTimeout(()=>b.remove(),2400)}
 function relay(m,skip){CONNS.forEach(c=>{if(c!==skip&&c.open)c.send(m)})}
 let lastRx=0;
 function react(e){if(!ALLOWED_RX.has(e)||Date.now()-lastRx<1200)return;lastRx=Date.now();const n=curName(),m={t:'rx',e,n};bubble(e,n);const box=$('#lx-rx');if(box)box.classList.remove('open');
@@ -283,7 +344,7 @@ function hookNet(){
  const h=window.hostConn;if(h)window.hostConn=function(conn){h(conn);conn.on('data',m=>{if(m&&m.t==='rx'&&conn.uid&&ALLOWED_RX.has(m.e)){bubble(m.e,m.n);relay(m,conn)}})};
  const g=window.guestMsg;if(g)window.guestMsg=function(m){if(m&&m.t==='rx')return bubble(m.e,m.n);return g(m)};
  const r=document.createElement('div');r.id='lx-rx';
- r.innerHTML=`<button onclick="this.parentNode.classList.toggle('open')" title="إيموجي وكلام سريع">😀</button><div class="lx-rx-tray"><div class="lx-rx-emo">${EMO.map(e=>`<button onclick="LASMER.react('${e}')">${e}</button>`).join('')}</div><div class="lx-rx-ph">${PHRASES.map(p=>`<button onclick="LASMER.react('${p}')">${p}</button>`).join('')}</div></div>`;
+ r.innerHTML=`<button onclick="this.parentNode.classList.toggle('open')" title="تفاعل وكلام سريع">${I('smile',20)}</button><div class="lx-rx-tray"><div class="lx-rx-emo">${RX_ITEMS.map(x=>`<button onclick="LASMER.react('${x.k}')" title="${safe(x.tip)}">${x.txt?`<b>${x.txt}</b>`:I(x.ico,19)}</button>`).join('')}</div><div class="lx-rx-ph">${RX_PHRASES.map(p=>`<button onclick="LASMER.react('${p.k}')">${I(p.ico,14)}<span>${p.txt}</span></button>`).join('')}</div></div>`;
  document.body.appendChild(r)}
 function hookChat(){
  const add=(n,x)=>{if(!G||!G.chat)return;const t=String(x||'').trim().slice(0,120);if(!t)return;G.chat.push('<b>'+safe(String(n||'لاعب').slice(0,12))+':</b> '+safe(t));rc();sync()};
@@ -292,11 +353,11 @@ function hookChat(){
  const h=window.hostConn;if(h)window.hostConn=function(conn){h(conn);conn.on('data',m=>{if(m&&m.t==='chat'&&conn.uid){const p=PL.find(a=>a.id===conn.uid);add(p&&p.name,m.x)}})};
  const g=window.guestMsg;if(g)window.guestMsg=function(m){const r=g(m);if(m&&m.t==='state')rc();return r}
  if(!$('#cp')){const p=document.createElement('div');p.id='cp';p.innerHTML='<div id="cl"></div><input id="ci" maxlength="120" placeholder="اكتب رسالة" onkeydown="if(event.key===\'Enter\')say()"><button class="bt" onclick="say()">ابعث</button> <button class="bt g" onclick="chat()">سكّر</button>';document.body.appendChild(p)}
- const b=document.createElement('button');b.textContent='💬';b.onclick=()=>chat();$('#lx-rx').prepend(b)}
+ const b=document.createElement('button');b.innerHTML=I('chat',19);b.onclick=()=>chat();$('#lx-rx').prepend(b)}
 function addExtras(){const home=$('#home'),box=$('#lx-actions');if(!home||!box||$('#lx-games'))return;
- const g=document.createElement('div');g.id='lx-games';g.className='lx-games';g.innerHTML='<button class="on">🃏 رامي<small>جاهز للعب</small></button><button onclick="LASMER.soon(\'شكبة\')">🂡 شكبة<small>قيد التطوير</small></button><button onclick="LASMER.soon(\'أونو\')">🎴 أونو<small>قيد التطوير</small></button>';
+ const g=document.createElement('div');g.id='lx-games';g.className='lx-games';g.innerHTML=`<button class="on">${I('cards',18)} رامي<small>جاهز للعب</small></button><button onclick="LASMER.soon('شكبة')">${I('star',18)} شكبة<small>قيد التطوير</small></button><button onclick="LASMER.soon('أونو')">${I('flame',18)} أونو<small>قيد التطوير</small></button>`;
  home.insertBefore(g,$('#lx-summary'));
- box.insertAdjacentHTML('beforeend','<button class="lx-btn gold" onclick="LASMER.daily()">🎡 المكافأة اليومية</button><button class="lx-btn" onclick="RLBOARD.open(\'friends\')">👥 الأصحاب</button><button class="lx-btn" onclick="RLBOARD.open(\'world\')">🏆 الترتيب العالمي</button><button class="lx-btn" onclick="LASMER.rules()">📖 قواعد اللعب</button>');
+ box.insertAdjacentHTML('beforeend',`<button class="lx-btn gold" onclick="LASMER.daily()">${I('wheel',16)} المكافأة اليومية</button><button class="lx-btn" onclick="RLBOARD.open('friends')">${I('users',16)} الأصحاب</button><button class="lx-btn" onclick="RLBOARD.open('world')">${I('trophy',16)} الترتيب العالمي</button><button class="lx-btn" onclick="LASMER.rules()">${I('book',16)} قواعد اللعب</button>`);
  refresh();hookNet();hookChat()}
 // ===== الشاشة الرئيسية حسب تصميم صبري (مقاس 672) =====
 const box=(x,y,w,h)=>`left:${x}px;top:${y-80}px;width:${w}px;height:${h}px`;
@@ -316,7 +377,7 @@ async function ping(){try{const c=window.RL_SUPABASE;if(!c||!c.url||!c.key||docu
 const onlineText=()=>mates?mates.filter(m=>m.online).length+' متصل':'';
 function friends(){const apk=[...document.querySelectorAll('#sx *')].find(e=>!e.children.length&&e.textContent.includes('الأصحاب والدعوات'));if(apk)return apk.click();
  const list=(mates||[]).slice().sort((a,b)=>b.online-a.online);
- panel(`<h3>👥 الأصحاب</h3>${!mates?'<div class="lx-row">حالة الاتصال غير متوفرة توّا</div>':list.length?list.map(m=>`<div class="lx-row"><span>${m.online?'🟢':'⚪'} ${safe(m.name)}</span>${/^\d{4}$/.test(String(m.room||''))?`<button class="bt" onclick="joinRoom('${safe(m.room)}')">ادخل لغرفتو</button>`:''}</div>`).join(''):'<div class="lx-row">مازال ما زدت حد</div>'}<button class="bt" onclick="RLBOARD.open('world')">➕ زيد أصحاب</button>`)}
+ panel(`<h3>${I('users',20)} الأصحاب</h3>${!mates?'<div class="lx-row">حالة الاتصال غير متوفرة توّا</div>':list.length?list.map(m=>`<div class="lx-row"><span>${I(m.online?'dotOn':'dotOff',13)} ${safe(m.name)}</span>${/^\d{4}$/.test(String(m.room||''))?`<button class="bt" onclick="joinRoom('${safe(m.room)}')">ادخل لغرفتو</button>`:''}</div>`).join(''):'<div class="lx-row">مازال ما زدت حد</div>'}<button class="bt" onclick="RLBOARD.open('world')">${I('plus',16)} زيد أصحاب</button>`)}
 function startPing(){const tick=()=>ping().then(drawHome);setTimeout(tick,2000);setInterval(tick,30000);
  setInterval(()=>{const r=openRoom()||'';if(r!==lastRoom){lastRoom=r;tick()}},2000)}
 function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){v=document.createElement('div');v.id='hv';home.appendChild(v)}
@@ -324,36 +385,36 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  const clock=`${two(left/3600|0)}:${two((left/60|0)%60)}:${two(left%60)}`;
  const ms=getMissions(),done=Math.round(ms.reduce((a,m)=>a+m.p/m.g,0)/ms.length*100),rdy=readyCount();
  let pic='';try{pic=localStorage.pic||P.avatar}catch(_){}
- const avBadge=P.useBadge&&badgeEmoji(P.badge);
+ const avSrc=P.useBadge&&badgeImg(P.badge);
  const full=(x,y)=>art(x,y,83,81,'raw'),link=(y,u,lbl)=>`<a class="hv hit" href="${safe(u)}" target="_blank" rel="noopener noreferrer" aria-label="${safe(lbl)}" style="${box(553,y,83,81)}"></a>`;
  const html=
  el('card gold',38,105,372,188)+el('card red',38,232,372,61)
- +(avBadge?`<div class="hv-badge" style="${box(56,122,86,86)}">${avBadge}</div>`:pic?`<img class="hv-ava" style="${box(56,122,86,86)}" src="${safe(pic)}">`:art(56,122,86,86,'round'))
+ +(avSrc?`<div class="hv-badge" style="${box(56,122,86,86)}"><img src="${safe(avSrc)}" alt=""></div>`:pic?`<img class="hv-ava" style="${box(56,122,86,86)}" src="${safe(pic)}">`:art(56,122,86,86,'round'))
  +el('lvl',64,192,70,22,'LVL '+level(),'LASMER.profile()')
- +el('name',156,120,240,60,`<b>${safe(curName())}</b><small>${mates?'🟢 أصحاب: '+onlineText():safe(s.name)}</small>`,'LASMER.profile()')
- +el('pill',156,181,110,30,'✨ '+P.xp,'LASMER.stats()')+el('pill',274,181,126,30,'🪙 '+P.coins+' ＋','LASMER.shop()')
- +art(52,242,52,48)+el('rank',112,240,284,46,`رتبة: ${s.name}<div class="lx-track"><i style="width:${s.pct}%"></i></div>`)
+ +el('name',156,120,240,60,`<b>${safe(curName())}</b><small>${mates?I('dotOn',11)+' أصحاب: '+onlineText():I(s.ico,13)+' '+safe(s.name)}</small>`,'LASMER.profile()')
+ +el('pill',156,181,110,30,I('xp',15)+' '+P.xp,'LASMER.stats()')+el('pill',274,181,126,30,I('coin',16)+' '+P.coins+' ＋','LASMER.shop()')
+ +art(52,242,52,48)+el('rank',112,240,284,46,`<span>${I(s.ico,15)} رتبة: ${s.name}</span><div class="lx-track"><i style="width:${s.pct}%"></i></div>`)
  +`<img src="/logo.png" alt="LASMER GAMING" style="position:absolute;object-fit:contain;${box(434,94,208,208)}">`+art(95,316,485,98,'soft')
  +el('card gold',37,431,598,72)+art(52,436,66,60,'soft')+art(570,441,52,52,'round')
- +el('name sm',128,440,160,58,`<b>المكافأة اليومية</b><small>${ready?'🎁 جاهزة للاستلام':'تم الاستلام'}</small>`,'LASMER.daily()')
- +el('pill',292,452,130,32,'🕒 <span id="hv-clock"></span>','LASMER.daily()')+el('name sm',440,452,122,40,'<b>عجلة الحظ</b>','LASMER.daily()')
- +el('card gold tab',37,523,188,55,'🃏 رامي','BM=0;setup()')+el('card tab',242,523,188,55,'🌟 شكبة',"LASMER.soon('شكبة')")+el('card tab',448,523,188,55,'🔥 أونو',"LASMER.soon('أونو')")
- +el('card purple',37,598,598,135,txt('أنشئ غرفة والعب ضد صحابك','⚡ لعب سريع　👥 دعوة سريعة'),'BM=0;setup()')+art(60,612,196,112,'soft')
- +el('card teal',37,752,598,115,txt('العب ضد بوت','💎 تدريب سريع'),'BM=1;setup()')+art(55,752,215,115,'soft')
+ +el('name sm',128,440,160,58,`<b>المكافأة اليومية</b><small>${ready?I('gift',13)+' جاهزة للاستلام':'تم الاستلام'}</small>`,'LASMER.daily()')
+ +el('pill',292,452,130,32,I('clock',14)+' <span id="hv-clock"></span>','LASMER.daily()')+el('name sm',440,452,122,40,'<b>عجلة الحظ</b>','LASMER.daily()')
+ +el('card gold tab',37,523,188,55,I('cards',18)+' رامي','BM=0;setup()')+el('card tab',242,523,188,55,I('star',17)+' شكبة',"LASMER.soon('شكبة')")+el('card tab',448,523,188,55,I('flame',17)+' أونو',"LASMER.soon('أونو')")
+ +el('card purple',37,598,598,135,txt('أنشئ غرفة والعب ضد صحابك',I('bolt',14)+' لعب سريع　'+I('users',14)+' دعوة سريعة'),'BM=0;setup()')+art(60,612,196,112,'soft')
+ +el('card teal',37,752,598,115,txt('العب ضد بوت',I('bot',15)+' تدريب سريع'),'BM=1;setup()')+art(55,752,215,115,'soft')
  +el('card amber',37,886,238,120,txt('ادخل بالكود','رمز الغرفة #'),'LASMER.code()')+art(48,918,74,82,'soft')
  +el('card pink',293,886,238,120,txt('الأصحاب<br>والدعوات',onlineText()||'قائمة الأصحاب'),'LASMER.friends()')+art(305,915,95,75,'soft')
- +el('card green',37,1025,238,120,txt('المتجر<br>والباكات','إطارات وظهر وراق'),'LASMER.shop()')+art(48,1040,118,95,'soft')
+ +el('card green',37,1025,238,120,txt('المتجر<br>والباكات','أفاتارات وإطارات'),'LASMER.shop()')+art(48,1040,118,95,'soft')
  +el('card amber',293,1025,238,120,txt('الملف<br>والإحصائيات',`فوز ${P.games?Math.round(P.wins/P.games*100):0}%`),'LASMER.profile()')+art(308,1045,80,88,'soft')
  +el('card purple',37,1164,238,120,txt('البطولات<br>والترتيب','الموسم '+s.id.slice(-1)),"RLBOARD.open('world')")+art(48,1172,80,100,'soft')
- +el('card blue',293,1164,238,120,txt('المهام<br>والجوائز',rdy?'🎁 '+rdy+' جاهزة!':done+'% مكتمل'),'LASMER.missions()')+art(305,1180,80,88,'soft')
- +el('card gold',37,1303,494,100,txt('تعلّم تلعب (قواعد الألعاب)','📖 قواعد الرامي'),'LASMER.rules()')+art(50,1312,130,85,'soft')
+ +el('card blue',293,1164,238,120,txt('المهام<br>والجوائز',rdy?I('gift',14)+' '+rdy+' جاهزة!':done+'% مكتمل'),'LASMER.missions()')+art(305,1180,80,88,'soft')
+ +el('card gold',37,1303,494,100,txt('تعلّم تلعب (قواعد الألعاب)',I('book',14)+' قواعد الرامي'),'LASMER.rules()')+art(50,1312,130,85,'soft')
  +full(553,1022)+full(553,1122)+full(553,1223)+full(553,1323)
  +link(1022,'https://discord.gg/lasmercommunity','Discord')+link(1122,'https://www.instagram.com/sabry_abdhamid','Instagram')+link(1223,'https://www.tiktok.com/@sabry_abd_hamid','TikTok')+el('hit',553,1323,83,81,'','window.openSettings?openSettings():LASMER.profile()')
- +el('pill bar',37,1423,494,44,`المباريات: ${P.games}　|　الفوز: ${P.wins}　|　سلسلة الانتصارات 🔥 ${P.streak}`,'LASMER.stats()');
+ +el('pill bar',37,1423,494,44,`<span>المباريات: ${P.games}</span>|<span>الفوز: ${P.wins}</span>|<span>${I('flame',14)} سلسلة: ${P.streak}</span>`,'LASMER.stats()');
  if(v._h!==html){v._h=html;v.innerHTML=html}
  const ck=$('#hv-clock');if(ck)ck.textContent=ready?'الآن':clock;
  const W=home.clientWidth||innerWidth,z=Math.min(W,520)/672;v.style.transform=`scale(${z})`;v.style.left=(W-672*z)/2+'px'}
-function code(){panel(`<h3>🔑 ادخل بالكود</h3><input id="lx-code" inputmode="numeric" maxlength="4" placeholder="XXXX"><div class="setup-actions" style="margin-top:8px"><button class="bt" onclick="joinRoom(document.getElementById('lx-code').value)">🎯 ادخل الغرفة</button><button class="bt gold" onclick="quickPlay()">⚡ لعب سريع (طاولة عامّة)</button></div>`)}
+function code(){panel(`<h3>${I('key',20)} ادخل بالكود</h3><input id="lx-code" inputmode="numeric" maxlength="4" placeholder="XXXX"><div class="setup-actions" style="margin-top:8px"><button class="bt" onclick="joinRoom(document.getElementById('lx-code').value)">${I('target',16)} ادخل الغرفة</button><button class="bt gold" onclick="quickPlay()">${I('bolt',16)} لعب سريع (طاولة عامّة)</button></div>`)}
 function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{if(document.hidden)return;const h=$('#home');if(h&&h.style.display!=='none')drawHome()},1000)}
 window.LASMER={friends,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,pullCloud,syncCloud,confetti,sfx};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();apply();startHome()});else{addHome();addExtras();apply();startHome()}
@@ -368,4 +429,4 @@ addEventListener('load',()=>{if(!window.Android||document.querySelector('a[href$
  setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(_){}
   if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
   const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
-  if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>window.joinRoom(l.c)}},1000)});
+  if(show){b.innerHTML=(window.RLI?window.RLI('refresh',16):'')+' ارجع للغرفة '+l.c;b.onclick=()=>window.joinRoom(l.c)}},1000)});

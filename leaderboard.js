@@ -96,7 +96,7 @@ async function record(g){
   setQueue([...queue(),row]);
   await flush();
   syncProfile().catch(()=>{});
-  if(!queue().some(x=>x.id===row.id)&&!rejected.has(row.id))say('🏆 تسجلت نتيجتك في الترتيب');
+  if(!queue().some(x=>x.id===row.id)&&!rejected.has(row.id))say('تسجلت نتيجتك في الترتيب');
 }
 
 // نكتشفو نهاية اللعبة (على كل الأجهزة) من حالة اللعبة نفسها
@@ -121,24 +121,25 @@ const lvl=xp=>Math.floor((+xp||0)/100)+1;
 const dur=n=>{n=Math.max(0,Math.floor(+n||0));const h=Math.floor(n/3600),m=Math.floor(n%3600/60);return h?h+' ساعة و '+m+' دقيقة':m+' دقيقة'};
 let lastRows=[],lastMe='',lastKind='friends',lastQ='',lastNote='',cur='board';
 const rel=(id,me)=>{if(!id||id===me)return'me';const S=window.RLSOCIAL;if(!S)return'none';return S.isFriend(id)?'friend':S.isSent(id)?'sent':'none'};
-const addUI=(p,i,me)=>{const r=rel(p.player_id,me);if(r==='me')return'';if(r==='friend')return'<span class="rl-st ok">✓ Friends</span>';if(r==='sent')return'<span class="rl-st">⏳ Request sent</span>';return`<button class="rl-add" onclick="event.stopPropagation();RLBOARD.add(${i})">➕ Add</button>`};
+const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
+const addUI=(p,i,me)=>{const r=rel(p.player_id,me);if(r==='me')return'';if(r==='friend')return`<span class="rl-st ok">${_I('check',13)} Friends</span>`;if(r==='sent')return`<span class="rl-st">${_I('clock',13)} Request sent</span>`;return`<button class="rl-add" onclick="event.stopPropagation();RLBOARD.add(${i})">${_I('plus',13)} Add</button>`};
 function html(kind,rows,me,note,q){
   const tab=(k,l)=>`<button class="rl-tab${kind===k?' on':''}" onclick="RLBOARD.open('${k}')">${l}</button>`;
-  const sb=`<div class="rl-sb"><input id="rl-q" maxlength="20" placeholder="🔍 ابحث عن لاعب بالاسم" value="${safe(q||'')}" onkeydown="if(event.key==='Enter')RLBOARD.search()"><button onclick="RLBOARD.search()">بحث</button></div>`;
+  const sb=`<div class="rl-sb"><input id="rl-q" maxlength="20" placeholder="ابحث عن لاعب بالاسم" value="${safe(q||'')}" onkeydown="if(event.key==='Enter')RLBOARD.search()"><button onclick="RLBOARD.search()">${_I('search',15)} بحث</button></div>`;
   let body;
   if(note)body=`<div class="rl-note">${note}</div>`;
   else if(!rows.length)body='<div class="rl-note">ما فما حتى لاعب مسجل توا. العب مباراة أونلاين كاملة باش يظهر اسمك هنا.</div>';
   else body='<div class="rl-list">'+rows.map((p,i)=>{
     const c=kind==='search'?4:(i<3?i+1:4);
-    const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:'🃏';
-    return `<div class="rl-r c${c}${p.player_id===me?' me':''}" onclick="RLBOARD.player(${i})"><div class="rl-n">${kind==='search'?'•':i+1}</div><div class="rl-a">${av}</div><div class="rl-i"><b>${safe(p.player_name)}</b><small>⭐ مستوى ${lvl(p.xp)}　✨ ${+p.xp||0} XP</small></div>${kind==='friends'?'':addUI(p,i,me)}</div>`;
+    const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:_I('cards',22);
+    return `<div class="rl-r c${c}${p.player_id===me?' me':''}" onclick="RLBOARD.player(${i})"><div class="rl-n">${kind==='search'?'•':i+1}</div><div class="rl-a">${av}</div><div class="rl-i"><b>${safe(p.player_name)}</b><small>${_I('star',12)} مستوى ${lvl(p.xp)}　${_I('xp',12)} ${+p.xp||0} XP</small></div>${kind==='friends'?'':addUI(p,i,me)}</div>`;
   }).join('')+'</div>';
-  return `<div class="rl-panel"><h3>🏆 الترتيب</h3><div class="rl-tabs">${tab('friends','👥 الأصدقاء')}${tab('world','🌍 Global')}</div>${sb}${body}<div class="rl-hint">الأونلاين: +20 XP (+30 للفوز) · البوت: +5 XP (+10 للفوز)<br>اضغط على لاعب باش تشوف البروفيل متاعو</div></div>`;
+  return `<div class="rl-panel"><h3>${_I('trophy',20)} الترتيب</h3><div class="rl-tabs">${tab('friends',_I('users',15)+' الأصدقاء')}${tab('world',_I('globe',15)+' Global')}</div>${sb}${body}<div class="rl-hint">الأونلاين: +20 XP (+30 للفوز) · البوت: +5 XP (+10 للفوز)<br>اضغط على لاعب باش تشوف البروفيل متاعو</div></div>`;
 }
 function profileHtml(p,i){
-  const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:'🃏';
+  const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:_I('cards',38);
   const st=(l,v)=>`<div class="rl-s"><small>${l}</small><b>${v}</b></div>`;
-  return `<div class="rl-panel"><div class="rl-pf"><div class="rl-a big">${av}</div><b>${safe(p.player_name)}</b></div><div class="rl-stats">${st('⭐ المستوى',lvl(p.xp))}${st('✨ XP',+p.xp||0)}${st('🃏 الطرح',+p.rounds||0)}${st('⏱ وقت اللعب',dur(p.play_seconds))}${st('🎮 مباريات أونلاين',+p.games||0)}${st('🏆 انتصارات',+p.wins||0)}</div><div class="rl-act">${addUI(p,i,lastMe)}</div><button class="bt" style="width:100%;margin-top:12px" onclick="RLBOARD.back()">رجوع</button></div>`;
+  return `<div class="rl-panel"><div class="rl-pf"><div class="rl-a big">${av}</div><b>${safe(p.player_name)}</b></div><div class="rl-stats">${st(_I('star',13)+' المستوى',lvl(p.xp))}${st(_I('xp',13)+' XP',+p.xp||0)}${st(_I('cards',13)+' الطرح',+p.rounds||0)}${st(_I('clock',13)+' وقت اللعب',dur(p.play_seconds))}${st(_I('play',13)+' مباريات أونلاين',+p.games||0)}${st(_I('trophy',13)+' انتصارات',+p.wins||0)}</div><div class="rl-act">${addUI(p,i,lastMe)}</div><button class="bt" style="width:100%;margin-top:12px" onclick="RLBOARD.back()">رجوع</button></div>`;
 }
 function show(h){
   modal(h);
@@ -149,7 +150,7 @@ async function open(kind){
   kind=kind==='world'?'world':'friends';cur='board';lastQ='';lastNote='';
   if(typeof modal!=='function')return;
   if(!ready()){show(html(kind,[],'','الترتيب باش يخدم يلزم تفعيل Supabase (مفتاح Publishable ما تزادش بعد).'));return}
-  show(html(kind,[],'','⏳ نحمّل الترتيب...'));
+  show(html(kind,[],'',_I('clock',16)+' نحمّل الترتيب...'));
   try{
     await syncProfile().catch(()=>{});
     const me=await myId();
@@ -170,7 +171,7 @@ async function search(q){
   if(q.length<2){say('اكتب حرفين على الأقل');return}
   cur='board';lastKind='search';lastQ=q;lastRows=[];
   if(!ready()){lastNote='الترتيب باش يخدم يلزم تفعيل Supabase.';show(html('search',[],'',lastNote,q));return}
-  lastNote='⏳ نبحثو...';show(html('search',[],'',lastNote,q));
+  lastNote=_I('clock',16)+' نبحثو...';show(html('search',[],'',lastNote,q));
   try{
     const me=await myId();
     const r=await fetch(CFG.url+'/rest/v1/rpc/rl_search',{method:'POST',headers:hdr(),body:JSON.stringify({p_q:q,p_limit:15})});
@@ -266,7 +267,7 @@ function addButtons(){
   if(!home||document.querySelector('#rl-actions'))return;
   addStyle();
   const b=document.createElement('div');b.id='rl-actions';b.className='rl-actions';
-  b.innerHTML='<button class="rl-btn" onclick="RLBOARD.open(\'friends\')">🏆 الترتيب</button>';
+  b.innerHTML='<button class="rl-btn" onclick="RLBOARD.open(\'friends\')">'+_I('trophy',16)+' الترتيب</button>';
   home.insertBefore(b,home.querySelector('.hb'));
 }
 const init=()=>{addButtons();flush().catch(()=>{});setTimeout(()=>syncProfile().catch(()=>{}),3000);setTimeout(()=>{if(window.LASMER&&LASMER.pullCloud)LASMER.pullCloud()},3500);setInterval(()=>syncProfile().catch(()=>{}),20000)};
