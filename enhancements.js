@@ -74,7 +74,7 @@ function recordRound(g){
       else{P.losses++;P.streak=0}
     }
   }
-  save();const s=$('#lx-summary');if(s)s.innerHTML=summary();
+  save();refresh();
   if(won&&P.sound)sound();
 }
 // نكتشفو نهاية الجولة من حالة اللعبة (تخدم عند المضيف و الضيوف و ما تتعدّاش مرتين)
@@ -87,6 +87,99 @@ function check(){
 }
 const oRender=window.render;
 if(typeof oRender==='function')window.render=function(){const o=oRender.apply(this,arguments);try{check()}catch(_){}return o};
-window.LASMER={profile,shop,missions,stats,saveProfile,buy,equip};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();apply()});else{addHome();apply()}
+// ===== إضافات: الألعاب، الرتبة والموسم، عجلة الحظ، القواعد، التفاعل السريع =====
+const day=()=>new Date().toLocaleDateString('en-CA');
+const RANKS=[['🥉 برونزي',0],['🥈 فضي',300],['🥇 ذهبي',800],['💎 ماسي',1600],['👑 أسطورة',3000]];
+function seasonInfo(){const d=new Date(),q=Math.floor(d.getMonth()/3),id=d.getFullYear()+'-S'+(q+1);
+ if(!P.season||P.season.id!==id){P.season={id,base:P.xp};save()}
+ const pts=P.xp-P.season.base;let i=0;while(RANKS[i+1]&&pts>=RANKS[i+1][1])i++;
+ const nx=RANKS[i+1];
+ return{id,pts,name:RANKS[i][0],next:nx,pct:nx?Math.round((pts-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,left:Math.ceil((new Date(d.getFullYear(),q*3+3,1)-d)/864e5)}}
+function rankCard(){const s=seasonInfo();return `<div class="lx-summary"><div class="lx-summary-top"><b>${s.name}</b><span>موسم ${s.id} · باقي ${s.left} يوم</span></div><div class="lx-track"><i style="width:${s.pct}%"></i></div><div class="lx-muted">${s.next?`${s.pts}/${s.next[1]} نقطة إلى ${s.next[0]}`:'وصلت لأعلى رتبة'}</div></div>`}
+const PRIZES=[10,25,15,50,20,100];
+let spinning=false;
+function daily(){const done=P.spin===day();panel(`<h3>🎡 عجلة الحظ اليومية</h3><div class="lx-pointer">▼</div><div id="lx-wheel" class="lx-wheel">${PRIZES.map((v,i)=>`<b style="--a:${i*60+30}deg">${v}</b>`).join('')}</div><button class="bt" style="width:100%" ${done?'disabled':''} onclick="LASMER.spin()">${done?'ارجع غدوة':'دوّر العجلة'}</button>`)}
+function spin(){if(spinning||P.spin===day())return;spinning=true;const i=Math.floor(Math.random()*PRIZES.length),w=$('#lx-wheel');P.spin=day();P.coins+=PRIZES[i];save();
+ if(w)w.style.transform=`rotate(${1800-(i*60+30)}deg)`;
+ setTimeout(()=>{spinning=false;refresh();toast('🎉 ربحت '+PRIZES[i]+' قطعة')},3200)}
+function refresh(){const s=$('#lx-summary');if(s)s.innerHTML=rankCard()+summary()}
+function rules(){panel(`<h3>📖 قواعد الرامي</h3><ul class="lx-rules"><li>في دورك: اسحب ورقة، نزّل إذا تحب، ثم ارمي ورقة.</li><li>المجموعة: 3 أوراق أو أكثر، إمّا تسلسل من نفس النوع أو نفس القيمة بأنواع مختلفة.</li><li>الجوكر يعوّض ورقة ناقصة.</li><li>أول تنزيل يلزمو يبلغ الحد المختار في الغرفة (51 / 71 / 81).</li><li>الأقل نقاطاً هو المتقدّم، والمباراة توفى كي يوصل لاعب للهدف.</li><li>«الزلعة» وبقية الخيارات تتحدد وقت إنشاء الغرفة.</li></ul>`)}
+const soon=n=>toast('🚧 '+n+' قيد التطوير');
+const EMO=['👏','😂','😮','😡','🔥','GG'];
+function bubble(e,n){if(!EMO.includes(e))return;const b=document.createElement('div');b.className='lx-bubble';b.textContent=e+' '+String(n||'').slice(0,12);document.body.appendChild(b);setTimeout(()=>b.remove(),2200)}
+function relay(m,skip){CONNS.forEach(c=>{if(c!==skip&&c.open)c.send(m)})}
+let lastRx=0;
+function react(e){if(Date.now()-lastRx<1500)return;lastRx=Date.now();const n=curName(),m={t:'rx',e,n};bubble(e,n);$('#lx-rx').classList.remove('open');
+ try{if(ONL){if(HOST)relay(m);else if(HC&&HC.open)HC.send(m)}}catch(_){}}
+function hookNet(){
+ const h=window.hostConn;if(h)window.hostConn=function(conn){h(conn);conn.on('data',m=>{if(m&&m.t==='rx'&&conn.uid&&EMO.includes(m.e)){bubble(m.e,m.n);relay(m,conn)}})};
+ const g=window.guestMsg;if(g)window.guestMsg=function(m){if(m&&m.t==='rx')return bubble(m.e,m.n);return g(m)};
+ const r=document.createElement('div');r.id='lx-rx';r.innerHTML=`<button onclick="this.parentNode.classList.toggle('open')">😀</button><div>${EMO.map(e=>`<button onclick="LASMER.react('${e}')">${e}</button>`).join('')}</div>`;document.body.appendChild(r)}
+function hookChat(){
+ const add=(n,x)=>{if(!G||!G.chat)return;const t=String(x||'').trim().slice(0,120);if(!t)return;G.chat.push('<b>'+safe(String(n||'لاعب').slice(0,12))+':</b> '+safe(t));rc();sync()};
+ const local=window.say;if(local)window.say=function(){const i=$('#ci'),t=i.value.trim();if(!ONL)return local();if(!t||!G)return;
+  if(HOST)add(curName(),t);else if(HC&&HC.open)HC.send({t:'chat',x:t});else return toast('انقطع الاتصال بالهوست');i.value=''};
+ const h=window.hostConn;if(h)window.hostConn=function(conn){h(conn);conn.on('data',m=>{if(m&&m.t==='chat'&&conn.uid){const p=PL.find(a=>a.id===conn.uid);add(p&&p.name,m.x)}})};
+ const g=window.guestMsg;if(g)window.guestMsg=function(m){const r=g(m);if(m&&m.t==='state')rc();return r}
+ if(!$('#cp')){const p=document.createElement('div');p.id='cp';p.innerHTML='<div id="cl"></div><input id="ci" maxlength="120" placeholder="اكتب رسالة" onkeydown="if(event.key===\'Enter\')say()"><button class="bt" onclick="say()">ابعث</button> <button class="bt g" onclick="chat()">سكّر</button>';document.body.appendChild(p)}
+ const b=document.createElement('button');b.textContent='💬';b.onclick=()=>chat();$('#lx-rx').prepend(b)}
+function addExtras(){const home=$('#home'),box=$('#lx-actions');if(!home||!box||$('#lx-games'))return;
+ const g=document.createElement('div');g.id='lx-games';g.className='lx-games';g.innerHTML='<button class="on">🃏 رامي<small>جاهز للعب</small></button><button onclick="LASMER.soon(\'شكبة\')">🂡 شكبة<small>قيد التطوير</small></button><button onclick="LASMER.soon(\'أونو\')">🎴 أونو<small>قيد التطوير</small></button>';
+ home.insertBefore(g,$('#lx-summary'));
+ box.insertAdjacentHTML('beforeend','<button class="lx-btn gold" onclick="LASMER.daily()">🎡 المكافأة اليومية</button><button class="lx-btn" onclick="RLBOARD.open(\'friends\')">👥 الأصحاب</button><button class="lx-btn" onclick="RLBOARD.open(\'world\')">🏆 الترتيب العالمي</button><button class="lx-btn" onclick="LASMER.rules()">📖 قواعد اللعب</button>');
+ refresh();hookNet();hookChat()}
+// ===== الشاشة الرئيسية حسب تصميم صبري (مقاس 672) =====
+const box=(x,y,w,h)=>`left:${x}px;top:${y-80}px;width:${w}px;height:${h}px`;
+const art=(x,y,w,h,c='')=>`<i class="hv-art ${c}" style="${box(x,y,w,h)};background-position:-${x}px -${y}px"></i>`;
+const el=(c,x,y,w,h,inner='',go='')=>`<div class="hv ${c}" style="${box(x,y,w,h)}" ${go?`onclick="${go}"`:''}>${inner}</div>`;
+const txt=(t,chip)=>`<div class="hv-t"><b>${t}</b>${chip?`<span>${chip}</span>`:''}</div>`;
+let mates=null,lastRoom='';
+async function ping(){try{const c=window.RL_SUPABASE,k=JSON.parse(localStorage.skey||'null');if(!c||!k||document.hidden)return;
+ const hex=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),x=>x.toString(16).padStart(2,'0')).join('');
+ const body={p_id:(await hex(k)).slice(0,16),p_token:await hex('rl:'+k),p_room:ONL&&HOST&&!ST?String(RC):null,p_friends:Object.keys(JSON.parse(localStorage.friends||'{}'))};
+ const r=await fetch(c.url+'/rest/v1/rpc/rl_ping',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ mates=r.ok?await r.json():null}catch(_){mates=null}}
+const onlineText=()=>mates?mates.filter(m=>m.online).length+' متصل':'';
+function friends(){const apk=[...document.querySelectorAll('#sx *')].find(e=>!e.children.length&&e.textContent.includes('الأصحاب والدعوات'));if(apk)return apk.click();
+ const list=(mates||[]).slice().sort((a,b)=>b.online-a.online);
+ panel(`<h3>👥 الأصحاب</h3>${!mates?'<div class="lx-row">حالة الاتصال غير متوفرة توّا</div>':list.length?list.map(m=>`<div class="lx-row"><span>${m.online?'🟢':'⚪'} ${safe(m.name)}</span>${/^\d{4}$/.test(m.room)?`<button class="bt" onclick="joinRoom('${m.room}')">ادخل لغرفتو</button>`:''}</div>`).join(''):'<div class="lx-row">مازال ما زدت حد</div>'}<button class="bt" onclick="RLBOARD.open('world')">➕ زيد أصحاب</button>`)}
+function startPing(){const tick=()=>ping().then(drawHome);setTimeout(tick,2000);setInterval(tick,30000);
+ setInterval(()=>{const r=ONL&&HOST&&!ST?String(RC):'';if(r!==lastRoom){lastRoom=r;tick()}},2000)}
+function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){v=document.createElement('div');v.id='hv';home.appendChild(v)}
+ const s=seasonInfo(),ready=P.spin!==day(),now=new Date(),left=Math.floor((new Date(now).setHours(24,0,0,0)-now)/1000),two=n=>String(n).padStart(2,'0');
+ const clock=`${two(left/3600|0)}:${two((left/60|0)%60)}:${two(left%60)}`;
+ const done=Math.round((Math.min(P.daily.date===day()?P.daily.wins:0,1)+Math.min(P.games,5)/5+Math.min(P.wins,10)/10)/3*100);
+ let pic='';try{pic=localStorage.pic||P.avatar}catch(_){}
+ const full=(x,y)=>art(x,y,83,81,'raw'),link=(y,u)=>el('hit',553,y,83,81,'',`window.open('${u}','_blank')`);
+ const html=
+ el('card gold',38,105,372,188)+el('card red',38,232,372,61)
+ +(pic?`<img class="hv-ava" style="${box(56,122,86,86)}" src="${safe(pic)}">`:art(56,122,86,86,'round'))
+ +el('lvl',64,192,70,22,'LVL '+level(),'LASMER.profile()')
+ +el('name',156,120,240,60,`<b>${safe(curName())}</b><small>${mates?'🟢 أصحاب: '+onlineText():safe(s.name)}</small>`,'LASMER.profile()')
+ +el('pill',156,181,110,30,'✨ '+P.xp,'LASMER.stats()')+el('pill',274,181,126,30,'🪙 '+P.coins+' ＋','LASMER.shop()')
+ +art(52,242,52,48)+el('rank',112,240,284,46,`رتبة: ${s.name}<div class="lx-track"><i style="width:${s.pct}%"></i></div>`)
+ +`<img src="/logo.png" alt="LASMER GAMING" style="position:absolute;object-fit:contain;${box(434,94,208,208)}">`+art(95,316,485,98,'soft')
+ +el('card gold',37,431,598,72)+art(52,436,66,60,'soft')+art(570,441,52,52,'round')
+ +el('name sm',128,440,160,58,`<b>المكافأة اليومية</b><small>${ready?'🎁 جاهزة للاستلام':'تم الاستلام'}</small>`,'LASMER.daily()')
+ +el('pill',292,452,130,32,'🕒 <span id="hv-clock"></span>','LASMER.daily()')+el('name sm',440,452,122,40,'<b>عجلة الحظ</b>','LASMER.daily()')
+ +el('card gold tab',37,523,188,55,'🃏 رامي','BM=0;setup()')+el('card tab',242,523,188,55,'🌟 شكبة',"LASMER.soon('شكبة')")+el('card tab',448,523,188,55,'🔥 أونو',"LASMER.soon('أونو')")
+ +el('card purple',37,598,598,135,txt('أنشئ غرفة والعب ضد صحابك','👥 دعوة سريعة　⚙️ تعديل القوانين'),'BM=0;setup()')+art(60,612,196,112,'soft')
+ +el('card teal',37,752,598,115,txt('العب ضد بوت','💎 لعب سريع'),'BM=1;setup()')+art(55,752,215,115,'soft')
+ +el('card amber',37,886,238,120,txt('ادخل بالكود','رمز الغرفة #'),'LASMER.code()')+art(48,918,74,82,'soft')
+ +el('card pink',293,886,238,120,txt('الأصحاب<br>والدعوات',onlineText()||'قائمة الأصحاب'),'LASMER.friends()')+art(305,915,95,75,'soft')
+ +el('card green',37,1025,238,120,txt('المتجر<br>والباكات'),'LASMER.shop()')+art(48,1040,118,95,'soft')
+ +el('card amber',293,1025,238,120,txt('الملف<br>والإحصائيات',`فوز ${P.games?Math.round(P.wins/P.games*100):0}%`),'LASMER.profile()')+art(308,1045,80,88,'soft')
+ +el('card purple',37,1164,238,120,txt('البطولات<br>والترتيب','الموسم '+s.id.slice(-1)),"RLBOARD.open('world')")+art(48,1172,80,100,'soft')
+ +el('card blue',293,1164,238,120,txt('المهام<br>والجوائز',done+'% مكتمل'),'LASMER.missions()')+art(305,1180,80,88,'soft')
+ +el('card gold',37,1303,494,100,txt('تعلّم تلعب (قواعد الألعاب)','📖 قواعد الرامي'),'LASMER.rules()')+art(50,1312,130,85,'soft')
+ +full(553,1022)+full(553,1122)+full(553,1223)+full(553,1323)
+ +link(1022,'https://discord.gg/QYR9ZjgQa')+link(1122,'https://www.instagram.com/sabry_abdhamid')+link(1223,'https://www.tiktok.com/@sabry_abd_hamid')+el('hit',553,1323,83,81,'','window.openSettings?openSettings():LASMER.profile()')
+ +el('pill bar',37,1423,494,44,`المباريات: ${P.games}　|　الفوز: ${P.wins}　|　سلسلة الانتصارات 🔥 ${P.streak}`,'LASMER.stats()');
+ if(v._h!==html){v._h=html;v.innerHTML=html}
+ $('#hv-clock').textContent=ready?'الآن':clock;
+ v.style.zoom=Math.min(innerWidth,520)/672}
+function code(){panel(`<h3>🔑 ادخل بالكود</h3><input id="lx-code" inputmode="numeric" maxlength="4" placeholder="XXXX"><button class="bt" onclick="joinRoom(document.getElementById('lx-code').value)">ادخل الغرفة</button>`)}
+function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{const h=$('#home');if(h&&h.style.display!=='none')drawHome()},1000)}
+window.LASMER={friends,code,daily,spin,rules,soon,react,profile,shop,missions,stats,saveProfile,buy,equip};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();apply();startHome()});else{addHome();addExtras();apply();startHome()}
 })();

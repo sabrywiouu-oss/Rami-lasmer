@@ -59,3 +59,119 @@ html.cov #home .mn .si::before,html.cov #home .an1,html.cov #home .lg{animation-
 .lg,#spl img,img.an1{border-radius:22%!important;object-fit:contain!important;border-color:transparent!important}
 #spl img{border:0!important}
 .hd img{border-radius:22%!important;object-fit:contain!important}
+
+/* ===== الهوية الداكنة الفاخرة + المزايا الجديدة ===== */
+#home{overflow-y:auto;justify-content:safe center;background:radial-gradient(circle at 50% 0,#2b1052,#0c0518 60%,#05020b)}
+#home>*{flex-shrink:0}
+#rl-actions{width:min(100%,420px)}
+.lx-games{width:min(100%,420px);display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lx-games button{display:grid;gap:3px;padding:10px 4px;border-radius:14px;border:1px solid #ffffff22;background:#140a24;color:#aaa;font:700 15px Rubik}
+.lx-games button.on{border-color:var(--gold);color:#ffe6a0;box-shadow:0 0 16px #f5c45144}
+.lx-games small{font-size:10px}
+#lx-summary{width:min(100%,420px);display:grid;gap:8px}
+#mo h3,#mo h4{color:var(--gold)}
+#mo .ch.on{border-color:var(--gold);box-shadow:0 0 10px #f5c45155}
+.lx-panel .lx-row,.lx-panel .lx-item{border-color:#f5c45133}
+#cp{border-top-color:var(--gold)}
+.lx-pointer{text-align:center;color:var(--gold)}
+.lx-wheel{position:relative;width:200px;height:200px;margin:0 auto 12px;border-radius:50%;border:5px solid var(--gold);background:conic-gradient(#3b1470 0 60deg,#17082e 0 120deg,#3b1470 0 180deg,#17082e 0 240deg,#3b1470 0 300deg,#17082e 0);transition:transform 3s cubic-bezier(.15,.8,.2,1)}
+.lx-wheel b{position:absolute;inset:0;padding-top:18px;text-align:center;color:#ffe6a0;transform:rotate(var(--a))}
+.lx-rules{padding-inline-start:20px;line-height:1.9;font-size:13px;text-align:start}
+#lx-rx{display:none;position:fixed;left:6px;top:42%;z-index:6;gap:4px;direction:ltr}
+body.ing #lx-rx{display:flex}
+#lx-rx button{width:38px;height:38px;border-radius:50%;border:1px solid var(--gold);background:#12062ae6;color:#fff;font-size:17px}
+#lx-rx div{display:none;gap:4px}
+#lx-rx.open div{display:flex}
+.lx-bubble{position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:30;padding:8px 16px;border-radius:99px;background:#12062af2;border:1px solid var(--gold);color:#fff;font:700 20px Rubik;pointer-events:none}
+
+/* ===== الرئيسية حسب التصميم ===== */
+#home{padding:0;gap:0;justify-content:flex-start;align-items:center;background:#0e1a30}
+#home>:not(#hv){display:none!important}
+#hv{position:relative;width:672px;height:1400px;margin-top:env(safe-area-inset-top,0px);direction:ltr;font-family:Rubik,sans-serif;color:#fff}
+.hv,.hv-art,.hv-ava{position:absolute;box-sizing:border-box}
+.hv{display:flex;align-items:center;justify-content:center;direction:rtl;cursor:pointer}
+.hv-art{display:block;background-image:url(/home-art.png);background-size:672px auto;pointer-events:none}
+.hv-art.soft{-webkit-mask-image:radial-gradient(closest-side,#000 82%,transparent 128%);mask-image:radial-gradient(closest-side,#000 82%,transparent 128%)}
+.round,.hv-ava{border-radius:50%}
+.hv-ava{object-fit:cover;border:4px solid #e8bd62}
+.card{border:3px solid #7d7468;border-radius:18px;background:linear-gradient(160deg,#263452,#121b31);box-shadow:0 6px 14px #0007,inset 0 0 0 2px #0006}
+.card.gold{border-color:#d9ab55}
+.card.red{border-color:#d4586a;background:linear-gradient(#64203a,#3d1228)}
+.card.purple{border-color:#b877dd;background:linear-gradient(120deg,#6d2f86,#3c1b63)}
+.card.teal{border-color:#55c4d4;background:linear-gradient(120deg,#176273,#113a55)}
+.card.amber{border-color:#e6bd60;background:linear-gradient(150deg,#a97c2c,#6c4a18)}
+.card.pink{border-color:#e8758c;background:linear-gradient(150deg,#b23c5c,#74213f)}
+.card.green{border-color:#62c98c;background:linear-gradient(150deg,#23804f,#135233)}
+.card.blue{border-color:#62b8e6;background:linear-gradient(150deg,#2374a6,#17466f)}
+.card.tab{font-size:25px;font-weight:700}
+.hv-t{position:absolute;right:20px;top:12px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:25px;line-height:1.15;text-align:right}
+.purple .hv-t>b,.teal .hv-t>b,.gold .hv-t>b{font-size:28px}
+.hv-t span,.pill{font-size:17px;padding:4px 12px;border-radius:99px;background:#0005;border:1px solid #fff4}
+.name{flex-direction:column;align-items:flex-start;justify-content:center;font-size:27px}
+.name small{font-size:17px;color:#e9d9ae}
+.name.sm{font-size:21px}
+.lvl{border-radius:99px;background:#3a2a10;border:2px solid #e8bd62;font-size:14px;font-weight:700;direction:ltr}
+.rank{flex-direction:column;align-items:stretch;font-size:18px;font-weight:700;gap:7px}
+.pill.bar{background:#1b2947;font-size:18px}
+
+/* ===== كل النوافذ بنفس ستايل الرئيسية ===== */
+:root{--p:#d9ab55;--p2:#8a6320;--ln:#4a5678;--pn:#17223c;--mut:#c9bfa0;--ink:#fff}
+#mo .md{background:radial-gradient(circle at 50% 0,#22345a,#0e1a30 65%);padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+#mo .mc{width:min(100%,460px);max-height:100%;overflow-y:auto;box-sizing:border-box;padding:16px;border:2px solid #d9ab55;border-radius:20px;background:linear-gradient(160deg,#263452,#121b31);box-shadow:0 10px 30px #0009,inset 0 0 0 3px #0006;color:#fff;direction:rtl}
+#mo h3{margin:0 0 14px;padding:10px;text-align:center;font-size:21px;color:#2b1c04;border-radius:12px;background:linear-gradient(#f3d58a,#b98a32)}
+#mo h4{margin:14px 0 8px;font-size:15px;color:#f3d58a}
+#mo .rw{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+#mo .ch{min-height:46px;border:2px solid #7d7468;border-radius:14px;background:linear-gradient(160deg,#2b3a5c,#17223c);color:#fff;font:700 14px Rubik}
+#mo .ch.on{border-color:#f3d58a;background:linear-gradient(150deg,#a97c2c,#6c4a18);box-shadow:0 0 12px #f5c45166}
+#mo .bt,#mo .rl-btn,#mo .lx-item button{min-height:46px;border:2px solid #b877dd;border-radius:14px;background:linear-gradient(120deg,#6d2f86,#3c1b63);box-shadow:0 4px 10px #0007;color:#fff;font:700 15px Rubik}
+#mo .mc>.bt,#mo .lx-panel>.bt{width:100%;margin-top:10px}
+#mo .bt.g{border-color:#7d7468;background:linear-gradient(160deg,#2b3a5c,#17223c)}
+#mo input:not([type=checkbox]){box-sizing:border-box;width:100%;padding:11px;margin:6px 0;border:2px solid #d9ab55;border-radius:12px;background:#0e1a30;color:#fff;font:700 16px Rubik;text-align:center}
+#mo div[style*=Orbitron]{margin:6px 0;padding:12px;border:2px dashed #e6bd60;border-radius:16px;background:#0e1a30;color:#f3d58a}
+#mo .lx-summary,#mo .lx-row,#mo .lx-item,#mo .rl-r,#mo .rl-pf,#mo .rl-stats>*{border:1px solid #d9ab5566;border-radius:14px;background:#0e1a30cc;color:#fff}
+#mo .rl-panel,#mo .lx-panel{background:transparent;border:0;box-shadow:none}
+#mo .rl-tab{border:2px solid #7d7468;border-radius:12px;background:#17223c;color:#fff}
+#mo .rl-tab.on{border-color:#f3d58a;background:#6c4a18}
+#cp{background:#121b31f5;border-top:2px solid #d9ab55}
+#cp input{background:#0e1a30;border-color:#d9ab55}
+#ts{background:#17223c!important;border:2px solid #d9ab55!important;color:#fff!important}
+#lx-rx button,.lx-bubble{background:#17223cf2}
+
+/* ===== شاشة التحميل حسب تصميم صبري (672×1530) ===== */
+#spl{--w:min(100vw,calc(100vh * 672 / 1530));--u:calc(var(--w) / 672);--l:calc(50% - 336 * var(--u));--t:calc(50% - 765 * var(--u));background:#0d0c28 url(/splash.png) center/var(--w) auto no-repeat!important}
+#spl>img,#spl h2,#spl .by,#spl p,#spl .so svg{display:none!important}
+#spl .bar{position:absolute!important;left:calc(var(--l) + 97 * var(--u));top:calc(var(--t) + 965 * var(--u));width:calc(481 * var(--u))!important;height:calc(25 * var(--u))!important;border-radius:0;background:#171a38!important;direction:ltr}
+#spl .bar i{width:100%!important;height:100%;background:linear-gradient(90deg,#20d9f5,#b45cff,#ff5fc8,#ffd76a)!important;transform-origin:left;animation:lx-load 20s linear forwards!important}
+@keyframes lx-load{from{transform:scaleX(.03)}to{transform:scaleX(1)}}
+#spl .so{display:contents!important}
+#spl .so a{position:absolute!important;top:calc(var(--t) + 1352 * var(--u));width:calc(92 * var(--u))!important;height:calc(96 * var(--u))!important;background:none!important;border:0!important;box-shadow:none!important;animation:none!important;transform:none!important}
+#spl .so a::before,#spl .so a::after{display:none!important}
+#spl .so a[href*=tiktok]{left:calc(var(--l) + 164 * var(--u))}
+#spl .so a[href*=instagram]{left:calc(var(--l) + 289 * var(--u))}
+#spl .so a[href*=discord]{left:calc(var(--l) + 412 * var(--u))}
+
+/* ===== حركة شاشة التحميل ===== */
+#spl .bar i{display:block;background:repeating-linear-gradient(115deg,#fff0 0 10px,#fff7 10px 18px,#fff0 18px 30px),linear-gradient(90deg,#20d9f5,#b45cff,#ff5fc8,#ffd76a)!important;animation:lx-fill 20s linear forwards,lx-flow .7s linear infinite!important}
+@keyframes lx-fill{from{clip-path:inset(0 97% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes lx-flow{to{background-position:66px 0,0 0}}
+#spl .bar::after{content:"";position:absolute;top:-25%;left:3%;width:calc(34 * var(--u));height:150%;margin-left:calc(-17 * var(--u));background:radial-gradient(closest-side,#fff,#ffe58a 40%,transparent);animation:lx-head 20s linear forwards,lx-blink .25s infinite alternate}
+@keyframes lx-head{to{left:100%}}
+@keyframes lx-blink{to{opacity:.55}}
+/* لمعان على النجوم والجواهر والعملات */
+#spl::before,#spl::after{content:"";position:absolute;left:var(--l);top:var(--t);width:var(--w);height:calc(1530 * var(--u));pointer-events:none;mix-blend-mode:screen;animation:lx-tw 1.6s ease-in-out infinite alternate}
+#spl::before{--s:calc(22 * var(--u));background:radial-gradient(circle var(--s) at 49% 14%,#fff,#ffd76a66 35%,#0000),radial-gradient(circle var(--s) at 9% 23%,#fff,#6cf6 35%,#0000),radial-gradient(circle var(--s) at 72% 13%,#fff,#ffd76a66 35%,#0000),radial-gradient(circle var(--s) at 87% 42%,#fff,#6cf6 35%,#0000),radial-gradient(circle var(--s) at 15% 70%,#fff,#ffd76a66 35%,#0000)}
+#spl::after{--s:calc(18 * var(--u));animation-delay:-1.6s;background:radial-gradient(circle var(--s) at 40% 16%,#fff,#ffd76a66 35%,#0000),radial-gradient(circle var(--s) at 18% 15%,#fff,#ffd76a66 35%,#0000),radial-gradient(circle var(--s) at 28% 49%,#fff,#6cf6 35%,#0000),radial-gradient(circle var(--s) at 82% 68%,#fff,#ffd76a66 35%,#0000),radial-gradient(circle var(--s) at 50% 36%,#fff,#f6c6 35%,#0000)}
+@keyframes lx-tw{from{opacity:.1}to{opacity:1}}
+/* عملات وأوراق طالعة */
+#spl h2,#spl p{display:block!important;position:static;margin:0;font-size:0!important;animation:none!important;text-shadow:none!important}
+#spl h2::before,#spl h2::after,#spl p::before,#spl p::after{position:absolute;top:calc(var(--t) + 1500 * var(--u));font-size:calc(46 * var(--u));line-height:1;pointer-events:none;animation:lx-rise 6s linear infinite}
+#spl h2::before{content:"♥";color:#ff5470;left:calc(var(--l) + 40 * var(--u))}
+#spl h2::after{content:"♠";color:#ffd76a;left:calc(var(--l) + 600 * var(--u));animation-delay:-3s}
+#spl p::before,#spl p::after{content:"";width:calc(34 * var(--u));height:calc(34 * var(--u));border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2b632 50%,#9a6410)}
+#spl p::before{left:calc(var(--l) + 110 * var(--u));animation-delay:-1.5s}
+#spl p::after{left:calc(var(--l) + 525 * var(--u));animation-delay:-4.5s}
+@keyframes lx-rise{0%{transform:translateY(0) rotate(0);opacity:0}15%,75%{opacity:.95}100%{transform:translateY(calc(-1350 * var(--u))) rotate(360deg);opacity:0}}
+
+/* الـ APK (app.js) عندو رئيسية متاعو: نخليو الجديدة هي اللي تظهر */
+html body #home>#hv{display:block!important}
+html body #home{background:#0e1a30!important}
