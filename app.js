@@ -381,23 +381,184 @@ sm.onclick=()=>{localStorage.mute=mute()?0:1;fm()};
 sl.innerHTML=_I('globe',16)+(en?' Language: English':' اللغة: العربية');
 sl.onclick=()=>{localStorage.lang=en?'ar':'en';location.reload()};
 q('#sa').onclick=()=>{d.remove();account()}};
+const _escA=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const _sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const _cleanNm=s=>String(s||'').replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim().slice(0,12);
+const _sbCfg=()=>window.RL_SUPABASE||{};
+const _sbReady=()=>{const c=_sbCfg();return!!(c.url&&c.key&&!/PASTE/i.test(c.key))};
+const _sbHdr=tok=>{const c=_sbCfg(),h={apikey:c.key,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;else if(/^eyJ/.test(c.key))h.Authorization='Bearer '+c.key;return h};
+const _GSVG='<svg class="rl-oauth-ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.7-5.5 3.7-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.1 14.7 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#4285F4" d="M21.2 10.6H12v3.5h5.5c-.3 1.4-1.2 2.6-2.5 3.3l3.1 2.4c1.9-1.7 3.3-4.3 3.3-7.6 0-.6-.1-1.1-.2-1.6z"/><path fill="#FBBC05" d="M6 14.4l-.8.6-2.5 1.9C4.3 20 7.9 21.8 12 21.8c3 0 5.5-1 7.3-2.6l-3.1-2.4c-.9.6-2.2 1.1-4.2 1.1-2.7 0-5-1.8-5.8-4.2z"/><path fill="#34A853" d="M2.7 7.1C2 8.6 1.6 10.2 1.6 12s.4 3.4 1.1 4.9l3.3-2.5c-.2-.7-.4-1.5-.4-2.4s.2-1.7.4-2.4L2.7 7.1z"/></svg>';
+const _FSVG='<svg class="rl-oauth-ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FFFFFF" d="M13.6 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.3H7.2v3.2H10V21h3.6z"/></svg>';
+const _provLabel=p=>p==='google'?'Google':p==='facebook'?'Facebook':'';
+const _startOAuth=async(provider,bind)=>{
+  if(!_sbReady())return toast('ميزة '+_provLabel(provider)+' مازال ما تفعّلتش في السيرفر — ادخل توا بالاسم والمدباس');
+  if(bind){
+    try{
+      const sk=JSON.parse(localStorage.skey||'null');
+      if(!sk||String(sk).length<32)return toast('سجّل حسابك الأول قبل ما تربطو');
+      const pid=(await _sha(sk)).slice(0,16),ptok=await _sha('rl:'+sk);
+      sessionStorage.setItem('rl_oauth_bind',JSON.stringify({id:pid,token:ptok,skey:sk}));
+    }catch(_){return toast('تعذّر تجهيز الربط توا، عاود جرّب')}
+  }else{
+    try{sessionStorage.removeItem('rl_oauth_bind')}catch(_){}
+  }
+  const redir=location.origin+location.pathname;
+  location.href=_sbCfg().url+'/auth/v1/authorize?provider='+encodeURIComponent(provider)+'&redirect_to='+encodeURIComponent(redir);
+};
+const _applyAuthSession=(res,provider,keepLocalWallet)=>{
+  if(res.skey)localStorage.skey=JSON.stringify(res.skey);
+  if(res.name){localStorage.rnm=res.name;localStorage.acctn=res.name}
+  const p=res.provider||provider||'local';
+  localStorage.acct_provider=p;
+  if(res.email)localStorage.acct_email=String(res.email).slice(0,120);
+  else if(p==='local')localStorage.removeItem('acct_email');
+  if(p==='google'||p==='facebook')localStorage.acct='oauth:'+p;
+  if(res.public_id!=null&&/^\d+$/.test(String(res.public_id)))localStorage.setItem('rl_public_id_v1',String(res.public_id));
+  if(!keepLocalWallet){
+    if(res.avatar&&/^data:image\/jpeg;base64,/.test(res.avatar))localStorage.pic=res.avatar;
+    else if(res.is_new)localStorage.removeItem('pic');
+    if(res.wallet&&typeof res.wallet==='object'&&Object.keys(res.wallet).length){
+      try{
+        const w=res.wallet;
+        localStorage.setItem('lasmer_profile_v2',JSON.stringify({
+          coins:Math.max(0,Math.floor(+w.coins||0)),
+          xp:Math.max(0,Math.floor(+w.xp||0)),
+          rounds:Math.max(0,Math.floor(+w.rounds||0)),
+          games:Math.max(0,Math.floor(+w.games||0)),
+          wins:Math.max(0,Math.floor(+w.wins||0)),
+          losses:Math.max(0,Math.floor(+w.losses||0)),
+          frasha:Math.max(0,Math.floor(+w.frasha||0)),
+          streak:Math.max(0,Math.floor(+w.streak||0)),
+          bestStreak:Math.max(0,Math.floor(+w.bestStreak||0)),
+          frame:String(w.frame||'default').slice(0,20),
+          cardBack:String(w.cardBack||'cb-default').slice(0,20),
+          badge:String(w.badge||'').slice(0,20),
+          useBadge:!!w.useBadge,
+          owned:Array.isArray(w.owned)?w.owned:['default','cb-default'],
+          claimed:Array.isArray(w.claimed)?w.claimed:[],
+          daily:w.daily&&typeof w.daily==='object'?w.daily:{},
+          weekly:w.weekly&&typeof w.weekly==='object'?w.weekly:{},
+          spin:String(w.spin||'').slice(0,16),
+          history:Array.isArray(w.history)?w.history.slice(0,15):[],
+          updatedAt:+w.updatedAt||Date.now()
+        }));
+      }catch(_){}
+    }else if(res.is_new){
+      localStorage.removeItem('lasmer_profile_v2');
+    }
+  }
+};
+const _showOAuthBan=(res)=>{
+  if(window.RLBOARD&&RLBOARD.showBannedScreen)RLBOARD.showBannedScreen(res.banned_reason,res.banned_until,res.banned_by);
+  else toast('حسابك محظور: '+(res.banned_reason||'مخالفة قوانين اللعبة'));
+};
+const _handleOAuthCallback=async()=>{
+  const rawHash=location.hash?location.hash.slice(1):'';
+  const rawSearch=location.search?location.search.slice(1):'';
+  if(!rawHash&&!rawSearch)return false;
+  const hp=new URLSearchParams(rawHash),sp=new URLSearchParams(rawSearch);
+  const accessToken=hp.get('access_token');
+  const errCode=hp.get('error')||sp.get('error')||'';
+  const errDesc=hp.get('error_description')||sp.get('error_description')||'';
+  if(!accessToken&&!errCode)return false;
+  // امسح التوكن من الرابط فوراً لحماية الحساب
+  try{history.replaceState(null,'',location.pathname)}catch(_){}
+  if(errCode&&!accessToken){
+    try{sessionStorage.removeItem('rl_oauth_bind')}catch(_){}
+    const msg=/unsupported|not enabled|disabled|provider/i.test(errCode+' '+errDesc)
+      ?'الدخول بـ Google/Facebook مازال ما تفعّلش بعد — تنجم تدخل توا بالاسم والمدباس'
+      :'ما كمّلناش تسجيل الدخول — عاود جرّب';
+    setTimeout(()=>toast(msg),300);
+    return false;
+  }
+  const _I=(n,s=16)=>window.RLI?window.RLI(n,s):'';
+  const waitBox=box(`<h3>${_I('shield',20)} جاري تأكيد الحساب</h3><div class="rl-auth-wait">${_I('clock',20)} نثبتو من حسابك ونرجعو بياناتك...</div>`);
+  waitBox.dataset.lock=1;
+  try{
+    let bind=null;
+    try{bind=JSON.parse(sessionStorage.getItem('rl_oauth_bind')||'null');sessionStorage.removeItem('rl_oauth_bind')}catch(_){}
+    const uRes=await fetch(_sbCfg().url+'/auth/v1/user',{headers:_sbHdr(accessToken)});
+    if(!uRes.ok)throw new Error('user_fetch');
+    const user=await uRes.json();
+    const prov=(user&&user.app_metadata&&user.app_metadata.provider)||'google';
+    const meta=(user&&user.user_metadata)||{};
+    const hint=_cleanNm(meta.full_name||meta.name||meta.user_name||(user&&user.email?user.email.split('@')[0]:''));
+    const rRes=await fetch(_sbCfg().url+'/rest/v1/rpc/rl_oauth_login',{
+      method:'POST',
+      headers:_sbHdr(accessToken),
+      body:JSON.stringify({
+        p_bind_id:bind&&bind.id||null,
+        p_bind_token:bind&&bind.token||null,
+        p_bind_skey:bind&&bind.skey||null,
+        p_name_hint:hint||null
+      })
+    });
+    if(rRes.status===404){waitBox.remove();toast('يلزم تشغيل ملف supabase-auth-oauth.sql في Supabase أولاً');return false}
+    if(!rRes.ok)throw new Error('rpc_http_'+rRes.status);
+    const data=await rRes.json();
+    if(!data||!data.ok){
+      waitBox.remove();
+      if(data&&data.error==='account_banned'){_showOAuthBan(data);return true}
+      if(data&&data.error==='already_linked')toast('هاذ الحساب مربوط بحساب آخر ('+(data.existing_name||'')+')');
+      else if(data&&data.error==='player_already_linked')toast('حسابك الحالي مربوط مسبقاً بحساب Google/Facebook آخر');
+      else toast('تعذّر إكمال الدخول بـ '+_provLabel(prov)+' — عاود جرّب');
+      return false;
+    }
+    const wasLink=!!data.linked;
+    _applyAuthSession(data,prov,wasLink);
+    toast(wasLink?'تم ربط وحماية حسابك بـ '+_provLabel(prov):'مرحباً بك '+(data.name||''));
+    setTimeout(()=>location.replace(location.pathname),350);
+    return true;
+  }catch(_){
+    waitBox.remove();
+    toast('تعذّر الاتصال لتأكيد الحساب — تأكد من الانترنت وجرّب مرة أخرى');
+    return false;
+  }
+};
+const _confirmLogout=(parentEl)=>{
+  const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
+  const prov=localStorage.acct_provider||'local';
+  const isOAuth=prov==='google'||prov==='facebook';
+  const warn=isOAuth
+    ?'تنجم ترجع لحسابك في أي وقت بـ '+_provLabel(prov)+'.'
+    :'حسابك بالاسم والمدباس برك: تأكد إنك حافظ اسمك ومدباسك (ولا اربطو بـ Google/Facebook قبل) باش ما يضيعش.';
+  const c=box(`<h3>${_I('lock',18)} تسجيل الخروج</h3><div class="rl-auth-note">${_escA(warn)}</div><div class="rl-auth-cfm"><button type="button" class="bt danger" id="lg-yes">${_I('check',15)} خروج</button><button type="button" class="bt g" id="lg-no">إلغاء</button></div>`);
+  c.querySelector('#lg-no').onclick=()=>c.remove();
+  c.querySelector('#lg-yes').onclick=()=>{
+    ['acct','acctn','acct_provider','acct_email','skey','rnm','pic','rl_public_id_v1','lasmer_profile_v2'].forEach(k=>{try{localStorage.removeItem(k)}catch(_){}});
+    try{sessionStorage.removeItem('rl_oauth_bind')}catch(_){}
+    if(parentEl)parentEl.remove();
+    c.remove();
+    location.replace(location.pathname);
+  };
+};
 const account=()=>{
 const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
-const e=box(`<h3>${_I('user',20)} إعدادات الحساب</h3><img id="pp" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #f5c451;align-self:center"><label>${_I('camera',15)} تغيير الصورة<br><input id="pf" type="file" accept="image/*"></label><label>${_I('edit',15)} الاسم</label><input id="pn" maxlength="12"><label>${_I('lock',15)} تغيير كلمة السر (اختياري)</label><input id="po" type="password" placeholder="كلمة السر الحالية"><input id="pw" type="password" placeholder="كلمة السر الجديدة (4 على الأقل)"><button class="bt" id="ps">${_I('save',16)} حفظ</button>`);
+const prov=localStorage.acct_provider||(String(localStorage.acct||'').startsWith('oauth:')?String(localStorage.acct).slice(6):'local');
+const isOAuth=prov==='google'||prov==='facebook';
+const email=localStorage.acct_email||'';
+const secBlock=isOAuth
+  ? `<div class="rl-auth-linked">${_I('check',16)}<div><b>حسابك محمي ومرتبط بـ ${_escA(_provLabel(prov))}</b>${email?`<small>${_escA(email)}</small>`:'<small>تقدر ترجعو من أي تليفون</small>'}</div></div>`
+  : `<div class="rl-auth-adv"><div class="rl-auth-adv-hd">${_I('shield',15)}<span>اربط حسابك باش ما يضيعش</span><em class="rl-auth-badge">أضمن</em></div><small>حسابك توا بالاسم والمدباس برك. اربطو بـ Google ولا Facebook مع حفظ نفس فلوسك و ID.</small><div class="rl-oauth-row"><button type="button" class="rl-oauth-btn g" id="lk-g">${_GSVG}<span>ربط Google</span></button><button type="button" class="rl-oauth-btn f" id="lk-f">${_FSVG}<span>ربط Facebook</span></button></div></div>`;
+const pwBlock=isOAuth?'':`<label>${_I('lock',15)} تغيير كلمة السر (اختياري)</label><input id="po" type="password" placeholder="كلمة السر الحالية"><input id="pw" type="password" placeholder="كلمة السر الجديدة (4 على الأقل)">`;
+const e=box(`<h3>${_I('user',20)} إعدادات الحساب</h3><img id="pp" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #f5c451;align-self:center"><label>${_I('camera',15)} تغيير الصورة<br><input id="pf" type="file" accept="image/*"></label><label>${_I('edit',15)} الاسم</label><input id="pn" maxlength="12">${secBlock}${pwBlock}<button class="bt gold" id="ps">${_I('save',16)} حفظ</button><button type="button" class="bt g" id="po-out">${_I('lock',15)} تسجيل الخروج / تبديل حساب</button>`);
 e.onclick=x=>{if(x.target===e)e.remove()};
 const q=s=>e.querySelector(s);let pic=false;
-q('#pp').src=localStorage.pic||'/icon.png';q('#pn').value=localStorage.rnm||'';
+q('#pp').src=localStorage.pic||'/avatar_default.jpg';q('#pn').value=localStorage.rnm||'';
+if(q('#lk-g'))q('#lk-g').onclick=()=>_startOAuth('google',true);
+if(q('#lk-f'))q('#lk-f').onclick=()=>_startOAuth('facebook',true);
+q('#po-out').onclick=()=>_confirmLogout(e);
 q('#pf').onchange=()=>{const f=q('#pf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8);q('#pp').src=localStorage.pic;pic=true};i.src=URL.createObjectURL(f)};
-const H=async(n,p)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rami|'+n+'|'+p)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const H=(n,p)=>_sha('rami|'+n+'|'+p);
 q('#ps').onclick=async()=>{
-const nn=q('#pn').value.replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim().slice(0,12),cur=q('#po').value,np=q('#pw').value,old=localStorage.acctn||localStorage.rnm||'';
+const nn=_cleanNm(q('#pn').value),cur=q('#po')?q('#po').value:'',np=q('#pw')?q('#pw').value:'',old=localStorage.acctn||localStorage.rnm||'';
 if(!nn)return toast('اكتب اسمك');
 const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
 if(norm(nn)!==norm(localStorage.rnm||'')&&window.RLBOARD&&RLBOARD.checkNameAvailable){
   const chk=await RLBOARD.checkNameAvailable(nn);
   if(chk&&chk.available===false)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر (بدّل حرف أو رقم)');
 }
-if(np||cur){if(np.length<4)return toast('كلمة السر الجديدة 4 حروف على الأقل');
+if(!isOAuth&&(np||cur)){if(np.length<4)return toast('كلمة السر الجديدة 4 حروف على الأقل');
 if(localStorage.acct&&await H(old,cur)!==localStorage.acct)return toast('كلمة السر الحالية غالطة');
 localStorage.acct=await H(nn,np);localStorage.acctn=nn}
 else if(nn!==old&&!localStorage.acctn)localStorage.acctn=old;
@@ -408,29 +569,110 @@ if(nn!==(localStorage.rnm||'')){
 }
 toast('تم الحفظ');e.remove();if(ch)setTimeout(()=>location.reload(),500)}};
 
-// التسجيل أول مرة
+// الدخول أول مرة (Google / Facebook أضمن + تسجيل أو دخول بالاسم والمدباس)
+(async()=>{
+if(await _handleOAuthCallback())return;
 if(localStorage.acct)return;
-const d=box(`<img src="/icon.png" style="width:96px;align-self:center;border-radius:22px"><h3>سجّل حسابك</h3><input id="rn" maxlength="12" placeholder="اسمك"><div id="rn-st" style="font-size:12px;min-height:17px;text-align:center"></div><input id="rp" type="password" placeholder="مدباس (4 على الأقل)"><label>${window.RLI?window.RLI('camera',15):''} تصويرة (اختياري)<br><input id="rf" type="file" accept="image/*"></label><button class="bt">ابدا</button>`),q=s=>d.querySelector(s);d.dataset.lock=1;
-const rnSt=q('#rn-st'),rnIn=q('#rn'),rnBtn=q('button');let rnTimer=null;
+const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
+const d=box(`<img src="/icon.png" style="width:76px;align-self:center;border-radius:18px;border:2px solid #d9ab5588">
+<h3>مرحباً بك في LASMER</h3>
+<div class="rl-oauth-sec">
+  <div class="rl-oauth-hd"><span>${_I('shield',14)} دخول سريع وحساب محمي</span><em class="rl-auth-badge">أضمن</em></div>
+  <div class="rl-oauth-row">
+    <button type="button" class="rl-oauth-btn g" id="oa-g">${_GSVG}<span>Google</span></button>
+    <button type="button" class="rl-oauth-btn f" id="oa-f">${_FSVG}<span>Facebook</span></button>
+  </div>
+  <small class="rl-oauth-tip">يحفظلك فلوسك و ID متاعك ويرجعهم من أي تليفون</small>
+</div>
+<div class="rl-auth-div"><span>أو بالاسم والمدباس فقط</span></div>
+<div class="rl-auth-tabs">
+  <button type="button" class="on" id="tab-reg">حساب جديد</button>
+  <button type="button" id="tab-log">عندي حساب</button>
+</div>
+<input id="rn" maxlength="12" placeholder="اسمك" autocomplete="username">
+<div id="rn-st" class="rl-auth-st"></div>
+<input id="rp" type="password" placeholder="مدباس (4 حروف على الأقل)" autocomplete="current-password">
+<label id="rf-lbl" class="rl-auth-file">${_I('camera',15)} تصويرة (اختياري — تجيك صورة مجانية إذا ما حطيتش)<br><input id="rf" type="file" accept="image/*"></label>
+<button type="button" class="bt gold" id="au-go">إنشاء الحساب والبدء</button>
+<small class="rl-auth-foot">عادي تدخل بالاسم والمدباس برك، أما Google أو Facebook أضمن باش ما تنساش المدباس ولا يضيع حسابك.</small>`);
+d.dataset.lock=1;
+const q=s=>d.querySelector(s);
+let mode='reg',rnTimer=null;
+const rnSt=q('#rn-st'),rnIn=q('#rn'),rpIn=q('#rp'),rnBtn=q('#au-go'),rfLbl=q('#rf-lbl');
 const setRn=(t,c)=>{rnSt.textContent=t||'';rnSt.style.color=c||'#c8bfa6'};
-rnIn.oninput=()=>{clearTimeout(rnTimer);const v=rnIn.value.replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim();if(v.length<2){setRn('');return}setRn('نتثبتو من الاسم...','#c8bfa6');rnTimer=setTimeout(async()=>{if(!window.RLBOARD||!RLBOARD.checkNameAvailable){setRn('');return}const chk=await RLBOARD.checkNameAvailable(v,'');if(rnIn.value.replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim()!==v)return;if(chk&&chk.available===false)setRn('هاذ الاسم مستعمل من قبل، بدّل حرف أو رقم','#fca5a5');else if(chk&&!chk.offline)setRn('الاسم متاح','#6ee7b7');else setRn('')},350)};
+const setMode=m=>{
+  mode=m;
+  q('#tab-reg').classList.toggle('on',m==='reg');
+  q('#tab-log').classList.toggle('on',m==='log');
+  rfLbl.style.display=m==='reg'?'block':'none';
+  rnBtn.textContent=m==='reg'?'إنشاء الحساب والبدء':'تسجيل الدخول';
+  setRn('');
+};
+q('#tab-reg').onclick=()=>setMode('reg');
+q('#tab-log').onclick=()=>setMode('log');
+q('#oa-g').onclick=()=>_startOAuth('google',false);
+q('#oa-f').onclick=()=>_startOAuth('facebook',false);
+rnIn.oninput=()=>{
+  clearTimeout(rnTimer);
+  if(mode!=='reg'){setRn('');return}
+  const v=_cleanNm(rnIn.value);
+  if(v.length<2){setRn('');return}
+  setRn('نتثبتو من الاسم...','#c8bfa6');
+  rnTimer=setTimeout(async()=>{
+    if(mode!=='reg'||!window.RLBOARD||!RLBOARD.checkNameAvailable){setRn('');return}
+    const chk=await RLBOARD.checkNameAvailable(v,'');
+    if(_cleanNm(rnIn.value)!==v||mode!=='reg')return;
+    if(chk&&chk.available===false)setRn('هاذ الاسم مستعمل — إذا متاعك اضغط "عندي حساب"','#fca5a5');
+    else if(chk&&!chk.offline)setRn('الاسم متاح','#6ee7b7');
+    else setRn('');
+  },350);
+};
 q('#rf').onchange=()=>{const f=q('#rf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8)};i.src=URL.createObjectURL(f)};
-rnBtn.onclick=async()=>{const nm=q('#rn').value.replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim(),pw=q('#rp').value;if(!nm||pw.length<4)return toast('اكتب اسمك ومدباس من 4 حروف على الأقل');
-rnBtn.disabled=true;
-const hex=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-const h=await hex('rami|'+nm+'|'+pw);
-const sk=(!localStorage.friends||localStorage.friends=='{}')?h:(JSON.parse(localStorage.skey||'null')||h);
-const pid=(await hex(sk)).slice(0,16),ptok=await hex('rl:'+sk);
-if(window.RLBOARD&&RLBOARD.checkNameAvailable){
-  const chk=await RLBOARD.checkNameAvailable(nm,'');
-  if(chk&&chk.available===false){rnBtn.disabled=false;setRn('هاذ الاسم مستعمل من قبل، بدّل حرف أو رقم','#fca5a5');return toast('هاذ الاسم مستعمل من قبل، لازم اسم مختلف ولو بحرف أو رقم')}
-}
-if(window.RLBOARD&&RLBOARD.reserveName){
-  const rs=await RLBOARD.reserveName(nm,pid,ptok);
-  if(rs&&rs.taken){rnBtn.disabled=false;setRn('هاذ الاسم مستعمل من قبل، بدّل حرف أو رقم','#fca5a5');return toast('هاذ الاسم مستعمل من قبل، لازم اسم مختلف ولو بحرف أو رقم')}
-}
-if(!localStorage.friends||localStorage.friends=='{}')localStorage.skey=JSON.stringify(h);
-localStorage.rnm=nm;localStorage.acct=h;location.reload()};
+rpIn.onkeydown=e=>{if(e.key==='Enter')rnBtn.click()};
+rnBtn.onclick=async()=>{
+  const nm=_cleanNm(rnIn.value),pw=rpIn.value;
+  if(!nm||pw.length<4)return toast('اكتب اسمك ومدباس من 4 حروف على الأقل');
+  rnBtn.disabled=true;
+  try{
+    const h=await _sha('rami|'+nm+'|'+pw);
+    if(mode==='log'){
+      const pid=(await _sha(h)).slice(0,16),ptok=await _sha('rl:'+h);
+      if(!_sbReady()){toast('تأكد من الاتصال بالانترنت وجرّب مرة أخرى');return}
+      const r=await fetch(_sbCfg().url+'/rest/v1/rpc/rl_verify_login',{method:'POST',headers:_sbHdr(),body:JSON.stringify({p_id:pid,p_token:ptok})});
+      if(r.status===404){setRn('يلزم تشغيل ملف supabase-auth-oauth.sql في Supabase أولاً','#fde68a');return toast('ميزة تسجيل الدخول مازال ما تفعّلتش في السيرفر')}
+      if(!r.ok)throw new Error('http');
+      const res=await r.json();
+      if(!res||!res.ok){
+        setRn('الاسم أو المدباس غالط — تأكد منهم ولا ادخل بـ Google/Facebook','#fca5a5');
+        return toast('الاسم أو المدباس غالط');
+      }
+      if(res.banned===true){_showOAuthBan(res);return}
+      _applyAuthSession({skey:h,name:res.name||nm,public_id:res.public_id,avatar:res.avatar,wallet:res.wallet,provider:res.provider||'local',email:res.email||'',is_new:false},res.provider||'local',false);
+      localStorage.acct=h;
+      toast('مرحباً برجوعك '+(res.name||nm));
+      setTimeout(()=>location.reload(),300);
+      return;
+    }
+    const sk=(!localStorage.friends||localStorage.friends=='{}')?h:(JSON.parse(localStorage.skey||'null')||h);
+    const pid=(await _sha(sk)).slice(0,16),ptok=await _sha('rl:'+sk);
+    if(window.RLBOARD&&RLBOARD.checkNameAvailable){
+      const chk=await RLBOARD.checkNameAvailable(nm,'');
+      if(chk&&chk.available===false){setRn('هاذ الاسم مستعمل — إذا متاعك اضغط "عندي حساب"','#fca5a5');return toast('هاذ الاسم مستعمل من قبل، بدّل حرف أو اضغط عندي حساب')}
+    }
+    if(window.RLBOARD&&RLBOARD.reserveName){
+      const rs=await RLBOARD.reserveName(nm,pid,ptok);
+      if(rs&&rs.taken){setRn('هاذ الاسم مستعمل — إذا متاعك اضغط "عندي حساب"','#fca5a5');return toast('هاذ الاسم مستعمل من قبل، بدّل حرف أو اضغط عندي حساب')}
+    }
+    if(!localStorage.friends||localStorage.friends=='{}')localStorage.skey=JSON.stringify(h);
+    localStorage.rnm=nm;localStorage.acctn=nm;localStorage.acct=h;localStorage.acct_provider='local';
+    location.reload();
+  }catch(_){
+    toast('صار خطأ في الاتصال، عاود جرّب');
+  }finally{
+    rnBtn.disabled=false;
+  }
+};
+})();
 })();
 
 // بوت يعوّض اللي قطع + إصلاح 15 ورقة (بلا وقت محدد للدور: كل واحد يلعب على راحتو)

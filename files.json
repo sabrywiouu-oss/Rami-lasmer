@@ -1,6 +1,6 @@
 {
   "files": {
-    "/": 7,
+    "/": 8,
     "/manifest.json": 1,
     "/icon.png": 3,
     "/ace_of_spades.png": 1,
@@ -57,7 +57,7 @@
     "/king_of_clubs2.png": 1,
     "/red_joker.png": 1,
     "/black_joker.png": 1,
-    "/enhancements.css": 9,
+    "/enhancements.css": 10,
     "/enhancements.js": 9,
     "/avatar_default.jpg": 1,
     "/logo.png": 1,
