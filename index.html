@@ -672,7 +672,7 @@ function rev(o,P){if(o&&typeof o=='object')for(const k in o){const v=o[k];if(v&&
 function sync(){if(!ONL||!HOST||!G||!ST)return;clearTimeout(sy);sy=setTimeout(()=>bc({t:'state',st:ser()}),60)}
 function recv(j){const o=G,g=JSON.parse(j);rev(g,g.P);g.sel=o&&o.sel||new Set();if(o&&o.P[MY]&&g.P[MY])g.P[MY].ord=o.P[MY].ord;S={...g.S,name:S.name,table:S.table};if(g.tm){if(LTN<0)LTN=g.tm.n;else if(g.tm.n>LTN){LTN=g.tm.n;const mm=g.tm.m.filter(x=>x.all||g.tm.to==MY).map(x=>x.t);if(mm.length)toast(mm.join(' — '))}}else if(LTN<0)LTN=0;G=g;$('#mo').innerHTML=g.mod?`<div class="md"><div class="mc">${g.mod}</div></div>`:'';render()}
 function stopRoom(){if(!ONL)return;LTN=-1;try{if(HOST)bc({t:'end'})}catch(e){}try{HC&&HC.close()}catch(e){}try{PEER&&PEER.destroy()}catch(e){}PEER=null;CONNS=[];HC=null;PL=[];ONL=0;HOST=1;MY=0;RC=null;ST=0;G=null;$('#mo').innerHTML=''}
-function home(){stopRoom();G=null;document.body.classList.remove('ing');modal('');$('#hn').value=S.name;$('#home').style.display='flex'}
+function home(preserveResume){if(!preserveResume)try{localStorage.removeItem('last')}catch(e){}stopRoom();G=null;document.body.classList.remove('ing');modal('');$('#hn').value=S.name;$('#home').style.display='flex'}
 function hideHome(){$('#home').style.display='none'}
 function tbGrid(){return `<div class="tg">${T.map((x,i)=>`<div class="sw2${S.table==i?' on':''}" onclick="setTbl(${i})"><div class="pv" style="background:${x[1]};border-color:${x[2]}"><span>♠ ♥</span></div><b>${x[0]}</b></div>`).join('')}</div>`}
 function setTbl(i){S.table=i;try{localStorage.tbl=i}catch(e){}if(G){render();themes()}else setup()}
@@ -686,7 +686,8 @@ modal(`<h3>${BM?RLI('bot',20)+' العب ضد بوت':RLI('users',20)+' إنشا
 <div class="setup-sec"><h4>اختر الطاولة</h4>${tbGrid()}</div>
 <div class="setup-actions">${BM?`<button class="bt teal" onclick="startBot()">${RLI('bot',17)} ابدا ضد البوت</button>`:`<button class="bt" onclick="mkRoom()">${RLI('plus',17)} أنشئ الغرفة (كود 4 أرقام)</button><button class="bt gold" onclick="quickPlay()">${RLI('bolt',17)} لعب سريع (طاولة عامّة)</button>`}<button class="bt g" onclick="home()">رجوع</button></div>`)}
 function copyCode(){const c=String(RC||'');if(!c)return;try{navigator.clipboard.writeText(c).then(()=>toast('تم نسخ الكود: '+c)).catch(()=>toast('كود الغرفة: '+c))}catch(_){toast('كود الغرفة: '+c)}}
-function lobby(){hideHome();modal(`<h3>${QP?RLI('bolt',20)+' طاولة عامّة (لعب سريع)':RLI('users',20)+' الغرفة'}</h3><div class="room-code">${RC}</div><button class="bt gold" onclick="copyCode()">${RLI('copy',16)} نسخ الكود</button><h4>${UID==OWN?'اعطي الكود هذا لصحابك':'نستناو الهوست يبدا اللعبة...'}</h4><div class="lobby-list">${LIVE().map(x=>`<div class="lobby-pl"><span>${RLI('user',16)} ${cl(x.name)||'لاعب'}</span>${x.id==UID?'<small>أنت</small>':''}</div>`).join('')}</div><div class="setup-actions">${UID==OWN?`<button class="bt" onclick="startOnline()">${RLI('play',17)} ابدا اللعبة (${LIVE().length} لاعبين)</button>`:''}<button class="bt g" onclick="home()">خروج</button></div>`)}
+let quickWasFull=false;
+function lobby(){const count=LIVE().length,needed=S.n||4,full=count>=needed;if(QP&&full&&!quickWasFull)toast('الطاولة تعمّرت — باش تبدأ اللعبة');quickWasFull=QP&&full;hideHome();modal(`<h3>${QP?RLI('bolt',20)+' طاولة عامّة (لعب سريع)':RLI('users',20)+' الغرفة'}</h3><div class="room-code">${RC}</div><button class="bt gold" onclick="copyCode()">${RLI('copy',16)} نسخ الكود</button><h4>${count}/${needed} لاعبين ${full?'· الطاولة تعمّرت':UID==OWN?'· اعطي الكود لصحابك':'· نستناو الهوست يبدا اللعبة...'}</h4><div class="lobby-list">${LIVE().map(x=>`<div class="lobby-pl"><span>${RLI('user',16)} ${cl(x.name)||'لاعب'}</span>${x.id==UID?'<small>أنت</small>':''}</div>`).join('')}</div><div class="setup-actions">${UID==OWN?`<button class="bt" onclick="startOnline()">${RLI('play',17)} ابدا اللعبة (${count} لاعبين)</button>`:''}<button class="bt g" onclick="home()">خروج</button></div>`)}
 function hostConn(conn){
 conn.on('data',m=>{if(!m)return;
 if(m.t=='join'){const uid=String(m.uid||'').replace(/[^\w]/g,'').slice(0,16),nm=cl(m.name)||'لاعب';if(!uid)return;
@@ -708,12 +709,12 @@ else if(m.t=='end'){toast('الهوست خرج من الغرفة');home()}}
 let OWN='',MK=0,QP=0,RM=0;
 const KEY=()=>{let k;try{k=JSON.parse(localStorage.skey)}catch(e){}if(!k){k=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.skey=JSON.stringify(k)}return k};
 async function mkRoom(){MK={...S};QP=0;await joinRoom(String(1000+Math.random()*9000|0));MK=0}
-async function quickPlay(){if(!window.Peer)return toast('مكتبة الاتصال ما تحملتش — تأكد من الانترنت');stopRoom();toast('نلوّجو على طاولة عامّة...');let pe=null,cn=null;
+async function quickPlay(){quickWasFull=false;if(!window.Peer)return toast('مكتبة الاتصال ما تحملتش — تأكد من الانترنت');stopRoom();toast('نلوّجو على طاولة عامّة...');let pe=null,cn=null;
 try{pe=await new Promise((ok,ko)=>{let op=0;const p=new Peer(ICE);p.on('open',()=>{op=1;ok(p)});p.on('error',e=>{if(!op)ko(e)})});
 cn=await new Promise((ok,ko)=>{let d=0;const f=(fn,v)=>{if(!d){d=1;clearTimeout(t);fn(v)}},t=setTimeout(()=>f(ko,{type:'timeout'}),12000),x=pe.connect(PEERS+'0000',{reliable:true});x.on('open',()=>f(ok,x));x.on('error',e=>f(ko,e));pe.on('error',e=>f(ko,e))})}
 catch(e){try{pe&&pe.destroy()}catch(_){}return toast('ما نجمناش نتصلو بالسيرفر — تأكد من الانترنت')}
 PEER=pe;HC=cn;RC='0000';ONL=1;HOST=0;ST=0;LTN=-1;PL=[];QP=1;
-cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالسيرفر');home()}});
+cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالسيرفر — تنجم ترجع للطاولة');home(true)}});
 pe.on('error',e=>console.error(e));cn.send({t:'quick',code:'0000',key:KEY(),name:S.name||'لاعب',S:{n:S.n||4,target:S.target||501,mane:S.mane||71,zlaa:!!S.zlaa,fav:!!S.fav}})}
 function rematch(){if(!ONL)return startBot();if(RM)return;RM=1;const bt=$('#rm-bt'),st=$('#rm-st');if(bt){bt.disabled=true;bt.innerHTML=RLI('clock',15)+' نستناو الباقي...'}if(st)st.textContent='بعثنا طلب إعادة اللعب...';if(HC&&HC.open)HC.send({t:'rematch'});else toast('انقطع الاتصال')}
 async function joinRoom(c){c=String(c||'').trim();if(!window.Peer)return toast('مكتبة الاتصال ما تحملتش — تأكد من الانترنت');if(!/^\d{4}$/.test(c))return toast('الكود 4 أرقام');
@@ -722,7 +723,7 @@ try{pe=await new Promise((ok,ko)=>{let op=0;const p=new Peer(ICE);p.on('open',()
 cn=await new Promise((ok,ko)=>{let d=0;const f=(fn,v)=>{if(!d){d=1;clearTimeout(t);fn(v)}},t=setTimeout(()=>f(ko,{type:'timeout'}),12000),x=pe.connect(PEERS+c,{reliable:true});x.on('open',()=>f(ok,x));x.on('error',e=>f(ko,e));pe.on('error',e=>f(ko,e))})}
 catch(e){try{pe&&pe.destroy()}catch(_){}return toast(e&&e.type=='peer-unavailable'?'الغرفة هذي ما لقيناهاش':e&&e.type=='timeout'?'ما نجمتش نتصل بالغرفة — جرّب مرة أخرى':'ما نجمتش ندخل — تأكد من الكود والانترنت')}
 PEER=pe;HC=cn;RC=c;ONL=1;HOST=0;ST=0;LTN=-1;PL=[];
-cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالهوست');home()}});
+cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالهوست — تنجم ترجع للطاولة');home(true)}});
 pe.on('error',e=>console.error(e));cn.send({t:'join',code:c,key:KEY(),create:MK,name:S.name||'لاعب'})}
 function startOnline(){if(PL.length<2)return toast('لازمك لاعب زيادة');HC&&HC.send({t:'go'})}
 function newGame(L){hideHome();G={P:L.map(x=>({name:x.name,score:0,hand:[],pend:[],melded:0,bot:x.bot})),S:{...S},dealer:-1,vote:0,chat:[],sel:new Set()};deal(1)}
@@ -837,7 +838,7 @@ if(ref!==el.nextSibling)h.insertBefore(el,ref);const r=el.getBoundingClientRect(
 const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){$('#hand').dataset.k='';const g=e.type=='pointerup'&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.m!=null);
 if(g&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>G&&render());
-home();
+home(true);
 </script><script src="/enhancements.js?v=14"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=9"></script><script>
 if('serviceWorker' in navigator&&'caches' in window){
 navigator.serviceWorker.register('/sw.js').catch(()=>{});
