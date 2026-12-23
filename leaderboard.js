@@ -156,7 +156,7 @@ const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
 const addUI=(p,i,me)=>{const r=rel(p.player_id,me);if(r==='me')return'';if(r==='friend')return`<span class="rl-st ok">${_I('check',13)} Friends</span>`;if(r==='sent')return`<span class="rl-st">${_I('clock',13)} Request sent</span>`;return`<button class="rl-add" onclick="event.stopPropagation();RLBOARD.add(${i})">${_I('plus',13)} Add</button>`};
 function html(kind,rows,me,note,q){
   const tab=(k,l)=>`<button class="rl-tab${kind===k?' on':''}" onclick="RLBOARD.open('${k}')">${l}</button>`;
-  const sb=`<div class="rl-sb"><input id="rl-q" maxlength="20" placeholder="ابحث عن لاعب بالاسم" value="${safe(q||'')}" onkeydown="if(event.key==='Enter')RLBOARD.search()"><button onclick="RLBOARD.search()">${_I('search',15)} بحث</button></div>`;
+  const sb=`<div class="rl-sb"><input id="rl-q" maxlength="20" placeholder="ابحث بالاسم أو رقم ID" value="${safe(q||'')}" onkeydown="if(event.key==='Enter')RLBOARD.search()"><button onclick="RLBOARD.search()">${_I('search',15)} بحث</button></div>`;
   let body;
   if(note)body=`<div class="rl-note">${note}</div>`;
   else if(!rows.length)body='<div class="rl-note">ما فما حتى لاعب مسجل توا. العب مباراة أونلاين كاملة باش يظهر اسمك هنا.</div>';
@@ -170,8 +170,12 @@ function html(kind,rows,me,note,q){
 function profileHtml(p,i){
   const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:_I('cards',38);
   const st=(l,v)=>`<div class="rl-s"><small>${l}</small><b>${v}</b></div>`;
-  const repBtn=rel(p.player_id,lastMe)==='me'?'':`<button class="rl-rep" onclick="event.stopPropagation();RLBOARD.reportPlayer(${i})">${_I('flag',14)} إبلاغ</button>`;
-  return `<div class="rl-panel"><div class="rl-pf"><div class="rl-a big">${av}</div><b>${safe(p.player_name)}</b></div><div class="rl-stats">${st(_I('star',13)+' المستوى',lvl(p.xp))}${st(_I('xp',13)+' XP',+p.xp||0)}${st(_I('cards',13)+' الطرح',+p.rounds||0)}${st(_I('clock',13)+' وقت اللعب',dur(p.play_seconds))}${st(_I('play',13)+' مباريات أونلاين',+p.games||0)}${st(_I('trophy',13)+' انتصارات',+p.wins||0)}</div><div class="rl-act">${addUI(p,i,lastMe)}${repBtn}</div><button class="bt" style="width:100%;margin-top:12px" onclick="RLBOARD.back()">رجوع</button></div>`;
+  const pid=/^\d+$/.test(String(p.public_id||''))?String(p.public_id):'';
+  const idRow=pid?`<button type="button" class="rl-idchip" onclick="event.stopPropagation();RLBOARD.copyId('${pid}')"><span>ID: <b>${pid}</b></span>${_I('copy',14)}<small>نسخ</small></button>`:'';
+  const isMe=rel(p.player_id,lastMe)==='me';
+  const sendBtn=isMe?'':`<button class="rl-sendb" onclick="event.stopPropagation();RLBOARD.transferPlayer(${i})">${_I('coin',14)} بعث فلوس</button>`;
+  const repBtn=isMe?'':`<button class="rl-rep" onclick="event.stopPropagation();RLBOARD.reportPlayer(${i})">${_I('flag',14)} إبلاغ عن عضو</button>`;
+  return `<div class="rl-panel"><div class="rl-pf"><div class="rl-a big">${av}</div><b>${safe(p.player_name)}</b>${idRow}</div><div class="rl-stats">${st(_I('star',13)+' المستوى',lvl(p.xp))}${st(_I('xp',13)+' XP',+p.xp||0)}${st(_I('cards',13)+' الطرح',+p.rounds||0)}${st(_I('clock',13)+' وقت اللعب',dur(p.play_seconds))}${st(_I('play',13)+' مباريات أونلاين',+p.games||0)}${st(_I('trophy',13)+' انتصارات',+p.wins||0)}</div><div class="rl-act">${addUI(p,i,lastMe)}${sendBtn}${repBtn}</div><button class="bt" style="width:100%;margin-top:12px" onclick="RLBOARD.back()">رجوع</button></div>`;
 }
 function show(h){
   modal(h);
@@ -307,7 +311,9 @@ function openReport(targetId,targetName){
   show(`<div class="rl-panel"><h3>${_I('flag',18)} إرسال ريبورد</h3>${head}
     <label class="rl-lbl">السبب</label>
     <select id="rl-rep-r" class="rl-in">
-      <option value="غش / تلاعب">غش / تلاعب</option>
+      <option value="هاكر كشف أوراق">هاكر كشف أوراق</option>
+      <option value="هاكر زيادة مال">هاكر زيادة مال</option>
+      <option value="غش / تلاعب">غش / تلاعب آخر</option>
       <option value="إساءة / كلام غير لائق">إساءة / كلام غير لائق</option>
       <option value="مشكلة تقنية في اللعبة">مشكلة تقنية في اللعبة</option>
       <option value="اقتراح أو طلب مساعدة">اقتراح أو طلب مساعدة</option>
@@ -330,7 +336,223 @@ async function sendReport(){
   if(ok){modal('');say('وصل الريبورد متاعك للإدارة، شكراً!')}
   else say(adminRpcReady?'تعذّر الإرسال توا (يمكن وصلت للحد: 5 بلاغات بالساعة)':'ميزة البلاغات مازال ما تفعّلتش في السيرفر');
 }
-window.RLBOARD={open,player,back,add,search,syncProfile,syncWallet,pullWallet,queueWallet,checkNameAvailable,reserveName,normName,submitReport,claimGifts,openReport,reportPlayer,sendReport,walletReady:()=>ready()&&walletSupported};
+/* ---------- المعرّف الرقمي (ID أرقام فقط) + النسخ ---------- */
+const PUB_KEY='rl_public_id_v1';
+let pubIdRpcReady=true;
+function getCachedPublicId(){
+  try{const v=String(localStorage.getItem(PUB_KEY)||'');return /^\d+$/.test(v)?v:''}catch(_){return''}
+}
+async function fetchMyPublicId(force){
+  const cached=getCachedPublicId();
+  if(cached&&!force)return cached;
+  if(!ready()||!pubIdRpcReady)return cached;
+  try{
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_my_public_id',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:await myId(),p_token:await myToken()})});
+    if(r.status===404){pubIdRpcReady=false;return cached}
+    if(!r.ok)return cached;
+    const v=await r.json();
+    const s=v!=null?String(v):'';
+    if(/^\d+$/.test(s)){try{localStorage.setItem(PUB_KEY,s)}catch(_){}return s}
+    return cached;
+  }catch(_){return cached}
+}
+function copyId(val){
+  const s=String(val||'').trim();if(!s)return;
+  const done=()=>say('تم نسخ ID: '+s);
+  const fb=()=>{try{const t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;opacity:0;top:-99px';document.body.appendChild(t);t.focus();t.select();document.execCommand('copy');t.remove();done()}catch(_){say('ID: '+s)}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(done).catch(fb);
+  else fb();
+}
+/* ---------- تحويل الكوينز بين الأصحاب ---------- */
+let transferRpcReady=true,trfTarget={id:'',name:'',pub:''},trfSending=false,trfPending=null;
+const TRF_ERR={
+  unauthorized:'تعذّر التحقق من حسابك، عاود افتح اللعبة وجرّب.',
+  amount_too_small:'أقل مبلغ للتحويل هو 10 كوينز.',
+  amount_too_large:'أقصى مبلغ في التحويل الواحد هو 5000 كوينز.',
+  numeric_id_not_ready:'المعرّف الرقمي مازال ما تفعّلش في السيرفر (شغّل supabase-numeric-id.sql).',
+  invalid_target:'رقم ID غير صحيح (لازم أرقام فقط، مثال: 100002).',
+  player_not_found:'ما لقيناش لاعب بهاذ الرقم.',
+  self_transfer:'ما تنجمش تبعث فلوس لروحك!',
+  cooldown:'استنّى 10 ثواني قبل تحويل جديد.',
+  hourly_limit:'وصلت للحد: أقصى 10 تحويلات في الساعة.',
+  daily_limit:'وصلت للحد اليومي للتحويلات (10,000 كوينز/يوم).',
+  insufficient_funds:'رصيدك ما يكفيش للتحويل هاذا.',
+  account_banned:'حسابك محظور وما تنجمش تبعث فلوس.',
+  target_banned:'هاذ اللاعب محظور وما ينجمش يستقبل فلوس توا.'
+};
+const myCoins=()=>{try{if(window.LASMER&&LASMER.getBalance)return LASMER.getBalance();const p=LS('lasmer_profile_v2',{})||{};return Math.max(0,Math.floor(+p.coins||0))}catch(_){return 0}};
+async function sendCoins(target,amount,message){
+  if(!ready())return{ok:false,error:'الخدمة باش تخدم يلزم تفعيل Supabase.'};
+  if(!transferRpcReady)return{ok:false,error:'ميزة تحويل الكوينز مازال ما تفعّلتش في السيرفر.'};
+  try{
+    await syncProfile().catch(()=>{});
+    await syncWallet().catch(()=>{});
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_send_coins',{
+      method:'POST',
+      headers:hdr(),
+      body:JSON.stringify({
+        p_id:await myId(),
+        p_token:await myToken(),
+        p_target:String(target||'').trim(),
+        p_amount:Math.floor(+amount||0),
+        p_message:String(message||'').trim().slice(0,120)
+      })
+    });
+    if(r.status===404){transferRpcReady=false;return{ok:false,error:'ميزة تحويل الكوينز مازال ما تفعّلتش في السيرفر.'}}
+    if(!r.ok)return{ok:false,error:'تعذّر التحويل توا، تأكد من الانترنت وجرّب.'};
+    const res=await r.json();
+    if(res&&res.ok){
+      if(window.LASMER&&LASMER.setBalance&&typeof res.new_balance==='number')LASMER.setBalance(res.new_balance);
+      return{ok:true,data:res};
+    }
+    const code=(res&&res.error)||'';
+    let msg=TRF_ERR[code]||'ما نجمناش نبعثو الفلوس توا.';
+    if(code==='daily_limit'&&typeof res.remaining==='number')msg='الباقي من حدّك اليومي: '+res.remaining+' كوينز.';
+    if(code==='insufficient_funds'&&typeof res.balance==='number')msg='رصيدك في السيرفر: '+res.balance+' كوينز (ما يكفيش).';
+    return{ok:false,error:msg};
+  }catch(_){return{ok:false,error:'انقطع الاتصال، عاود جرّب بعد لحظة.'}}
+}
+async function fetchMyTransfers(){
+  if(!ready()||!transferRpcReady)return[];
+  try{
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_my_transfers',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:await myId(),p_token:await myToken()})});
+    if(r.status===404){transferRpcReady=false;return[]}
+    if(!r.ok)return[];
+    const rows=await r.json();
+    return Array.isArray(rows)?rows:[];
+  }catch(_){return[]}
+}
+function openTransfer(targetId,targetName,targetPubId){
+  addStyle();
+  const idOk=targetId&&/^[0-9a-f]{16}$/.test(String(targetId))?String(targetId):'';
+  const pubOk=/^\d+$/.test(String(targetPubId||''))?String(targetPubId):'';
+  trfTarget={id:idOk,name:String(targetName||'').slice(0,20),pub:pubOk};
+  trfPending=null;
+  if(typeof modal!=='function')return;
+  if(!ready()){show(`<div class="rl-panel"><h3>${_I('coin',18)} تحويل الكوينز</h3><div class="rl-note">التحويل يخدم وقت يتفعّل Supabase.</div><button class="bt" style="width:100%" onclick="modal('')">رجوع</button></div>`);return}
+  const bal=myCoins();
+  const hasTarget=!!(trfTarget.id||trfTarget.pub);
+  const toBox=hasTarget
+    ? `<div class="rl-rep-to">${_I('user',15)} إلى: <b>${safe(trfTarget.name||'لاعب')}</b>${trfTarget.pub?` <span class="rl-to-id">ID: ${safe(trfTarget.pub)}</span>`:''}</div>`
+    : `<label class="rl-lbl">رقم ID متاع صاحبك (أرقام فقط)</label><input id="rl-trf-to" class="rl-in" inputmode="numeric" maxlength="12" placeholder="مثال: 100002" dir="ltr" style="text-align:center">`;
+  show(`<div class="rl-panel">
+    <h3>${_I('coin',18)} بعث فلوس لصاحبك</h3>
+    <div class="rl-bal-row"><span>رصيدك الحالي</span><b>${_I('coin',15)} <span id="rl-trf-bal">${bal}</span></b></div>
+    ${toBox}
+    <label class="rl-lbl">المبلغ (من 10 إلى 5000)</label>
+    <input id="rl-trf-amt" class="rl-in" type="number" inputmode="numeric" min="10" max="5000" value="100" dir="ltr" style="text-align:center">
+    <div class="rl-presets">${[50,100,250,500,1000].map(v=>`<button type="button" onclick="RLBOARD.setTransferAmount(${v})">${v}</button>`).join('')}</div>
+    <label class="rl-lbl">رسالة قصيرة (اختياري)</label>
+    <input id="rl-trf-msg" class="rl-in" maxlength="120" placeholder="مثلاً: مبروك يا بطل">
+    <div id="rl-trf-err" class="rl-trf-err" style="display:none"></div>
+    <div id="rl-trf-cfm" class="rl-trf-cfm" style="display:none"></div>
+    <button id="rl-trf-go" class="bt gold" style="width:100%;margin-top:10px" onclick="RLBOARD.confirmTransfer()">${_I('coin',15)} بعث الفلوس</button>
+    <button type="button" class="bt g" style="width:100%;margin-top:7px" onclick="RLBOARD.toggleTransferLog()">${_I('history',15)} سجل التحويلات</button>
+    <div id="rl-trf-log" style="display:none;margin-top:8px"></div>
+    <button class="bt g" style="width:100%;margin-top:7px" onclick="modal('')">رجوع</button>
+  </div>`);
+}
+function transferPlayer(i){
+  const p=lastRows[i];if(!p)return;
+  const pid=/^\d+$/.test(String(p.public_id||''))?String(p.public_id):'';
+  openTransfer(p.player_id,p.player_name,pid);
+}
+function setTransferAmount(v){const e=document.getElementById('rl-trf-amt');if(e)e.value=String(v);trfPending=null;const c=document.getElementById('rl-trf-cfm');if(c)c.style.display='none'}
+function showTrfErr(msg){const e=document.getElementById('rl-trf-err');if(!e)return;if(!msg){e.style.display='none';e.textContent='';return}e.style.display='block';e.textContent=msg}
+function confirmTransfer(){
+  showTrfErr('');
+  const amtEl=document.getElementById('rl-trf-amt'),toEl=document.getElementById('rl-trf-to'),msgEl=document.getElementById('rl-trf-msg'),cfm=document.getElementById('rl-trf-cfm');
+  const rawTarget=trfTarget.id||trfTarget.pub||(toEl?toEl.value.trim():'');
+  const amt=Math.floor(+(amtEl&&amtEl.value)||0);
+  const msg=(msgEl&&msgEl.value||'').trim().slice(0,120);
+  if(!rawTarget||(!/^\d{1,12}$/.test(rawTarget)&&!/^[0-9a-f]{16}$/.test(rawTarget)))return showTrfErr(TRF_ERR.invalid_target);
+  if(amt<10)return showTrfErr(TRF_ERR.amount_too_small);
+  if(amt>5000)return showTrfErr(TRF_ERR.amount_too_large);
+  if(amt>myCoins())return showTrfErr(TRF_ERR.insufficient_funds);
+  trfPending={target:rawTarget,amount:amt,message:msg};
+  const label=trfTarget.name||('ID '+rawTarget);
+  if(!cfm)return submitTransfer();
+  cfm.style.display='block';
+  cfm.innerHTML=`<div>متأكد تحب تبعث <b>${amt} قطعة</b> لـ <b>${safe(label)}</b>؟</div><div class="rl-cfm-btns"><button type="button" class="bt gold" onclick="RLBOARD.submitTransfer()">${_I('check',14)} أيوه، ابعث</button><button type="button" class="bt g" onclick="document.getElementById('rl-trf-cfm').style.display='none'">إلغاء</button></div>`;
+}
+async function submitTransfer(){
+  if(trfSending||!trfPending)return;
+  showTrfErr('');
+  const btn=document.getElementById('rl-trf-go'),cfm=document.getElementById('rl-trf-cfm');
+  trfSending=true;if(btn)btn.disabled=true;if(cfm)cfm.style.display='none';
+  const res=await sendCoins(trfPending.target,trfPending.amount,trfPending.message);
+  trfSending=false;if(btn)btn.disabled=false;
+  if(!res.ok)return showTrfErr(res.error);
+  const d=res.data||{};
+  trfPending=null;
+  const balEl=document.getElementById('rl-trf-bal');if(balEl)balEl.textContent=String(myCoins());
+  if(window.LASMER&&LASMER.sfx)LASMER.sfx('manaa');
+  if(window.LASMER&&LASMER.confetti)LASMER.confetti('small');
+  modal('');
+  say('تبعثت '+d.amount+' قطعة لـ '+(d.target_name||'صاحبك')+'!');
+}
+async function toggleTransferLog(){
+  const box=document.getElementById('rl-trf-log');if(!box)return;
+  if(box.style.display!=='none'){box.style.display='none';return}
+  box.style.display='block';
+  box.innerHTML='<div class="rl-note" style="padding:10px">نحمّلو السجل...</div>';
+  const rows=await fetchMyTransfers();
+  if(!rows.length){box.innerHTML='<div class="rl-note" style="padding:10px">مازال ما ثمّاش تحويلات.</div>';return}
+  box.innerHTML='<div class="rl-tlog">'+rows.map(r=>{
+    const out=r.dir==='out';
+    const dt=r.created_at?new Date(r.created_at).toLocaleDateString('ar-TN',{month:'short',day:'numeric'}):'';
+    return `<div class="rl-trow ${out?'out':'in'}"><div><b>${out?'إلى':'من'}: ${safe(r.peer_name||'لاعب')}</b><small>${dt}${r.message?' · '+safe(r.message):''}</small></div><span>${out?'-':'+'}${+r.amount||0}</span></div>`;
+  }).join('')+'</div>';
+}
+/* ---------- فحص الحظر وعرض شاشة الحظر ---------- */
+let statusRpcReady=true,banShown=false;
+function showBannedScreen(reason,until,by){
+  if(banShown)return;
+  banShown=true;
+  try{if(typeof HC!=='undefined'&&HC&&HC.close)HC.close()}catch(_){}
+  try{if(typeof PEER!=='undefined'&&PEER&&PEER.destroy)PEER.destroy()}catch(_){}
+  try{if(typeof modal==='function')modal('')}catch(_){}
+  const old=document.getElementById('rl-ban-screen');if(old)old.remove();
+  const isAuto=by==='anticheat';
+  let durTxt='حظر دائم من الإدارة';
+  if(until){
+    const d=new Date(until);
+    if(!isNaN(d.getTime()))durTxt='محظور إلى غاية: '+d.toLocaleString('ar-TN',{dateStyle:'medium',timeStyle:'short'});
+  }else if(isAuto){
+    durTxt='حظر دائم تلقائي (نظام الحماية)';
+  }
+  const el=document.createElement('div');
+  el.id='rl-ban-screen';
+  el.className='rl-ban-screen';
+  el.innerHTML=`<div class="rl-ban-card">
+    <div class="rl-ban-ico">${_I('lock',36)}</div>
+    <h2>تم حظر حسابك</h2>
+    <p class="rl-ban-sub">${isAuto?'تم إيقاف الحساب تلقائياً بواسطة نظام الحماية من الغش':'تم إيقاف هذا الحساب من طرف إدارة LASMER'}</p>
+    <div class="rl-ban-box">
+      <small>السبب</small>
+      <b>${safe(reason||'مخالفة قوانين اللعب العادل')}</b>
+    </div>
+    <div class="rl-ban-until">${_I('clock',14)} <span>${safe(durTxt)}</span></div>
+    <div class="rl-ban-note">إذا كنت ترى أن الحظر بالخطأ، تواصل مع إدارة LASMER عبر ديسكورد أو إنستغرام مع رقم ID متاعك.</div>
+  </div>`;
+  document.body.appendChild(el);
+  try{document.body.style.overflow='hidden'}catch(_){}
+}
+async function checkBanStatus(){
+  if(!ready()||!statusRpcReady||banShown)return false;
+  try{
+    const r=await fetch(CFG.url+'/rest/v1/rpc/rl_my_status',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:await myId(),p_token:await myToken()})});
+    if(r.status===404){statusRpcReady=false;return false}
+    if(!r.ok)return false;
+    const st=await r.json();
+    if(st&&st.banned===true){
+      showBannedScreen(st.banned_reason,st.banned_until,st.banned_by);
+      return true;
+    }
+    return false;
+  }catch(_){return false}
+}
+window.RLBOARD={open,player,back,add,search,syncProfile,syncWallet,pullWallet,queueWallet,checkNameAvailable,reserveName,normName,getCachedPublicId,fetchMyPublicId,copyId,submitReport,claimGifts,openReport,reportPlayer,sendReport,sendCoins,fetchMyTransfers,openTransfer,transferPlayer,setTransferAmount,confirmTransfer,submitTransfer,toggleTransferLog,checkBanStatus,showBannedScreen,walletReady:()=>ready()&&walletSupported};
 
 /* ---------- الأزرار في الصفحة الرئيسية + الستايل ---------- */
 function addStyle(){
@@ -360,9 +582,15 @@ function addStyle(){
   '.rl-act{text-align:center;margin-top:12px}.rl-act .rl-add{padding:11px 28px;font-size:15px}.rl-act .rl-st{display:inline-block;padding:9px 16px;font-size:14px}'+
   '.rl-a.big{width:88px;height:88px;font-size:38px}.rl-pf{display:grid;justify-items:center;gap:6px;padding:14px;margin-bottom:10px}.rl-pf b{font-size:20px}'+
   '.rl-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rl-s{display:grid;gap:3px;text-align:center;padding:11px 6px;border-radius:12px;background:#0e1a30cc;border:1px solid #d9ab5544}.rl-s small{color:#c8bfa6;font-size:12px}.rl-s b{font-size:17px;font-variant-numeric:tabular-nums}'+
-  '.rl-act{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}.rl-rep{border:1px solid #e8758c88;border-radius:10px;padding:9px 14px;background:#99304855;color:#ffd7df;font:700 13px Rubik,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px}'+
-  '.rl-rep-to{background:#0e1a30cc;border:1px solid #d9ab5544;border-radius:10px;padding:8px 10px;margin:6px 0 8px;font-size:13px;color:#f3d58a;display:flex;align-items:center;gap:6px}'+
-  '.rl-lbl{display:block;font-size:12px;color:#c8bfa6;margin:8px 0 4px}.rl-in{width:100%;box-sizing:border-box;background:#0e1a30;border:1.5px solid #d9ab5566;border-radius:10px;padding:9px 10px;color:#fff;font:600 13px Rubik,sans-serif}.rl-ta{min-height:82px;resize:vertical}';
+  '.rl-act{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}.rl-sendb{border:1.5px solid #ffe7a8;border-radius:10px;padding:9px 14px;background:linear-gradient(150deg,#b5842e,#6c4a18);color:#fff8e1;font:700 13px Rubik,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.rl-rep{border:1px solid #e8758c88;border-radius:10px;padding:9px 14px;background:#99304855;color:#ffd7df;font:700 13px Rubik,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px}'+
+  '.rl-rep-to{background:#0e1a30cc;border:1px solid #d9ab5544;border-radius:10px;padding:8px 10px;margin:6px 0 8px;font-size:13px;color:#f3d58a;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.rl-to-id{margin-inline-start:auto;font:700 11.5px Rubik,sans-serif;color:#c8bfa6;direction:ltr}'+
+  '.rl-bal-row{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;margin:6px 0;border-radius:12px;background:#0e1a30dd;border:1px solid #d9ab5566;font-size:13px;color:#c8bfa6}.rl-bal-row b{display:inline-flex;align-items:center;gap:5px;color:#ffe066;font-size:16px;font-variant-numeric:tabular-nums}'+
+  '.rl-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:6px}.rl-presets button{min-height:34px;border-radius:9px;border:1px solid #d9ab5566;background:#17223c;color:#f3d58a;font:700 12px Rubik,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}.rl-presets button:active{background:#6c4a18;color:#fff}'+
+  '.rl-trf-err{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid #e8758c99;background:#5c192b88;color:#ffd7df;font-size:12.5px;text-align:center}'+
+  '.rl-trf-cfm{margin-top:8px;padding:10px;border-radius:12px;border:1.5px solid #f3d58a;background:#0e1a30f0;color:#fff;font-size:13px;text-align:center;line-height:1.6}.rl-cfm-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}'+
+  '.rl-tlog{display:grid;gap:6px;max-height:170px;overflow:auto}.rl-trow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:#0e1a30cc;border:1px solid #d9ab5533;font-size:12px}.rl-trow div{display:grid;gap:2px;min-width:0}.rl-trow small{color:#c8bfa6;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl-trow span{font:800 14px Rubik,sans-serif;direction:ltr;font-variant-numeric:tabular-nums}.rl-trow.out span{color:#f3d58a}.rl-trow.in{border-color:#62c98c66}.rl-trow.in span{color:#6ee7b7}'+
+  '.rl-lbl{display:block;font-size:12px;color:#c8bfa6;margin:8px 0 4px}.rl-in{width:100%;box-sizing:border-box;background:#0e1a30;border:1.5px solid #d9ab5566;border-radius:10px;padding:9px 10px;color:#fff;font:600 13px Rubik,sans-serif}.rl-ta{min-height:82px;resize:vertical}'+
+  '.rl-idchip{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:6px 12px;border-radius:99px;border:1.5px solid #d9ab5599;background:#0b1528;color:#f3d58a;font:700 13px Rubik,sans-serif;direction:ltr;cursor:pointer;font-variant-numeric:tabular-nums}.rl-idchip b{color:#fff;letter-spacing:.04em}.rl-idchip small{font-size:11px;color:#c8bfa6;border-inline-start:1px solid #d9ab5544;padding-inline-start:6px}.rl-idchip:active{transform:scale(.96);filter:brightness(1.15)}';
   document.head.appendChild(s);
 }
 function addButtons(){
@@ -373,6 +601,6 @@ function addButtons(){
   b.innerHTML='<button class="rl-btn" onclick="RLBOARD.open(\'friends\')">'+_I('trophy',16)+' الترتيب</button>';
   home.insertBefore(b,home.querySelector('.hb'));
 }
-const init=()=>{addButtons();flush().catch(()=>{});setTimeout(()=>syncProfile().catch(()=>{}),3000);setTimeout(()=>{if(window.LASMER&&LASMER.pullCloud)LASMER.pullCloud()},3500);setTimeout(()=>claimGifts(true).catch(()=>{}),4500);setInterval(()=>{if(!document.hidden){syncProfile().catch(()=>{});claimGifts(false).catch(()=>{})}},20000)};
+const init=()=>{addButtons();flush().catch(()=>{});setTimeout(()=>checkBanStatus().catch(()=>{}),1500);setTimeout(()=>syncProfile().catch(()=>{}),3000);setTimeout(()=>fetchMyPublicId(false).catch(()=>{}),3600);setTimeout(()=>{if(window.LASMER&&LASMER.pullCloud)LASMER.pullCloud()},3500);setTimeout(()=>claimGifts(true).catch(()=>{}),4500);setInterval(()=>{if(!document.hidden){checkBanStatus().catch(()=>{});syncProfile().catch(()=>{});claimGifts(false).catch(()=>{})}},25000)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

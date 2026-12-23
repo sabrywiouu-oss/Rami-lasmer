@@ -184,6 +184,13 @@ main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:14px 14px calc(86p
 .modal-box h3{font-size:17px;font-weight:800;color:var(--gold2);display:flex;align-items:center;gap:8px}
 .modal-box p{font-size:13.5px;color:#d6e0f5;line-height:1.6}
 .modal-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ban-badge{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700;background:#ef44442b;color:#fecaca;border:1px solid #ef444488}
+.ban-badge.auto{background:#f59e0b2b;color:#fde68a;border-color:#f59e0b88}
+.mcard.is-banned{border-color:#ef4444aa;background:linear-gradient(160deg,#2c1624,#120d1e)}
+.ban-note{background:#ef44441a;border:1px solid #ef444455;border-radius:10px;padding:7px 10px;font-size:12px;color:#fecaca;line-height:1.5}
+.ac-card{background:linear-gradient(160deg,#2b1c2e,#101427);border:1px solid #f59e0b77;border-radius:16px;padding:13px;display:grid;gap:7px}
+.ac-card.critical{border-color:#ef4444aa}
+.m-acts{display:flex;gap:6px;flex-wrap:wrap}
 
 /* Responsive Desktop */
 @media(min-width:780px){
@@ -265,6 +272,7 @@ main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:14px 14px calc(86p
   <div class="modal-box">
     <h3 id="modal-title"></h3>
     <p id="modal-msg"></p>
+    <div id="modal-extra"></div>
     <div class="modal-acts">
       <button type="button" class="btn-gold" id="modal-ok">تأكيد</button>
       <button type="button" class="btn-ghost" id="modal-cancel">إلغاء</button>
@@ -302,7 +310,8 @@ const ICONS = {
   user:'<circle cx="12" cy="8.2" r="3.8" fill="url(#ag)"/><path d="M4.5 19.8c0-3.7 3.4-6.3 7.5-6.3s7.5 2.6 7.5 6.3" fill="none" stroke="url(#ag)" stroke-width="2" stroke-linecap="round"/>',
   dotOn:'<circle cx="12" cy="12" r="6" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>',
   clock:'<circle cx="12" cy="12" r="9" fill="none" stroke="url(#ac)" stroke-width="1.8"/><path d="M12 6.8V12l3.8 2.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
-  crown:'<path d="M3 17.5L5 7l4.4 4.2L12 5.5l2.6 5.7L19 7l2 10.5H3z" fill="url(#ag)" stroke="#fff4d2" stroke-width=".8" stroke-linejoin="round"/>'
+  crown:'<path d="M3 17.5L5 7l4.4 4.2L12 5.5l2.6 5.7L19 7l2 10.5H3z" fill="url(#ag)" stroke="#fff4d2" stroke-width=".8" stroke-linejoin="round"/>',
+  ban:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.7 5.7l12.6 12.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
 };
 const ico = (n, s = 18) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.shield}</svg>`;
 
@@ -363,19 +372,23 @@ function toast(msg) {
 }
 
 let modalCb = null;
-function confirmBox(title, msg, onOk) {
+function confirmBox(title, msg, onOk, extraHtml = '', okLabel = 'تأكيد') {
   $('#modal-title').innerHTML = ico('shield', 20) + '<span>' + safe(title) + '</span>';
   $('#modal-msg').textContent = msg;
+  $('#modal-extra').innerHTML = extraHtml;
+  $('#modal-ok').textContent = okLabel;
   modalCb = onOk;
   $('#modal-wrap').classList.remove('hidden');
 }
-$('#modal-cancel').addEventListener('click', () => { modalCb = null; $('#modal-wrap').classList.add('hidden'); });
+$('#modal-cancel').addEventListener('click', () => { modalCb = null; $('#modal-extra').innerHTML = ''; $('#modal-wrap').classList.add('hidden'); });
 $('#modal-ok').addEventListener('click', () => {
-  const fn = modalCb; modalCb = null; $('#modal-wrap').classList.add('hidden');
-  if (fn) fn();
+  const fn = modalCb;
+  if (!fn) { $('#modal-wrap').classList.add('hidden'); return; }
+  const keep = fn();
+  if (keep !== false) { modalCb = null; $('#modal-extra').innerHTML = ''; $('#modal-wrap').classList.add('hidden'); }
 });
 $('#modal-wrap').addEventListener('click', e => {
-  if (e.target === $('#modal-wrap')) { modalCb = null; $('#modal-wrap').classList.add('hidden'); }
+  if (e.target === $('#modal-wrap')) { modalCb = null; $('#modal-extra').innerHTML = ''; $('#modal-wrap').classList.add('hidden'); }
 });
 
 /* ---- Supabase RPC client (Admin key kept ONLY in JS memory!) ---- */
@@ -415,7 +428,7 @@ const ERR_MSG = {
   unauthorized: 'كلمة السر غالطة. بعد 6 محاولات غالطة اللوحة تقفل 15 دقيقة.',
   admin_locked: 'اللوحة مقفولة مؤقتاً 15 دقيقة بسبب محاولات غالطة. عاود بعد شوية.',
   admin_not_configured: 'كلمة سر الأدمن موش مبرمجة في Supabase بعد.',
-  invalid_target: 'معرّف اللاعب غير صحيح (لازم 16 حرف hex).',
+  invalid_target: 'رقم ID غير صحيح (لازم أرقام فقط، مثال: 100001).',
   invalid_item: 'الهدية المختارة غير صالحة.',
   empty_gift: 'اختار مبلغ فلوس أو هدية وحدة على الأقل.',
   player_not_found: 'ما لقيناش لاعب بها المعرّف.',
@@ -432,6 +445,8 @@ const state = {
   playerSort: 'recent',
   reports: [],
   reportFilter: 'all',
+  reportTab: 'reports',
+  acLogs: [],
   gifts: [],
   giftTargetId: '',
   giftTargetName: '',
@@ -474,11 +489,12 @@ async function loadAll(showToast) {
   state.loading = true;
   $('#btn-refresh').classList.add('spin');
   try {
-    const [ov, pl, rp, gf] = await Promise.all([
+    const [ov, pl, rp, gf, ac] = await Promise.all([
       rpc('rl_admin_overview', {p_key: ADMIN_KEY}),
       rpc('rl_admin_players', {p_key: ADMIN_KEY, p_q: state.playerQ, p_limit: 200}),
       rpc('rl_admin_reports', {p_key: ADMIN_KEY, p_status: state.reportFilter}),
-      rpc('rl_admin_gifts', {p_key: ADMIN_KEY})
+      rpc('rl_admin_gifts', {p_key: ADMIN_KEY}),
+      rpc('rl_admin_anticheat_logs', {p_key: ADMIN_KEY})
     ]);
     for (const r of [ov, pl, rp, gf]) {
       if (!r.ok && handleAuthError(r.error)) return;
@@ -487,6 +503,7 @@ async function loadAll(showToast) {
     if (pl.ok) state.players = Array.isArray(pl.data) ? pl.data : [];
     if (rp.ok) state.reports = Array.isArray(rp.data) ? rp.data : [];
     if (gf.ok) state.gifts = Array.isArray(gf.data) ? gf.data : [];
+    if (ac.ok) state.acLogs = Array.isArray(ac.data) ? ac.data : [];
     $('#last-upd').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-TN', {hour:'2-digit', minute:'2-digit'});
     renderNav();
     renderView();
@@ -547,6 +564,8 @@ function renderOverview() {
       ${kpi('مباريات أونلاين', o.total_games, 'cards')}
       ${kpi('إجمالي الانتصارات', o.total_wins, 'trophy')}
       ${kpi('ريبوردات مفتوحة', o.open_reports, 'flag', (+o.open_reports > 0 ? 'red' : ''))}
+      ${kpi('حسابات محظورة', o.banned_players, 'ban', (+o.banned_players > 0 ? 'red' : ''))}
+      ${kpi('كشف غش تلقائي', o.anticheat_count, 'shield', (+o.anticheat_count > 0 ? 'red' : 'cyan'))}
       ${kpi('هدايا في الانتظار', o.pending_gifts, 'gift', 'cyan')}
     </section>
 
@@ -571,31 +590,43 @@ function renderOverview() {
 }
 
 function renderPlayers() {
-  const list = [...state.players];
+  let list = [...state.players];
   if (state.playerSort === 'coins') list.sort((a, b) => (+b.coins || 0) - (+a.coins || 0));
   else if (state.playerSort === 'level') list.sort((a, b) => (+b.xp || 0) - (+a.xp || 0));
   else if (state.playerSort === 'wins') list.sort((a, b) => (+b.wins || 0) - (+a.wins || 0));
+  else if (state.playerSort === 'banned') list = list.filter(p => p.banned);
 
   const sortPill = (k, lbl) => `<button type="button" class="pill${state.playerSort === k ? ' on' : ''}" data-sort="${k}">${lbl}</button>`;
 
   const cards = list.length
-    ? `<div class="list members-grid">${list.map(p => `
-      <article class="mcard">
+    ? `<div class="list members-grid">${list.map(p => {
+      const targetRef = safe(p.public_id || p.player_id);
+      const isBan = !!p.banned;
+      const banBadge = isBan ? `<span class="ban-badge${p.banned_by === 'anticheat' ? ' auto' : ''}">${ico('ban', 11)} ${p.banned_by === 'anticheat' ? 'محظور تلقائي' : 'محظور'}</span>` : '';
+      const banNote = isBan ? `<div class="ban-note"><b>السبب:</b> ${safe(p.banned_reason || 'مخالفة')} · <b>المدة:</b> ${p.banned_until ? 'إلى ' + fmtDate(p.banned_until) : 'دائم'}</div>` : '';
+      return `
+      <article class="mcard${isBan ? ' is-banned' : ''}">
         <div class="mhead">
           <div class="av">${avatarTag(p.avatar)}<span class="dot${p.online ? ' on' : ''}"></span></div>
           <div class="minfo">
-            <b>${safe(p.name)}</b>
-            <button type="button" class="id-chip" data-copy="${safe(p.player_id)}" title="نسخ المعرّف">${ico('copy', 12)}<span>${safe(p.player_id)}</span></button>
+            <b style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${safe(p.name)} ${banBadge}</b>
+            <button type="button" class="id-chip" data-copy="${targetRef}" title="نسخ رقم ID">${ico('copy', 12)}<span>${p.public_id ? 'ID ' + safe(p.public_id) : safe(p.player_id)}</span></button>
           </div>
-          <button type="button" class="btn-gold" style="min-height:36px;font-size:12px;padding:0 11px" data-gift-id="${safe(p.player_id)}" data-gift-name="${safe(p.name)}">${ico('gift', 15)}<span>هدية</span></button>
+          <div style="display:flex;gap:5px;flex:none">
+            <button type="button" class="btn-gold" style="min-height:36px;font-size:12px;padding:0 10px" data-gift-id="${targetRef}" data-gift-name="${safe(p.name)}">${ico('gift', 14)}<span>هدية</span></button>
+            ${isBan
+              ? `<button type="button" class="btn-ok" style="min-height:36px;font-size:12px;padding:0 10px" data-unban-id="${targetRef}" data-unban-name="${safe(p.name)}">${ico('check', 14)}<span>فك الحظر</span></button>`
+              : `<button type="button" class="btn-danger" style="min-height:36px;font-size:12px;padding:0 10px" data-ban-id="${targetRef}" data-ban-name="${safe(p.name)}">${ico('ban', 14)}<span>حظر</span></button>`}
+          </div>
         </div>
+        ${banNote}
         <div class="mstats">
           <div class="ms g"><small>الفلوس</small><b class="num">${fmt(p.coins)}</b></div>
           <div class="ms"><small>المستوى</small><b class="num">LVL ${fmt(p.level)}</b></div>
           <div class="ms"><small>XP</small><b class="num">${fmt(p.xp)}</b></div>
           <div class="ms"><small>مباريات / فوز</small><b class="num">${fmt(p.games)} / ${fmt(p.wins)}</b></div>
           <div class="ms"><small>الجولات / فرشة</small><b class="num">${fmt(p.rounds)} / ${fmt(p.frasha)}</b></div>
-          <div class="ms"><small>الممتلكات</small><b class="num">${fmt(p.owned_count)}</b></div>
+          <div class="ms"><small>المخالفات</small><b class="num" style="${+p.cheat_strikes > 0 ? 'color:#fca5a5' : ''}">${fmt(p.cheat_strikes)}</b></div>
         </div>
         <div class="mfoot">
           <div class="mtags">
@@ -604,7 +635,8 @@ function renderPlayers() {
           </div>
           <span>${p.online ? 'متصل الآن' : 'آخر ظهور: ' + relTime(p.last_seen || p.updated_at)}</span>
         </div>
-      </article>`).join('')}</div>`
+      </article>`;
+    }).join('')}</div>`
     : `<div class="empty">${ico('search', 30)}<span>ما لقينا حتى عضو يطابق البحث.</span></div>`;
 
   return `
@@ -616,7 +648,7 @@ function renderPlayers() {
       <div class="search-row">
         <div class="search-box">
           <span class="si">${ico('search', 16)}</span>
-          <input id="pl-q" maxlength="20" placeholder="ابحث بالاسم أو المعرّف (ID)..." value="${safe(state.playerQ)}">
+          <input id="pl-q" maxlength="20" placeholder="ابحث بالاسم أو رقم ID..." value="${safe(state.playerQ)}">
           ${state.playerQ ? `<button type="button" class="sc" id="pl-clear" aria-label="مسح البحث">${ico('x', 16)}</button>` : ''}
         </div>
         <button type="button" class="btn-ghost" id="pl-go">بحث</button>
@@ -626,6 +658,7 @@ function renderPlayers() {
         ${sortPill('coins', 'الأكثر فلوس')}
         ${sortPill('level', 'الأعلى لفل')}
         ${sortPill('wins', 'الأكثر فوز')}
+        ${sortPill('banned', 'المحظورون')}
       </div>
     </section>
     ${cards}`;
@@ -634,33 +667,82 @@ function renderPlayers() {
 function renderReports() {
   const pill = (k, lbl) => `<button type="button" class="pill${state.reportFilter === k ? ' on' : ''}" data-rfilter="${k}">${lbl}</button>`;
   const stLbl = {open:'مفتوح', resolved:'محلول', dismissed:'مرفوض'};
+  const subTab = (k, lbl) => `<button type="button" class="pill${state.reportTab === k ? ' on' : ''}" data-rtab="${k}">${lbl}</button>`;
+
+  if (state.reportTab === 'anticheat') {
+    const acCards = state.acLogs.length
+      ? `<div class="list">${state.acLogs.map(a => {
+        const tref = safe(a.public_id || a.player_id);
+        return `
+        <article class="ac-card ${safe(a.severity)}">
+          <div class="rtop">
+            <span class="ban-badge${a.auto_banned ? ' auto' : ''}">${ico('shield', 12)} ${a.auto_banned ? 'حظر تلقائي' : safe(a.cheat_type)}</span>
+            <span class="sub">${fmtDate(a.created_at)}</span>
+          </div>
+          <div style="font-size:13.5px">
+            <b>${safe(a.player_name || 'لاعب')}</b>
+            <button type="button" class="id-chip" data-copy="${tref}">${a.public_id ? 'ID ' + safe(a.public_id) : safe(a.player_id)}</button>
+          </div>
+          <div class="rdet">${safe(a.details)}</div>
+          <div class="racts">
+            ${a.is_banned
+              ? `<button type="button" class="btn-ok" data-unban-id="${tref}" data-unban-name="${safe(a.player_name)}">${ico('check', 14)}<span>فك الحظر</span></button>`
+              : `<button type="button" class="btn-danger" data-ban-id="${tref}" data-ban-name="${safe(a.player_name)}">${ico('ban', 14)}<span>حظر اللاعب</span></button>`}
+          </div>
+        </article>`;
+      }).join('')}</div>`
+      : `<div class="empty">${ico('shield', 30)}<span>ما ثمّاش أي محاولة غش مسجّلة. اللعبة نظيفة!</span></div>`;
+
+    return `
+      <section class="panel">
+        <div class="panel-h"><h2>${ico('shield', 18)}<span>بلاغات وحماية Anti-Cheat</span></h2></div>
+        <div class="pills" style="margin-top:0">
+          ${subTab('reports', 'بلاغات اللاعبين (' + fmt(state.reports.length) + ')')}
+          ${subTab('anticheat', 'كشف الغش التلقائي (' + fmt(state.acLogs.length) + ')')}
+        </div>
+      </section>
+      ${acCards}`;
+  }
 
   const cards = state.reports.length
-    ? `<div class="list">${state.reports.map(r => `
+    ? `<div class="list">${state.reports.map(r => {
+      const tgtRef = safe(r.target_public_id || r.target_id);
+      return `
       <article class="rcard ${safe(r.status)}">
         <div class="rtop">
-          <span class="st-badge ${safe(r.status)}">${stLbl[r.status] || safe(r.status)}</span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="st-badge ${safe(r.status)}">${stLbl[r.status] || safe(r.status)}</span>
+            ${r.target_banned ? `<span class="ban-badge">${ico('ban', 11)} محظور</span>` : ''}
+          </div>
           <span class="sub">${fmtDate(r.created_at)}</span>
         </div>
         <div style="font-size:13.5px;display:grid;gap:3px">
           <div><b>السبب:</b> ${safe(r.reason)}</div>
-          <div><b>المبلِّغ:</b> ${safe(r.reporter_name)} <button type="button" class="id-chip" data-copy="${safe(r.reporter_id)}">${safe(r.reporter_id)}</button></div>
-          ${r.target_id ? `<div><b>ضد اللاعب:</b> ${safe(r.target_name || '—')} <button type="button" class="id-chip" data-copy="${safe(r.target_id)}">${safe(r.target_id)}</button></div>` : ''}
+          <div><b>المبلِّغ:</b> ${safe(r.reporter_name)} <button type="button" class="id-chip" data-copy="${safe(r.reporter_public_id || r.reporter_id)}">${r.reporter_public_id ? 'ID ' + safe(r.reporter_public_id) : safe(r.reporter_id)}</button></div>
+          ${r.target_id ? `<div><b>ضد اللاعب:</b> ${safe(r.target_name || '—')} <button type="button" class="id-chip" data-copy="${tgtRef}">${r.target_public_id ? 'ID ' + safe(r.target_public_id) : safe(r.target_id)}</button></div>` : ''}
         </div>
         ${r.details ? `<div class="rdet">${safe(r.details)}</div>` : ''}
         <div class="racts">
           ${r.status !== 'resolved' ? `<button type="button" class="btn-ok" data-rstat="resolved" data-rid="${safe(r.id)}">${ico('check', 14)}<span>تم الحل</span></button>` : ''}
           ${r.status !== 'dismissed' ? `<button type="button" class="btn-danger" data-rstat="dismissed" data-rid="${safe(r.id)}">${ico('x', 13)}<span>رفض</span></button>` : ''}
           ${r.status !== 'open' ? `<button type="button" class="btn-warn" data-rstat="open" data-rid="${safe(r.id)}">${ico('refresh', 13)}<span>إعادة فتح</span></button>` : ''}
-          <button type="button" class="btn-ghost" data-gift-id="${safe(r.reporter_id)}" data-gift-name="${safe(r.reporter_name)}">${ico('gift', 14)}<span>هدية للمبلِّغ</span></button>
+          ${r.target_id ? (r.target_banned
+            ? `<button type="button" class="btn-ok" data-unban-id="${tgtRef}" data-unban-name="${safe(r.target_name || 'لاعب')}">${ico('check', 14)}<span>فك الحظر</span></button>`
+            : `<button type="button" class="btn-danger" data-ban-id="${tgtRef}" data-ban-name="${safe(r.target_name || 'لاعب')}">${ico('ban', 14)}<span>حظر العضو</span></button>`) : ''}
+          <button type="button" class="btn-ghost" data-gift-id="${safe(r.reporter_public_id || r.reporter_id)}" data-gift-name="${safe(r.reporter_name)}">${ico('gift', 14)}<span>هدية للمبلِّغ</span></button>
         </div>
-      </article>`).join('')}</div>`
+      </article>`;
+    }).join('')}</div>`
     : `<div class="empty">${ico('check', 30)}<span>ما فما حتى ريبورد في هاذ القسم.</span></div>`;
 
   return `
     <section class="panel">
       <div class="panel-h">
         <h2>${ico('flag', 18)}<span>بلاغات اللاعبين (الريبوردات)</span></h2>
+      </div>
+      <div class="pills" style="margin-top:0;margin-bottom:8px">
+        ${subTab('reports', 'بلاغات اللاعبين (' + fmt(state.reports.length) + ')')}
+        ${subTab('anticheat', 'كشف الغش التلقائي (' + fmt(state.acLogs.length) + ')')}
       </div>
       <div class="pills" style="margin-top:0">
         ${pill('all', 'الكل')}
@@ -692,7 +774,7 @@ function renderGifts() {
     ? state.gifts.slice(0, 35).map(g => `
       <div class="gift-log-row">
         <div style="min-width:0">
-          <b>${safe(g.target_name || g.target_id)}</b>
+          <b>${safe(g.target_name || g.target_id)}${g.target_public_id ? ` <span style="color:var(--gold2);font-weight:700;font-size:11.5px">(ID ${safe(g.target_public_id)})</span>` : ''}</b>
           <small>
             ${+g.coins > 0 ? fmt(g.coins) + ' قطعة' : ''}
             ${+g.coins > 0 && g.item_id ? ' + ' : ''}
@@ -713,8 +795,8 @@ function renderGifts() {
           <form class="form-grid" id="gift-form">
             ${state.giftTargetId ? `<div class="sel-player"><span><b>اللاعب:</b> ${safe(state.giftTargetName || 'لاعب')} <span class="num" style="opacity:.8">(${safe(state.giftTargetId)})</span></span><button type="button" class="btn-ghost" style="min-height:30px;padding:0 8px" id="gift-clear-t">تغيير</button></div>` : ''}
             <div class="field">
-              <label for="gf-id">معرّف اللاعب (16 حرف)</label>
-              <input id="gf-id" dir="ltr" maxlength="16" placeholder="مثال: a1b2c3d4e5f60718" value="${safe(state.giftTargetId)}" required>
+              <label for="gf-id">رقم ID متاع اللاعب (أرقام فقط)</label>
+              <input id="gf-id" dir="ltr" inputmode="numeric" maxlength="16" placeholder="مثال: 100001" value="${safe(state.giftTargetId)}" required>
             </div>
             <div class="field">
               <label>اختيار سريع للفلوس</label>
@@ -847,7 +929,7 @@ function bindViewEvents() {
       const coins = Math.max(0, Math.min(100000, parseInt(cEl.value, 10) || 0));
       const item = state.giftItem || null;
       const msg = mEl.value.trim();
-      if (!/^[0-9a-f]{16}$/.test(target)) { toast(errText('invalid_target')); return; }
+      if (!/^(\d{1,12}|[0-9a-f]{16})$/.test(target)) { toast(errText('invalid_target')); return; }
       if (!coins && !item) { toast(errText('empty_gift')); return; }
       const btn = $('#gf-send'); btn.disabled = true;
       const r = await rpc('rl_admin_send_gift', {
@@ -940,8 +1022,56 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const rtab = e.target.closest('[data-rtab]');
+  if (rtab) { state.reportTab = rtab.dataset.rtab; renderView(); return; }
+
   const rf = e.target.closest('[data-rfilter]');
   if (rf) { state.reportFilter = rf.dataset.rfilter; loadReports(); return; }
+
+  const banBtn = e.target.closest('[data-ban-id]');
+  if (banBtn) {
+    const tid = banBtn.dataset.banId, tname = banBtn.dataset.banName || 'لاعب';
+    const extra = `<div class="form-grid" style="margin-top:4px">
+      <div class="field"><label>السبب</label>
+        <select id="bn-reason">
+          <option value="هاكر كشف أوراق">هاكر كشف أوراق</option>
+          <option value="هاكر زيادة مال">هاكر زيادة مال</option>
+          <option value="غش / تلاعب">غش / تلاعب</option>
+          <option value="إساءة / كلام غير لائق">إساءة / كلام غير لائق</option>
+          <option value="مخالفة قوانين اللعبة">مخالفة قوانين اللعبة</option>
+        </select>
+      </div>
+      <div class="field"><label>مدة الحظر</label>
+        <select id="bn-hours">
+          <option value="0">حظر دائم</option>
+          <option value="24">24 ساعة</option>
+          <option value="168">7 أيام</option>
+          <option value="720">30 يوم</option>
+        </select>
+      </div>
+    </div>`;
+    confirmBox('حظر اللاعب: ' + tname, 'اللاعب المحظور ما ينجمش يلعب أونلاين ولا يبعث فلوس ولا يستعمل حسابو.', async () => {
+      const reason = ($('#bn-reason') && $('#bn-reason').value) || 'مخالفة قوانين اللعبة';
+      const hrs = parseInt(($('#bn-hours') && $('#bn-hours').value) || '0', 10) || 0;
+      const r = await rpc('rl_admin_ban_player', {p_key: ADMIN_KEY, p_target_id: tid, p_reason: reason, p_hours: hrs > 0 ? hrs : null});
+      if (!r.ok) { if (!handleAuthError(r.error)) toast(errText(r.error)); return; }
+      toast('تم حظر ' + tname + ' بنجاح');
+      loadAll(false);
+    }, extra, 'تأكيد الحظر');
+    return;
+  }
+
+  const unbanBtn = e.target.closest('[data-unban-id]');
+  if (unbanBtn) {
+    const tid = unbanBtn.dataset.unbanId, tname = unbanBtn.dataset.unbanName || 'لاعب';
+    confirmBox('فك الحظر عن: ' + tname, 'متأكد تحب تفك الحظر وترجع الحساب يخدم طبيعي؟', async () => {
+      const r = await rpc('rl_admin_unban_player', {p_key: ADMIN_KEY, p_target_id: tid});
+      if (!r.ok) { if (!handleAuthError(r.error)) toast(errText(r.error)); return; }
+      toast('تم فك الحظر عن ' + tname);
+      loadAll(false);
+    }, '', 'فك الحظر');
+    return;
+  }
 
   const rs = e.target.closest('[data-rstat]');
   if (rs) {

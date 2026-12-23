@@ -142,8 +142,12 @@ function profile(){
   const name=curName(),avSrc=P.useBadge&&badgeImg(P.badge);
   const avHtml=avSrc?`<img src="${safe(avSrc)}" alt="">`:(P.avatar?`<img src="${safe(P.avatar)}" alt="">`:I('cards',30));
   const frameName=(FRAMES.find(f=>f.id===P.frame)||FRAMES[0]).name;
+  const cachedId=(window.RLBOARD&&RLBOARD.getCachedPublicId&&RLBOARD.getCachedPublicId())||'';
+  const idHtml=cachedId
+    ? `<button type="button" class="lx-idpill" id="lx-my-id" onclick="RLBOARD.copyId('${safe(cachedId)}')"><span>ID: <b>${safe(cachedId)}</b></span>${I('copy',14)}<small>نسخ</small></button>`
+    : `<div class="lx-idpill wait" id="lx-my-id"><span>ID: ...</span></div>`;
   panel(`<h3>${I('user',20)} الملف الشخصي</h3>
-  <div class="lx-row"><div style="display:flex;align-items:center;gap:12px"><div class="lx-avatar">${avHtml}</div><div><b>${safe(name)}</b><div class="lx-muted">${safe(frameName)}</div></div></div><b>المستوى ${level()}</b></div>
+  <div class="lx-row"><div style="display:flex;align-items:center;gap:12px"><div class="lx-avatar">${avHtml}</div><div><b>${safe(name)}</b><div class="lx-muted">${safe(frameName)}</div>${idHtml}</div></div><b>المستوى ${level()}</b></div>
   ${summary()}
   <div class="lx-sync-row"><span>${I('cloud',16)} حفظ الكوينز والمشتريات</span><button onclick="LASMER.syncCloud()">${I('refresh',14)} زامن توا</button></div>
   <div class="lx-row"><span>${I('trophy',16)} الانتصارات</span><b>${P.wins}</b></div>
@@ -153,7 +157,21 @@ function profile(){
   <label class="lx-muted">تغيير اسم العرض</label><input id="lx-name" maxlength="12" value="${safe(name)}">
   <label class="lx-muted">صورة شخصية (اختياري)</label><input id="lx-avatar-file" type="file" accept="image/*">
   <button class="bt" style="width:100%;margin-top:8px" onclick="LASMER.saveProfile()">حفظ الملف</button>
+  <button class="bt gold" style="width:100%;margin-top:6px" onclick="window.RLBOARD&&RLBOARD.openTransfer('','','')">${I('coin',15)} بعث فلوس لصاحبك</button>
   <button class="bt g" style="width:100%;margin-top:6px" onclick="window.RLBOARD&&RLBOARD.openReport('','')">${I('flag',15)} الإبلاغ عن مشكلة / دعم</button>`);
+  if(window.RLBOARD&&RLBOARD.fetchMyPublicId){
+    RLBOARD.fetchMyPublicId(!cachedId).then(id=>{
+      const el=document.getElementById('lx-my-id');if(!el)return;
+      if(id&&/^\d+$/.test(id)){
+        const b=document.createElement('button');b.type='button';b.className='lx-idpill';b.id='lx-my-id';
+        b.innerHTML=`<span>ID: <b>${safe(id)}</b></span>${I('copy',14)}<small>نسخ</small>`;
+        b.onclick=()=>RLBOARD.copyId(id);
+        el.replaceWith(b);
+      }else{
+        el.innerHTML='<span>ID: غير مفعّل بعد</span>';
+      }
+    }).catch(()=>{});
+  }
 }
 async function saveProfile(){
   const n=clean($('#lx-name')?.value).replace(/\s+/g,' ').trim();
@@ -233,10 +251,11 @@ function applyGifts(gifts){
   save();apply();drawHome();refresh();
   try{if(window.RLBOARD&&RLBOARD.syncWallet)RLBOARD.syncWallet(P).catch(()=>{})}catch(_){}
   sfx('win');confetti('win');
+  const isTransfer=/^تحويل من\s/.test(lastMsg);
   const parts=[];
   if(totalCoins)parts.push('+'+totalCoins+' قطعة');
   if(newItems.length)parts.push(newItems.join('، '));
-  banner('هدية من الإدارة: '+parts.join(' + '),'gift');
+  banner((isTransfer?'تحويل من صديق: ':'هدية من الإدارة: ')+parts.join(' + '),isTransfer?'coin':'gift');
   toast((lastMsg?lastMsg+' — ':'هدية من الإدارة! ')+parts.join(' + '));
 }
 function getMissions(){
@@ -384,10 +403,38 @@ function react(e){if(!ALLOWED_RX.has(e)||Date.now()-lastRx<1200)return;lastRx=Da
  try{if(ONL){if(HOST)relay(m);else if(HC&&HC.open)HC.send(m)}}catch(_){}}
 function hookNet(){
  const h=window.hostConn;if(h)window.hostConn=function(conn){h(conn);conn.on('data',m=>{if(m&&m.t==='rx'&&conn.uid&&ALLOWED_RX.has(m.e)){bubble(m.e,m.n);relay(m,conn)}})};
- const g=window.guestMsg;if(g)window.guestMsg=function(m){if(m&&m.t==='rx')return bubble(m.e,m.n);return g(m)};
+ const g=window.guestMsg;if(g)window.guestMsg=function(m){if(m&&m.t==='banned'){if(window.RLBOARD&&RLBOARD.showBannedScreen)RLBOARD.showBannedScreen(m.reason,null,m.auto?'anticheat':'admin');return}if(m&&m.t==='rx')return bubble(m.e,m.n);return g(m)};
  const r=document.createElement('div');r.id='lx-rx';
  r.innerHTML=`<button onclick="this.parentNode.classList.toggle('open')" title="تفاعل وكلام سريع">${I('smile',20)}</button><div class="lx-rx-tray"><div class="lx-rx-emo">${RX_ITEMS.map(x=>`<button onclick="LASMER.react('${x.k}')" title="${safe(x.tip)}">${x.txt?`<b>${x.txt}</b>`:I(x.ico,19)}</button>`).join('')}</div><div class="lx-rx-ph">${RX_PHRASES.map(p=>`<button onclick="LASMER.react('${p.k}')">${I(p.ico,14)}<span>${p.txt}</span></button>`).join('')}</div></div>`;
- document.body.appendChild(r)}
+ document.body.appendChild(r);
+ if(!document.documentElement.dataset.seatTap){
+   document.documentElement.dataset.seatTap='1';
+   document.addEventListener('click',e=>{
+     const seat=e.target&&e.target.closest?e.target.closest('#tb .pn2'):null;
+     if(!seat||typeof ONL==='undefined'||!ONL||typeof G==='undefined'||!G||typeof SEATS==='undefined'||!Array.isArray(SEATS))return;
+     const idx=parseInt(seat.dataset.p,10);
+     if(isNaN(idx)||!G.P||!G.P[idx])return;
+     if(typeof MY!=='undefined'&&idx===MY){LASMER.profile();return}
+     const pid=String(SEATS[idx]||'');
+     if(!/^[0-9a-f]{16}$/.test(pid))return;
+     const q=G.P[idx],nm=String(q.name||'لاعب').slice(0,20);
+     let av='';try{const s=window.PICS&&PICS[pid];if(s&&/^data:image\//.test(s))av=s}catch(_){}
+     const avH=av?`<img src="${safe(av)}" alt="">`:I('user',30);
+     panel(`<div class="lx-seatpf">
+       <div class="lx-avatar">${avH}</div>
+       <b>${safe(nm)}</b>
+       <small>${I('chart',13)} النقاط الحالية: ${Math.round(+q.score||0)}${q.melded?' · '+I('check',12)+' منع':''}</small>
+       <div class="lx-seatpf-acts">
+         <button type="button" class="bt gold" id="lx-sp-send">${I('coin',15)} بعث فلوس</button>
+         <button type="button" class="bt danger" id="lx-sp-rep">${I('flag',15)} إبلاغ عن عضو</button>
+       </div>
+     </div>`);
+     const sb=document.getElementById('lx-sp-send');
+     if(sb)sb.onclick=()=>{if(window.RLBOARD&&RLBOARD.openTransfer)RLBOARD.openTransfer(pid,nm,'')};
+     const rb=document.getElementById('lx-sp-rep');
+     if(rb)rb.onclick=()=>{if(window.RLBOARD&&RLBOARD.openReport)RLBOARD.openReport(pid,nm)};
+   });
+ }}
 function hookChat(){
  const add=(n,x)=>{if(!G||!G.chat)return;const t=String(x||'').trim().slice(0,120);if(!t)return;G.chat.push('<b>'+safe(String(n||'لاعب').slice(0,12))+':</b> '+safe(t));rc();sync()};
  const local=window.say;if(local)window.say=function(){const i=$('#ci'),t=i.value.trim();if(!ONL)return local();if(!t||!G)return;
@@ -421,9 +468,12 @@ async function ping(){try{const c=window.RL_SUPABASE;if(!c||!c.url||!c.key||docu
  if(r.ok){mates=await r.json();const map={};(Array.isArray(mates)?mates:[]).forEach(m=>{if(m&&m.player_id)map[m.player_id]=m});window.RLMATES=map}
  else mates=null}catch(_){mates=null}}
 const onlineText=()=>mates?mates.filter(m=>m.online).length+' متصل':'';
+function getBalance(){return Math.max(0,Math.floor(+P.coins||0))}
+function setBalance(val){const v=Math.max(0,Math.floor(+val||0));P.coins=v;save(true);refresh();drawHome()}
+function transferMate(i){const list=(mates||[]).slice().sort((a,b)=>b.online-a.online);const m=list[i];if(m&&window.RLBOARD&&RLBOARD.openTransfer)RLBOARD.openTransfer(m.player_id||'',m.name||'','')}
 function friends(){const apk=[...document.querySelectorAll('#sx *')].find(e=>!e.children.length&&e.textContent.includes('الأصحاب والدعوات'));if(apk)return apk.click();
  const list=(mates||[]).slice().sort((a,b)=>b.online-a.online);
- panel(`<h3>${I('users',20)} الأصحاب</h3>${!mates?'<div class="lx-row">حالة الاتصال غير متوفرة توّا</div>':list.length?list.map(m=>`<div class="lx-row"><span>${I(m.online?'dotOn':'dotOff',13)} ${safe(m.name)}</span>${/^\d{4}$/.test(String(m.room||''))?`<button class="bt" onclick="joinRoom('${safe(m.room)}')">ادخل لغرفتو</button>`:''}</div>`).join(''):'<div class="lx-row">مازال ما زدت حد</div>'}<button class="bt" onclick="RLBOARD.open('world')">${I('plus',16)} زيد أصحاب</button>`)}
+ panel(`<h3>${I('users',20)} الأصحاب</h3>${!mates?'<div class="lx-row">حالة الاتصال غير متوفرة توّا</div>':list.length?list.map((m,i)=>`<div class="lx-row"><span>${I(m.online?'dotOn':'dotOff',13)} ${safe(m.name)}</span><div style="display:flex;gap:6px">${/^\d{4}$/.test(String(m.room||''))?`<button class="bt" onclick="joinRoom('${safe(m.room)}')">ادخل</button>`:''}<button class="bt gold" onclick="LASMER.transferMate(${i})">${I('coin',14)}</button></div></div>`).join(''):'<div class="lx-row">مازال ما زدت حد</div>'}<button class="bt gold" style="width:100%;margin-top:6px" onclick="RLBOARD.openTransfer('','','')">${I('coin',15)} بعث فلوس بالـ ID</button><button class="bt" style="width:100%;margin-top:6px" onclick="RLBOARD.open('world')">${I('plus',16)} زيد أصحاب</button>`)}
 function startPing(){const tick=()=>ping().then(drawHome);setTimeout(tick,2000);setInterval(tick,30000);
  setInterval(()=>{const r=openRoom()||'';if(r!==lastRoom){lastRoom=r;tick()}},2000)}
 function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){v=document.createElement('div');v.id='hv';home.appendChild(v)}
@@ -462,7 +512,7 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  const W=home.clientWidth||innerWidth,z=Math.min(W,520)/672;v.style.transform=`scale(${z})`;v.style.left=(W-672*z)/2+'px'}
 function code(){panel(`<h3>${I('key',20)} ادخل بالكود</h3><input id="lx-code" inputmode="numeric" maxlength="4" placeholder="XXXX"><div class="setup-actions" style="margin-top:8px"><button class="bt" onclick="joinRoom(document.getElementById('lx-code').value)">${I('target',16)} ادخل الغرفة</button><button class="bt gold" onclick="quickPlay()">${I('bolt',16)} لعب سريع (طاولة عامّة)</button></div>`)}
 function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{if(document.hidden)return;const h=$('#home');if(h&&h.style.display!=='none')drawHome()},1000)}
-window.LASMER={friends,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,pullCloud,syncCloud,confetti,sfx};
+window.LASMER={friends,transferMate,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();apply();startHome()});else{addHome();addExtras();apply();startHome()}
 })();
 

@@ -25,10 +25,10 @@ const tx=(w,m)=>w&&w.readyState==1&&w.send(JSON.stringify(m));
 const online=new Map(),pend=new Map(),acc=new Map();
 const box=(M,id)=>M.get(id)||(M.size<5000&&M.set(id,new Map()),M.get(id));
 function social(w,m){
-if(m.k=='me'){if(typeof m.key!='string'||m.key.length<32)return 1;const nid=crypto.createHash('sha256').update(m.key).digest('hex').slice(0,16);if(online.size>=5000&&!online.has(nid))return 1;w.id=nid;w.nm=String(m.name||'').slice(0,20);online.set(w.id,w);
+if(m.k=='me'){if(typeof m.key!='string'||m.key.length<32)return 1;const nid=crypto.createHash('sha256').update(m.key).digest('hex').slice(0,16);if(game.isBanned&&game.isBanned(nid)){tx(w,{k:'d',d:{t:'banned',reason:'حسابك محظور بسبب الغش أو التلاعب باللعبة',auto:true}});try{w.close()}catch(_){}return 1}if(online.size>=5000&&!online.has(nid))return 1;w.id=nid;w.nm=String(m.name||'').slice(0,20);online.set(w.id,w);
 (pend.get(w.id)||[]).forEach((name,id)=>tx(w,{k:'req',id,name}));(acc.get(w.id)||[]).forEach((name,id)=>tx(w,{k:'acc',id,name}));acc.delete(w.id);return 1}
 if(!['find','who','req','acc','rej','inv'].includes(m.k))return 0;
-if(!w.id)return 1;const to=String(m.to||''),me={id:w.id,name:w.nm},T=online.get(to);
+if(!w.id||(game.isBanned&&game.isBanned(w.id)))return 1;const to=String(m.to||''),me={id:w.id,name:w.nm},T=online.get(to);
 if(m.k=='find'){const q=String(m.q||'').toLowerCase();tx(w,{k:'found',list:[...online.values()].filter(u=>u.id!=w.id&&u.nm.toLowerCase().includes(q)).slice(0,10).map(u=>({id:u.id,name:u.nm}))})}
 else if(m.k=='who'){const on={};(Array.isArray(m.ids)?m.ids:[]).slice(0,200).forEach(i=>{const u=online.get(i);if(u)on[i]=u.nm});tx(w,{k:'who',on})}
 else if(m.k=='req'){const B=box(pend,to);if(to!=w.id&&B&&B.size<50){B.set(w.id,w.nm);tx(T,{k:'req',...me})}}
