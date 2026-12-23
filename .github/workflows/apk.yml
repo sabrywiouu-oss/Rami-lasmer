@@ -19,42 +19,31 @@ jobs:
           KEY: ${{ secrets.KEYSTORE }}
         run: |
           mkdir -p a/app/src/main/java/com/lasmer/rami a/app/src/main/res/drawable-nodpi a/app/src/main/assets
-          cp *.png a/app/src/main/assets/
+          # كل ملفات اللعبة تتحط وسط الـ APK، بالضبط كيما يبعثهم السيرفر
+          npm install --omit=dev --no-audit --no-fund
+          PORT=3000 node server.js & SRV=$!
           cat > prep.py <<'X'
-          import re, hashlib
-          src = open('index.html', encoding='utf-8', newline='').read()
-          pat = r"<script>\s*if\('serviceWorker' in navigator[\s\S]*?</script>"
-          app = open('app.js', encoding='utf-8', newline='').read()
-          srv = re.sub(pat, lambda m: '<script src="/update.js"></script>', src, count=1)
-          k0 = srv.rindex('</body>')
-          ver = hashlib.md5((srv[:k0] + '<script>' + app + '</script>' + srv[k0:]).encode('utf-8')).hexdigest()
-          ico = hashlib.md5(open('icon.png', 'rb').read()).hexdigest()
-          js = """<script>
-          (()=>{
-          const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false);
-          const mk=window.mkRoom, jr=window.joinRoom;
-          window.mkRoom=(...a)=>net()&&mk(...a);
-          window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
-          const b=document.createElement('button');b.className='bt';
-          b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';
-          document.body.appendChild(b);
-          setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(e){}
-          if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
-          const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
-          if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
-          const up=document.createElement('a');up.className='bt';
-          up.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:99;text-align:center;text-decoration:none;display:none';
-          up.href='https://github.com/${{ github.repository }}/releases/latest/download/Rami-LASMER.apk';
-          up.textContent='⬇️ فما تحديث جديد للتطبيق، اضغط باش تحمّلو';document.body.appendChild(up);
-          fetch('/files.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
-          if(j.files['/']!=='VER'||j.files['/icon.png']!=='ICO')up.style.display='block'}).catch(()=>{});
-          })();
-          </script>""".replace('VER', ver).replace('ICO', ico)
-          out = re.sub(pat, '', src, count=1)
-          k = out.rindex('</body>')
-          open('a/app/src/main/assets/index.html', 'w', encoding='utf-8', newline='').write(out[:k] + js + '<script>' + app + '</script>' + out[k:])
+          import json, os, time, hashlib, urllib.request
+          def get(p):
+              q = urllib.request.Request('http://127.0.0.1:3000' + p, headers={'User-Agent': 'LasmerAPK'})
+              return urllib.request.urlopen(q, timeout=30).read()
+          for i in range(30):
+              try:
+                  raw = get('/files.json'); break
+              except OSError:
+                  time.sleep(1)
+          files = json.loads(raw)['files']
+          for name in list(files) + ['/sw.js']:
+              data = get(name)
+              if name in files:
+                  assert hashlib.md5(data).hexdigest() == files[name], name
+              out = 'a/app/src/main/assets/' + ('index.html' if name == '/' else name.lstrip('/'))
+              open(out, 'wb').write(data)
+          info = {'id': hashlib.md5(raw).hexdigest(), 'files': files}
+          json.dump(info, open('a/app/src/main/assets/bundle.json', 'w'))
           X
           python3 prep.py
+          kill $SRV
           echo "$KEY" | base64 -d > key.p12
           test -s key.p12 || { echo "KEYSTORE secret ناقص"; exit 1; }
           cp icon.png a/app/src/main/res/drawable-nodpi/icon.png
@@ -121,17 +110,26 @@ jobs:
           import android.webkit.*;
           import java.io.IOException;
           public class MainActivity extends Activity {
-            // الأوراق تتقرا من وسط الابليكاسيون عوض ما تتهبط من السيرفر
+            // كل الملفات تتقرا من وسط الابليكاسيون، و الجديد برك يهبط من السيرفر
             private WebResourceResponse local(WebResourceRequest r) {
               String p = r.getUrl().getPath();
               if (!"rami-lasmer.onrender.com".equals(r.getUrl().getHost()) || p == null || r.getUrl().getQuery() != null) return null;
-              boolean page = p.equals("/");
-              if (!page && !p.endsWith(".png")) return null;
-              // أونلاين: الصفحة و صور الواجهة من السيرفر (تحديث بلا APK جديد)
-              android.net.NetworkInfo ni = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
-              if (ni != null && ni.isConnected() && (page || p.matches("/(home-art|splash|logo|icon)\\.png"))) return null;
-              try { return new WebResourceResponse(page ? "text/html" : "image/png", page ? "utf-8" : null, getAssets().open(page ? "index.html" : p.substring(1))); }
+              String f = p.equals("/") ? "index.html" : p.substring(1);
+              if (f.equals("bundle.json")) return null;
+              if (f.equals("sw.js")) {
+                android.net.NetworkInfo ni = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
+                if (ni != null && ni.isConnected()) return null;
+              }
+              String type = f.endsWith(".html") ? "text/html" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css"
+                : f.endsWith(".png") ? "image/png" : f.endsWith(".jpg") ? "image/jpeg" : f.endsWith(".mp3") ? "audio/mpeg" : "application/json";
+              try { return new WebResourceResponse(type, type.startsWith("text/") || type.endsWith("json") ? "utf-8" : null, getAssets().open(f)); }
               catch (IOException e) { return null; }
+            }
+            private String asset(String name) {
+              try (java.io.InputStream in = getAssets().open(name)) {
+                java.util.Scanner sc = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A");
+                return sc.hasNext() ? sc.next() : "";
+              } catch (IOException e) { return ""; }
             }
             private boolean front;
             private WebView web;
@@ -154,6 +152,7 @@ jobs:
             protected void onResume() { super.onResume(); front = true; }
             protected void onPause() { super.onPause(); front = false; }
             class Bridge {
+              @JavascriptInterface public String bundled() { return asset("bundle.json"); }
               @JavascriptInterface public boolean deepLink() { return true; }
               @JavascriptInterface public void land(boolean on) {
                 runOnUiThread(() -> setRequestedOrientation(on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
@@ -227,7 +226,6 @@ jobs:
         run: |
           gh release delete latest --yes --cleanup-tag --repo ${{ github.repository }} || true
           gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "LASMER GAMING" --notes "build ${{ github.run_number }}"
-
 
 
 
