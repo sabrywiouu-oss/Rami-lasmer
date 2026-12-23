@@ -14,10 +14,17 @@ return JSON.stringify({files,sizes})}
 let lc={k:'',v:''};
 const mt=f=>{try{return fs.statSync(path.join(root,f)).mtimeMs}catch(e){return 0}};
 const listCached=()=>{const k=NAMES().map(n=>n=='/'?mt('index.html')+':'+mt('app.js'):mt(n.slice(1))).join(',');if(lc.k!==k)lc={k,v:list()};return lc.v};
+// اللعبة كان في الـ APK: المتصفح يشوف صفحة التحميل
+const inApp=ua=>/LasmerAPK|; wv\)/.test(ua)&&!/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Bytedance|Snapchat/i.test(ua);
+const APK='https://github.com/'+(process.env.RENDER_GIT_REPO_SLUG||'')+'/releases/latest/download/Rami-LASMER.apk';
+const DL=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رامي LASMER</title>
+<body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b1226;color:#f8f3e6;font:700 18px sans-serif;text-align:center">
+<img src="/icon.png" width="130" alt="" style="border-radius:28px"><h1 style="margin:0">رامي LASMER</h1><p style="margin:0">اللعبة متوفرة كان في تطبيق Android</p>
+<a href="${APK}" style="background:#d9ab55;color:#0b1226;padding:14px 34px;border-radius:14px;text-decoration:none">⬇️ حمّل التطبيق</a></body></html>`;
 const srv=http.createServer((q,r)=>{const send=(t,d)=>{r.writeHead(200,{'Content-Type':t,'Cache-Control':t.startsWith('image/')||t=='audio/mpeg'?'public,max-age=604800':'no-cache'});r.end(d)};
 try{let f=path.normalize(decodeURIComponent(q.url.split('?')[0]));
 if(f=='/files.json')return send(EX['files.json'],listCached());
-if(f=='/'||f=='/index.html')return send(MT['.html'],page());
+if(f=='/'||f=='/index.html')return send(MT['.html'],inApp(q.headers['user-agent']||'')?page():DL);
 f=path.join(root,f);const type=EX[path.relative(root,f)]||MT[path.extname(f)];if(!f.startsWith(root+path.sep)||!type)return r.writeHead(404).end();
 send(type,fs.readFileSync(f))}catch(e){r.writeHead(404).end()}});
 const tx=(w,m)=>w&&w.readyState==1&&w.send(JSON.stringify(m));

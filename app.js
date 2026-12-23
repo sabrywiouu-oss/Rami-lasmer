@@ -402,7 +402,7 @@ const _startOAuth=async(provider,bind)=>{
   }else{
     try{sessionStorage.removeItem('rl_oauth_bind')}catch(_){}
   }
-  const redir=location.origin+location.pathname;
+  const redir=window.Android&&window.Android.deepLink?'com.lasmer.rami://auth':location.origin+location.pathname;
   location.href=_sbCfg().url+'/auth/v1/authorize?provider='+encodeURIComponent(provider)+'&redirect_to='+encodeURIComponent(redir);
 };
 const _applyAuthSession=(res,provider,keepLocalWallet)=>{
