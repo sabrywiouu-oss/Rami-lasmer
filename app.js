@@ -205,7 +205,7 @@ tr(document.body);new MutationObserver(()=>tr(document.body)).observe(document.b
 })();
 
 // التلفون يتقلب وحدو وقت اللعب
-(()=>{let on=null;setInterval(()=>{const g=!!G;if(g!==on&&window.Android){on=g;Android.land(g)}},200)})();
+(()=>{let on=null;setInterval(()=>{const g=!!G;if(g!==on&&window.Android){on=g;Android.land(g)}},750)})();
   
 
 // الواجهة الجديدة والأصحاب
@@ -286,7 +286,7 @@ const DI={'📖':'book','📊':'chart','🎨':'palette','🌐':'globe','⚙️':
 {const x=$$('button','sd',' ',side);x.innerHTML=IV('gear');x.style.setProperty('--n','#b794ff');x.title='الإعدادات';x.onclick=()=>window.openSettings&&window.openSettings()}
 const items=[['👥 الأصحاب والدعوات',()=>{if(!name())return toast('اكتب اسمك أول');view='f';sp.style.display='block';hello();draw()}],['🎯 ادخل بالكود',()=>{if(menu.querySelector('input'))return;const c=$$('input','','');c.placeholder='كود الغرفة';c.inputMode='numeric';c.maxLength=4;c.oninput=()=>{if(c.value.length==4){const v=c.value;c.remove();joinRoom(v)}};menu.prepend(c);c.focus()}],...b.filter(e=>!small.test(e.textContent)).map(e=>[e.textContent.trim(),()=>e.click()])];
 const IC=[[/أنشئ|Create a room/,'users','#ff2bd6'],[/بوت|vs bot/i,'bot','#00e5ff'],[/الأصحاب|Friends/,'users','#ff4d8d'],[/بالكود|with code/i,'key','#ff9a1f'],[/الملف|Profile/,'user','#ffd54a'],[/المتجر|Shop/,'bag','#39ff88'],[/المهام|Missions/,'target','#00e5ff'],[/الترتيب|Ranking/,'trophy','#b794ff'],[/تعلّم|How to play/,'cap','#4da3ff']];
-items.forEach(([t,f],i)=>{const hero=/أنشئ غرفة|Create a room/.test(t)?' h1':/بوت|vs bot/i.test(t)?' h2':'',z=IC.find(r=>r[0].test(t))||[0,'target','#b794ff'],e=$$('button','si'+hero,'',menu);e.innerHTML='<i class="mi">'+IV(z[1])+'</i><span class="ml"></span>';e.lastChild.textContent=t.replace(/^\S+\s+/,'');e.style.setProperty('--n',z[2]);e.style.animationDelay=i*.06+'s';e.onclick=f})},500);
+items.forEach(([t,f],i)=>{const hero=/أنشئ غرفة|Create a room/.test(t)?' h1':/بوت|vs bot/i.test(t)?' h2':'',z=IC.find(r=>r[0].test(t))||[0,'target','#b794ff'],e=$$('button','si'+hero,'',menu);e.innerHTML='<i class="mi">'+IV(z[1])+'</i><span class="ml"></span>';e.lastChild.textContent=t.replace(/^\S+\s+/,'');e.style.setProperty('--n',z[2]);e.style.animationDelay=i*.06+'s';e.onclick=f})},1500);
 
 // تصميم نيون v4
 $$('style','',`
@@ -317,7 +317,7 @@ body #home::before{content:"";position:fixed;left:-50%;right:-50%;bottom:0;heigh
 const back=$$('button','','',document.body);back.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f3d58a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';back.style.cssText='position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1001;width:44px;height:44px;padding:0;display:none;align-items:center;justify-content:center;border-radius:12px;border:2px solid #d9ab55;background:linear-gradient(160deg,#263452f2,#121b31f2);box-shadow:0 4px 14px #0008;color:#fff;cursor:pointer';
 const pan=()=>[...document.body.children].filter(e=>e.style.zIndex=='99'&&e.style.position=='fixed').pop(),md=()=>document.querySelector('#mo').innerHTML;
 back.onclick=()=>{const o=document.querySelector('.ov:not([data-lock])');if(o){o.remove();return}const p=pan();if(view){view='';sp.style.display='none'}else if(p)p.remove();else if(G){if(confirm('تحب تخرج من الطرح؟'))home()}else if(ONL)home();else modal('')};
-setInterval(()=>{const p=pan();back.style.display=view||p||md()||G||document.querySelector('.ov:not([data-lock])')?'flex':'none';document.documentElement.classList.toggle('cov',back.style.display=='flex');if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر'||x.textContent=='✖')x.style.display='none'})},500);
+setInterval(()=>{const p=pan();back.style.display=view||p||md()||G||document.querySelector('.ov:not([data-lock])')?'flex':'none';document.documentElement.classList.toggle('cov',back.style.display=='flex');if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر'||x.textContent=='✖')x.style.display='none'})},1000);
 connect();setInterval(()=>view=='f'&&send({k:'who',ids:Object.keys(friends)}),5000);
 // جسر للترتيب: إضافة صديق من البروفيل ومن البحث
 window.RLSOCIAL={
@@ -760,7 +760,7 @@ document.querySelectorAll('#tb .pn2').forEach(e=>{const i=+e.dataset.p,q=G.P[i];
 const av=e.querySelector('.av'),s=avSrc(i),k2=s.length+':'+q.name;
 if(av&&av.dataset.s!==k2){av.dataset.s=k2;av.textContent='';if(s){const f=document.createElement('img');f.src=s;av.appendChild(f)}else av.textContent=q.name[0]}
 const t=G.afk&&G.afk[i]?'bot':'';if(e.title!==t)e.title=t});
-},200);
+},400);
 const st=document.createElement('style');st.textContent=`
 body.ing{background:radial-gradient(circle at 50% 45%,#1a2c4a,#091224)!important}
 #tb{border:0!important;box-shadow:none!important;margin:0!important;border-radius:0!important}`;
