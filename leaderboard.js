@@ -162,13 +162,13 @@ function html(kind,rows,me,note,q){
   else if(!rows.length)body='<div class="rl-note">ما فما حتى لاعب مسجل توا. العب مباراة أونلاين كاملة باش يظهر اسمك هنا.</div>';
   else body='<div class="rl-list">'+rows.map((p,i)=>{
     const c=kind==='search'?4:(i<3?i+1:4);
-    const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:_I('cards',22);
+    const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:'<img src="/avatar_default.jpg" alt="">';
     return `<div class="rl-r c${c}${p.player_id===me?' me':''}" onclick="RLBOARD.player(${i})"><div class="rl-n">${kind==='search'?'•':i+1}</div><div class="rl-a">${av}</div><div class="rl-i"><b>${safe(p.player_name)}</b><small>${_I('star',12)} مستوى ${lvl(p.xp)}　${_I('xp',12)} ${+p.xp||0} XP</small></div>${kind==='friends'?'':addUI(p,i,me)}</div>`;
   }).join('')+'</div>';
   return `<div class="rl-panel"><h3>${_I('trophy',20)} الترتيب</h3><div class="rl-tabs">${tab('friends',_I('users',15)+' الأصدقاء')}${tab('world',_I('globe',15)+' Global')}</div>${sb}${body}<div class="rl-hint">الأونلاين: +20 XP (+30 للفوز) · البوت: +5 XP (+10 للفوز)<br>اضغط على لاعب باش تشوف البروفيل متاعو</div></div>`;
 }
 function profileHtml(p,i){
-  const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:_I('cards',38);
+  const av=okImg(p.avatar)?`<img src="${p.avatar}" alt="">`:'<img src="/avatar_default.jpg" alt="">';
   const st=(l,v)=>`<div class="rl-s"><small>${l}</small><b>${v}</b></div>`;
   const pid=/^\d+$/.test(String(p.public_id||''))?String(p.public_id):'';
   const idRow=pid?`<button type="button" class="rl-idchip" onclick="event.stopPropagation();RLBOARD.copyId('${pid}')"><span>ID: <b>${pid}</b></span>${_I('copy',14)}<small>نسخ</small></button>`:'';

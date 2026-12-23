@@ -139,8 +139,10 @@ async function syncCloud(){
   toast(ok?'تم حفظ الكوينز والمشتريات في السحابة':'شغّل supabase-full.sql في Supabase لتفعيل الحفظ السحابي');
 }
 function profile(){
+  let lsPic='';try{lsPic=localStorage.pic||''}catch(_){}
   const name=curName(),avSrc=P.useBadge&&badgeImg(P.badge);
-  const avHtml=avSrc?`<img src="${safe(avSrc)}" alt="">`:(P.avatar?`<img src="${safe(P.avatar)}" alt="">`:I('cards',30));
+  const myPic=lsPic||P.avatar||'';
+  const avHtml=avSrc?`<img src="${safe(avSrc)}" alt="">`:(myPic?`<img src="${safe(myPic)}" alt="">`:`<img src="/avatar_default.jpg" alt="">`);
   const frameName=(FRAMES.find(f=>f.id===P.frame)||FRAMES[0]).name;
   const cachedId=(window.RLBOARD&&RLBOARD.getCachedPublicId&&RLBOARD.getCachedPublicId())||'';
   const idHtml=cachedId
@@ -419,7 +421,7 @@ function hookNet(){
      if(!/^[0-9a-f]{16}$/.test(pid))return;
      const q=G.P[idx],nm=String(q.name||'لاعب').slice(0,20);
      let av='';try{const s=window.PICS&&PICS[pid];if(s&&/^data:image\//.test(s))av=s}catch(_){}
-     const avH=av?`<img src="${safe(av)}" alt="">`:I('user',30);
+     const avH=av?`<img src="${safe(av)}" alt="">`:`<img src="/avatar_default.jpg" alt="">`;
      panel(`<div class="lx-seatpf">
        <div class="lx-avatar">${avH}</div>
        <b>${safe(nm)}</b>
@@ -485,7 +487,7 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  const full=(x,y)=>art(x,y,83,81,'raw'),link=(y,u,lbl)=>`<a class="hv hit" href="${safe(u)}" target="_blank" rel="noopener noreferrer" aria-label="${safe(lbl)}" style="${box(553,y,83,81)}"></a>`;
  const html=
  el('card gold',38,105,372,188)+el('card red',38,232,372,61)
- +(avSrc?`<div class="hv-badge" style="${box(56,122,86,86)}"><img src="${safe(avSrc)}" alt=""></div>`:pic?`<img class="hv-ava" style="${box(56,122,86,86)}" src="${safe(pic)}">`:art(56,122,86,86,'round'))
+ +(avSrc?`<div class="hv-badge" style="${box(56,122,86,86)}"><img src="${safe(avSrc)}" alt=""></div>`:pic?`<img class="hv-ava" style="${box(56,122,86,86)}" src="${safe(pic)}">`:`<div class="hv-badge hv-def" style="${box(56,122,86,86)}" onclick="LASMER.profile()"><img src="/avatar_default.jpg" alt=""></div>`)
  +el('lvl',64,192,70,22,'LVL '+level(),'LASMER.profile()')
  +el('name',156,120,240,60,`<b>${safe(curName())}</b><small>${mates?I('dotOn',11)+' أصحاب: '+onlineText():I(s.ico,13)+' '+safe(s.name)}</small>`,'LASMER.profile()')
  +el('pill',156,181,110,30,I('xp',15)+' '+P.xp,'LASMER.stats()')+el('pill',274,181,126,30,I('coin',16)+' '+P.coins+' ＋','LASMER.shop()')

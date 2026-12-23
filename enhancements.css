@@ -290,6 +290,8 @@ body.cb-noir .cd.b{background:repeating-linear-gradient(135deg,#232329 0 .32em,#
 .lx-av-wrap img{width:100%;height:100%;object-fit:cover;display:block}
 .hv-badge{padding:0;overflow:hidden;border:4px solid #e8bd62;background:#0e1a30;box-shadow:0 6px 16px #0008,0 0 12px #d9ab5544}
 .hv-badge img{width:100%;height:100%;object-fit:cover;display:block}
+.hv-badge.hv-def{pointer-events:auto;cursor:pointer;background:radial-gradient(circle at 35% 30%,#2b3f68,#0c1528 78%);box-shadow:0 6px 18px #0009,inset 0 1px 0 #ffe7a833}
+.hv-badge.hv-def:active{transform:scale(.96);filter:brightness(1.12)}
 .lx-avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .lx-frame-prev{width:62px;height:62px;border-radius:50%;margin:4px auto;background:radial-gradient(circle at 35% 30%,#263452,#0e1a30 75%);display:grid;place-items:center;box-shadow:0 4px 12px #0008}
 .lx-frame-prev.f-default{border:3px solid #9d7be8;box-shadow:0 0 10px #7c3aed66}
