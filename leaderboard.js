@@ -68,29 +68,30 @@ const normName=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
 async function checkNameAvailable(name,excludeId){
   const n=String(name||'').replace(/\s+/g,' ').trim().slice(0,20);
   if(!n)return{ok:false,available:false,reason:'empty'};
-  if(!ready()||!nameRpcReady)return{ok:true,available:true,offline:true};
+  if(!ready()||!nameRpcReady)return{ok:false,available:null,offline:true};
   try{
     let excl=excludeId;
     if(excl===undefined){excl=LS('skey',null)?await myId():null}
     else if(!excl){excl=null}
     const r=await fetch(CFG.url+'/rest/v1/rpc/rl_check_name',{method:'POST',headers:hdr(),body:JSON.stringify({p_name:n,p_exclude_id:excl})});
-    if(r.status===404){nameRpcReady=false;return{ok:true,available:true,offline:true}}
-    if(!r.ok)return{ok:true,available:true,offline:true};
+    if(r.status===404){nameRpcReady=false;return{ok:false,available:null,offline:true}}
+    if(!r.ok)return{ok:false,available:null,offline:true};
     const av=(await r.json())===true;
     return{ok:true,available:av};
-  }catch(_){return{ok:true,available:true,offline:true}}
+  }catch(_){return{ok:false,available:null,offline:true}}
 }
 async function reserveName(name,id,token){
   const n=String(name||'').replace(/\s+/g,' ').trim().slice(0,20);
-  if(!ready()||!nameRpcReady||!n)return{ok:true};
+  if(!n)return{ok:false,reason:'empty'};
+  if(!ready()||!nameRpcReady)return{ok:false,offline:true};
   try{
     const pid=id||await myId(),ptok=token||await myToken();
     const r=await fetch(CFG.url+'/rest/v1/rpc/rl_save_profile',{method:'POST',headers:hdr(),body:JSON.stringify({p_id:pid,p_token:ptok,p_name:n,p_avatar:null,p_seconds:0,p_rounds:0})});
     if(r.ok){lastSig='';return{ok:true}}
     const txt=await r.text().catch(()=>'');
     if(r.status===409||/name_taken|23505|duplicate/i.test(txt))return{ok:false,taken:true};
-    return{ok:true,offline:true};
-  }catch(_){return{ok:true,offline:true}}
+    return{ok:false,offline:true,status:r.status};
+  }catch(_){return{ok:false,offline:true}}
 }
 
 /* ---------- حفظ النتائج ---------- */
