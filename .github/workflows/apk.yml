@@ -103,6 +103,12 @@ jobs:
                   <action android:name="android.intent.action.MAIN"/>
                   <category android:name="android.intent.category.LAUNCHER"/>
                 </intent-filter>
+                <intent-filter>
+                  <action android:name="android.intent.action.VIEW"/>
+                  <category android:name="android.intent.category.DEFAULT"/>
+                  <category android:name="android.intent.category.BROWSABLE"/>
+                  <data android:scheme="com.lasmer.rami" android:host="auth"/>
+                </intent-filter>
               </activity>
             </application>
           </manifest>
@@ -128,6 +134,17 @@ jobs:
               catch (IOException e) { return null; }
             }
             private boolean front;
+            private WebView web;
+            private String authPart(Intent i) {
+              android.net.Uri u = i == null ? null : i.getData();
+              if (u == null || !"com.lasmer.rami".equals(u.getScheme())) return null;
+              return u.getEncodedFragment() != null ? u.getEncodedFragment() : u.getEncodedQuery();
+            }
+            protected void onNewIntent(Intent i) {
+              super.onNewIntent(i);
+              String f = authPart(i);
+              if (f != null && web != null) web.evaluateJavascript("location.hash=" + org.json.JSONObject.quote(f) + ";location.reload()", null);
+            }
             private ValueCallback<android.net.Uri[]> pick;
             protected void onActivityResult(int q, int res, Intent d) {
               if (q != 2 || pick == null) return;
@@ -137,6 +154,7 @@ jobs:
             protected void onResume() { super.onResume(); front = true; }
             protected void onPause() { super.onPause(); front = false; }
             class Bridge {
+              @JavascriptInterface public boolean deepLink() { return true; }
               @JavascriptInterface public void land(boolean on) {
                 runOnUiThread(() -> setRequestedOrientation(on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
               }
@@ -164,6 +182,7 @@ jobs:
               super.onCreate(b);
               getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
               WebView w = new WebView(this);
+              web = w;
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
               w.setWebChromeClient(new WebChromeClient() {
@@ -189,7 +208,8 @@ jobs:
                 }
               });
               setContentView(w);
-              w.loadUrl("https://rami-lasmer.onrender.com/");
+              String f = authPart(getIntent());
+              w.loadUrl("https://rami-lasmer.onrender.com/" + (f == null ? "" : "#" + f));
             }
           }
           X
@@ -207,6 +227,7 @@ jobs:
         run: |
           gh release delete latest --yes --cleanup-tag --repo ${{ github.repository }} || true
           gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "LASMER GAMING" --notes "build ${{ github.run_number }}"
+
 
 
 
