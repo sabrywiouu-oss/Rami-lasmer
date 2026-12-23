@@ -21,12 +21,19 @@ const DL=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta n
 <body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b1226;color:#f8f3e6;font:700 18px sans-serif;text-align:center">
 <img src="/icon.png" width="130" alt="" style="border-radius:28px"><h1 style="margin:0">رامي LASMER</h1><p style="margin:0">اللعبة متوفرة كان في تطبيق Android</p>
 <a href="${APK}" style="background:#d9ab55;color:#0b1226;padding:14px 34px;border-radius:14px;text-decoration:none">⬇️ حمّل التطبيق</a></body></html>`;
-const srv=http.createServer((q,r)=>{const send=(t,d)=>{r.writeHead(200,{'Content-Type':t,'Cache-Control':t.startsWith('image/')||t=='audio/mpeg'?'public,max-age=604800':'no-cache'});r.end(d)};
+const srv=http.createServer((q,r)=>{
+r.setHeader('X-Content-Type-Options','nosniff');
+r.setHeader('X-Frame-Options','DENY');
+r.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+r.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
+const send=(t,d,status=200)=>{r.writeHead(status,{'Content-Type':t,'Cache-Control':t.startsWith('image/')||t=='audio/mpeg'?'public,max-age=604800':'no-store'});r.end(d)};
 try{let f=path.normalize(decodeURIComponent(q.url.split('?')[0]));
+if(f=='/health')return send('application/json; charset=utf-8',JSON.stringify({status:'ok',uptime:Math.floor(process.uptime())}));
+if(f=='/ready')return send('application/json; charset=utf-8',JSON.stringify({status:'ready'}));
 if(f=='/files.json')return send(EX['files.json'],listCached());
 if(f=='/'||f=='/index.html')return send(MT['.html'],inApp(q.headers['user-agent']||'')?page():DL);
 f=path.join(root,f);const type=EX[path.relative(root,f)]||MT[path.extname(f)];if(!f.startsWith(root+path.sep)||!type)return r.writeHead(404).end();
-send(type,fs.readFileSync(f))}catch(e){r.writeHead(404).end()}});
+send(type,fs.readFileSync(f))}catch(e){r.writeHead(404,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}).end('Not found')}});
 const tx=(w,m)=>w&&w.readyState==1&&w.send(JSON.stringify(m));
 // الأصحاب: قائمة الأصحاب محفوظة في التليفونات، السيرفر يوصّل برك
 const online=new Map(),pend=new Map(),acc=new Map();
@@ -50,6 +57,19 @@ try{const m=JSON.parse(b);if(!m||social(w,m))return;
 if(m.k=='join')tx(w,{k:'open'});
 else if(m.k=='d'&&m.d){m.d.t=='join'||m.d.t=='quick'?!w.R&&game.join(w,m.d.t=='quick'?{...m.d,quick:1}:m.d,ip):game.message(w,m.d)}}catch(e){console.error(e.message)}});
 w.on('close',()=>{if(online.get(w.id)===w)online.delete(w.id);game.leave(w)})});
-setInterval(()=>[pend,acc].forEach(M=>M.forEach((B,k)=>{if(!B.size)M.delete(k)})),36e5);
-setInterval(()=>wss.clients.forEach(w=>{if(!w.alive)return w.terminate();w.alive=0;w.ping()}),25000);
-srv.listen(Number(process.env.PORT)||3000,'0.0.0.0');
+const friendCleanup=setInterval(()=>[pend,acc].forEach(M=>M.forEach((B,k)=>{if(!B.size)M.delete(k)})),36e5);
+const heartbeat=setInterval(()=>wss.clients.forEach(w=>{if(!w.alive)return w.terminate();w.alive=0;w.ping()}),25000);
+friendCleanup.unref();heartbeat.unref();
+
+function stopServer(signal){
+  console.log('Shutting down:',signal||'SIGTERM');
+  clearInterval(friendCleanup);clearInterval(heartbeat);
+  wss.close(()=>srv.close(()=>process.exit(0)));
+  setTimeout(()=>process.exit(0),5000).unref();
+}
+if(require.main===module){
+  srv.listen(Number(process.env.PORT)||3000,'0.0.0.0');
+  process.once('SIGTERM',()=>stopServer('SIGTERM'));
+  process.once('SIGINT',()=>stopServer('SIGINT'));
+}
+module.exports={srv,wss,stopServer};

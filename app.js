@@ -112,10 +112,10 @@ if(n++%5==0)send({xp:xp()});
 // قائمة في الصفحة الأولى
 const panel=()=>{const d=el('div','position:fixed;inset:0;z-index:99;background:linear-gradient(rgba(14,26,48,.94),rgba(8,15,30,.98)),url(/bg.jpg) center/cover,#0e1a30;color:#f8f3e6;overflow:auto;padding:40px 22px;text-align:center;font:600 18px/1.9 sans-serif','');const b=el('button','width:100%;margin-top:16px','✖',d);b.className='bt';b.onclick=()=>d.remove();return [d,b]};
 const home=(t,f)=>{const b=el('button','',t,Q('#home'));b.className='hb rm';b.onclick=f};
-home('🎓 تعلّم تلعب',()=>{
+window.startTutorial=()=>{
 const nmr=r=>({1:'ace',11:'jack',12:'queen',13:'king'}[r]||r),C=(r,s,c)=>'<img class="tu-c'+(c?' '+c:'')+'" src="/'+nmr(r)+'_of_'+s+(r>10?'2':'')+'.png">',J='<img class="tu-c" src="/red_joker.png">',BK='<div class="tu-c tu-b"></div>',R=(h,c,t)=>'<div class="tu-g '+c+'"><div class="tu-r">'+h+'</div><small>'+t+'</small></div>';
 const S=[
-['🎯 الهدف','<div class="tu-r">'+C(3,'clubs')+C(7,'hearts')+C(10,'spades')+C(13,'diamonds')+C(1,'spades')+'</div><p>كل لاعب يلقى <b>14 ورقة</b>. الهدف إنك تنزّل وراقك في <b>تراكيب</b>. اللي يكمّل وراقو يربح الطرح، وفي الآخر <b>الأقل نقاط هو اللي يربح</b> اللعبة.</p>'],
+['🎯 الهدف','<div class="tu-r">'+C(3,'clubs')+C(7,'hearts')+C(10,'spades')+C(13,'diamonds')+C(1,'spades')+'</div><p>صاحب أول دور يلقى <b>15 ورقة</b>، والبقية <b>14 ورقة</b>. الهدف إنك تنزّل وراقك في <b>تراكيب</b>. اللي يكمّل وراقو يربح الطرح، وفي الآخر <b>الأقل نقاط هو اللي يربح</b> اللعبة.</p>'],
 ['🃏 دورك','<div class="tu-r">'+R(BK,'','الكادوس (اسحب)')+R(C(9,'diamonds'),'','المطيّشة (هز)')+'</div><p><b>1.</b> اسحب ورقة من الكادوس ولا هز المطيّشة.<br><b>2.</b> نزّل تراكيبك.<br><b>3.</b> طيّش ورقة باش يتعدى الدور.</p>'],
 ['✅ تركيبة بنفس الرقم','<div class="tu-w">'+R(C(7,'spades')+C(7,'hearts')+C(7,'diamonds'),'tu-y','صحيحة ✔')+R(C(7,'spades')+C(7,'spades')+C(7,'hearts'),'tu-n','غالطة: نفس اللون مرتين')+'</div><p>3 ولا 4 وراق <b>نفس الرقم</b> وبألوان <b>مختلفة</b>.</p>'],
 ['✅ تركيبة متتابعة','<div class="tu-w">'+R(C(4,'hearts')+C(5,'hearts')+C(6,'hearts'),'tu-y','صحيحة ✔')+R(C(4,'hearts')+C(5,'spades')+C(6,'hearts'),'tu-n','غالطة: لون مختلف')+R(C(12,'spades')+C(13,'spades')+C(1,'spades'),'tu-y','الآس يجي في الآخر ✔')+'</div><p>3 وراق ولا أكثر، أرقام <b>متتابعة</b> ومن <b>نفس اللون</b>. الآس يجي قبل 2 (A-2-3) ولا بعد الملك (Q-K-A).</p>'],
@@ -129,7 +129,8 @@ const d=el('div','','',document.body);d.className='tu-p';d.style.cssText='positi
 let n=0;const draw=()=>{const [t,h]=S[n];d.innerHTML='<h3>'+t+'</h3><div>'+h+'</div><div class="tu-d">'+S.map((_,k)=>'<i class="'+(k==n?'on':'')+'"></i>').join('')+'</div><div class="tu-k"></div>';const k=d.querySelector('.tu-k');
 if(n>0){const b=el('button','','▶',k);b.className='bt g';b.onclick=()=>{n--;draw()}}
 if(n<S.length-1){const b=el('button','','◀',k);b.className='bt';b.onclick=()=>{n++;draw()}}else{const b=el('button','','🤖 جرب ضد البوت',k);b.className='bt';b.onclick=()=>{d.remove();BM=1;setup()}}};
-draw()});
+draw()};
+home('🎓 تعلّم تلعب',window.startTutorial);
 
 
 // أشكال الأوراق والخلفية
@@ -206,21 +207,6 @@ tr(document.body);new MutationObserver(()=>tr(document.body)).observe(document.b
 // التلفون يتقلب وحدو وقت اللعب
 (()=>{let on=null;setInterval(()=>{const g=!!G;if(g!==on&&window.Android){on=g;Android.land(g)}},200)})();
   
-
-// رجوع للغرفة (في الأبليكاسيون برك)
-if(window.Android)(()=>{
-const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false);
-const mk=window.mkRoom, jr=window.joinRoom;
-window.mkRoom=(...a)=>net()&&mk(...a);
-window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
-const b=document.createElement('button');b.className='bt';
-b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';
-document.body.appendChild(b);
-setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(e){}
-if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
-const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
-if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
-})();
 
 // الواجهة الجديدة والأصحاب
 (()=>{

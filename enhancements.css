@@ -251,7 +251,10 @@ body.cb-noir .cd.b{background:repeating-linear-gradient(135deg,#232329 0 .32em,#
 
 /* سجل المباريات */
 .lx-hist{display:grid;gap:6px;margin-top:6px;max-height:190px;overflow:auto}
-.lx-hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;border:1px solid #d9ab5533;background:#0e1a30cc;font-size:12px}
+.lx-hrow{display:grid;gap:6px;padding:8px 10px;border-radius:11px;border:1px solid #d9ab5533;background:#0e1a30cc;font-size:12px}
+.lx-hrow summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}
+.lx-hrow summary::-webkit-details-marker{display:none}
+.lx-hrow small{color:#c8bfa6;line-height:1.6}
 .lx-hrow.w{border-color:#62c98c88;background:#13523344}
 .lx-hrow b{font-variant-numeric:tabular-nums}
 
