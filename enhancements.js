@@ -449,8 +449,55 @@ function hookChat(){
  window.chat=function(force){const c=$('#cp');if(!c)return;const open=typeof force==='boolean'?force:!c.classList.contains('open');c.classList.toggle('open',open);c.style.display=open?'flex':'none';if(open){if(typeof rc==='function')rc();const rx=$('#lx-rx');if(rx)rx.classList.remove('open');setTimeout(()=>{const cl=$('#cl');if(cl)cl.scrollTop=cl.scrollHeight},30)}};
  const b=document.createElement('button');b.innerHTML=I('chat',19);b.onclick=()=>chat();$('#lx-rx').prepend(b);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const c=$('#cp');if(c&&c.classList.contains('open'))chat(false)}})}
+const GAME_KEYS=['rami','chkobba','uno'];
+let curGame=(()=>{try{const v=localStorage.lasmerGame;return GAME_KEYS.includes(v)?v:'rami'}catch(_){return'rami'}})();
+const GAME_META={
+ rami:{
+  label:'رامي',banner:'رامي الأسمر',sub:'طاولة الرامي التونسي',
+  createTitle:'أنشئ غرفة والعب ضد صحابك',createChips:()=>I('bolt',14)+' لعب سريع　'+I('users',14)+' دعوة سريعة',
+  createGo:'BM=0;setup()',
+  botTitle:'العب ضد بوت',botChips:()=>I('bot',15)+' تدريب سريع',botGo:'BM=1;setup()',
+  codeTitle:'ادخل بالكود',codeSub:'رمز الغرفة #',codeGo:'LASMER.code()',
+  rulesTitle:'تعلّم تلعب (قواعد الألعاب)',rulesSub:()=>I('book',14)+' قواعد الرامي',rulesGo:'LASMER.rules()'
+ },
+ chkobba:{
+  label:'شكبة',banner:'شكبة تونسية',sub:'40 ورقة · 1 ضد 1 أو 2 ضد 2',
+  createTitle:'أنشئ غرفة شكبة ضد صحابك',createChips:()=>I('bolt',14)+' 11 / 21 / 31 نقطة　'+I('users',14)+' 2 أو 4 لاعبين',
+  createGo:"window.LASMER_GAMES?LASMER_GAMES.openSetup('chkobba','create'):LASMER.soon('شكبة')",
+  botTitle:'العب شكبة ضد بوت',botChips:()=>I('bot',15)+' ساهل · متوسط · صعيب',
+  botGo:"window.LASMER_GAMES?LASMER_GAMES.openSetup('chkobba','bot'):LASMER.soon('شكبة')",
+  codeTitle:'ادخل لغرفة شكبة',codeSub:'رمز الغرفة #',
+  codeGo:"window.LASMER_GAMES?LASMER_GAMES.openCode('chkobba'):LASMER.soon('شكبة')",
+  rulesTitle:'قواعد الشكبة التونسية',rulesSub:()=>I('book',14)+' الحيّة · البرميلة · الديناري',
+  rulesGo:"window.LASMER_GAMES?LASMER_GAMES.showRules('chkobba'):LASMER.rules()"
+ },
+ uno:{
+  label:'أونو',banner:'UNO أونو',sub:'108 ورقة · تراكم +2 و +4',
+  createTitle:'أنشئ غرفة أونو ضد صحابك',createChips:()=>I('bolt',14)+' 2–4 لاعبين　'+I('flame',14)+' تراكم +2 / +4',
+  createGo:"window.LASMER_GAMES?LASMER_GAMES.openSetup('uno','create'):LASMER.soon('أونو')",
+  botTitle:'العب أونو ضد بوت',botChips:()=>I('bot',15)+' ساهل · متوسط · صعيب',
+  botGo:"window.LASMER_GAMES?LASMER_GAMES.openSetup('uno','bot'):LASMER.soon('أونو')",
+  codeTitle:'ادخل لغرفة أونو',codeSub:'رمز الغرفة #',
+  codeGo:"window.LASMER_GAMES?LASMER_GAMES.openCode('uno'):LASMER.soon('أونو')",
+  rulesTitle:'قواعد الأونو',rulesSub:()=>I('book',14)+' القفز · العكس · +2 / +4',
+  rulesGo:"window.LASMER_GAMES?LASMER_GAMES.showRules('uno'):LASMER.rules()"
+ }
+};
+const chkFanHtml=(s=1)=>`<div class="hv-fan chk" style="transform:scale(${s})"><img src="/7_of_diamonds.png" alt="" class="f1"><img src="/ace_of_hearts.png" alt="" class="f2"><img src="/queen_of_spades2.png" alt="" class="f3"></div>`;
+const unoMiniCard=(col,txt,cls)=>`<div class="hv-uc ${col} ${cls}"><span>${txt}</span></div>`;
+const unoFanHtml=(s=1)=>`<div class="hv-fan uno" style="transform:scale(${s})">${unoMiniCard('blue','+2','f1')}${unoMiniCard('red','7','f2')}${unoMiniCard('wild','+4','f3')}</div>`;
+function setGame(g){
+ if(!GAME_KEYS.includes(g)||curGame===g)return;
+ curGame=g;try{localStorage.lasmerGame=g}catch(_){}
+ try{sfx('tap')}catch(_){}
+ syncGameBar();drawHome();
+}
+function syncGameBar(){
+ const gb=$('#lx-games');if(!gb)return;
+ [...gb.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',GAME_KEYS[i]===curGame));
+}
 function addExtras(){const home=$('#home'),box=$('#lx-actions');if(!home||!box||$('#lx-games'))return;
- const g=document.createElement('div');g.id='lx-games';g.className='lx-games';g.innerHTML=`<button class="on">${I('cards',18)} رامي<small>جاهز للعب</small></button><button onclick="window.LASMER_GAMES?LASMER_GAMES.openSetup('chkobba'):LASMER.soon('شكبة')">${I('star',18)} شكبة<small>جاهز للعب</small></button><button onclick="window.LASMER_GAMES?LASMER_GAMES.openSetup('uno'):LASMER.soon('أونو')">${I('flame',18)} أونو<small>جاهز للعب</small></button>`;
+ const g=document.createElement('div');g.id='lx-games';g.className='lx-games';g.innerHTML=`<button class="${curGame==='rami'?'on':''}" onclick="LASMER.setGame('rami')">${I('cards',18)} رامي<small>جاهز للعب</small></button><button class="${curGame==='chkobba'?'on':''}" onclick="LASMER.setGame('chkobba')">${I('star',18)} شكبة<small>جاهز للعب</small></button><button class="${curGame==='uno'?'on':''}" onclick="LASMER.setGame('uno')">${I('flame',18)} أونو<small>جاهز للعب</small></button>`;
  home.insertBefore(g,$('#lx-summary'));
  box.insertAdjacentHTML('beforeend',`<button class="lx-btn gold" onclick="LASMER.daily()">${I('wheel',16)} المكافأة اليومية</button><button class="lx-btn" onclick="RLBOARD.open('friends')">${I('users',16)} الأصحاب</button><button class="lx-btn" onclick="RLBOARD.open('world')">${I('trophy',16)} الترتيب العالمي</button><button class="lx-btn" onclick="LASMER.rules()">${I('book',16)} قواعد اللعب</button>`);
  refresh();hookNet();hookChat()}
@@ -479,12 +526,29 @@ function friends(){const apk=[...document.querySelectorAll('#sx *')].find(e=>!e.
 function startPing(){const tick=()=>ping().then(drawHome);setTimeout(tick,2000);setInterval(tick,30000);
  setInterval(()=>{const r=openRoom()||'';if(r!==lastRoom){lastRoom=r;tick()}},2000)}
 function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){v=document.createElement('div');v.id='hv';home.appendChild(v)}
+ home.dataset.game=curGame;
+ const gm=GAME_META[curGame]||GAME_META.rami,isRami=curGame==='rami',isChk=curGame==='chkobba';
  const s=seasonInfo(),ready=P.spin!==day(),now=new Date(),left=Math.floor((new Date(now).setHours(24,0,0,0)-now)/1000),two=n=>String(n).padStart(2,'0');
  const clock=`${two(left/3600|0)}:${two((left/60|0)%60)}:${two(left%60)}`;
  const ms=getMissions(),done=Math.round(ms.reduce((a,m)=>a+m.p/m.g,0)/ms.length*100),rdy=readyCount();
  let pic='';try{pic=localStorage.pic||P.avatar}catch(_){}
  const avSrc=P.useBadge&&badgeImg(P.badge);
  const full=(x,y)=>art(x,y,83,81,'raw'),link=(y,u,lbl)=>`<a class="hv hit" href="${safe(u)}" target="_blank" rel="noopener noreferrer" aria-label="${safe(lbl)}" style="${box(553,y,83,81)}"></a>`;
+ const heroArt=isRami
+  ? art(95,316,485,98,'soft')
+  : `<div class="hv-game-hero ${curGame}" style="${box(37,316,598,98)}"><div class="hv-gh-fan">${isChk?chkFanHtml(0.88):unoFanHtml(0.88)}</div><div class="hv-gh-txt"><b>${gm.banner}</b><span>${gm.sub}</span></div></div>`;
+ const createArt=isRami
+  ? art(60,612,196,112,'soft')
+  : `<div class="hv-card-deco" style="${box(54,606,184,116)}">${isChk?chkFanHtml(1):unoFanHtml(1)}</div>`;
+ const botArt=isRami
+  ? art(55,752,215,115,'soft')
+  : `<div class="hv-card-deco bot" style="${box(58,760,170,98)}">${I('bot',58)}</div>`;
+ const codeArt=isRami
+  ? art(48,918,74,82,'soft')
+  : `<div class="hv-card-deco sm" style="${box(48,914,68,78)}">${I('key',44)}</div>`;
+ const rulesArt=isRami
+  ? art(50,1312,130,85,'soft')
+  : `<div class="hv-card-deco sm" style="${box(56,1312,102,82)}">${I('book',46)}</div>`;
  const html=
  el('card gold',38,105,372,188)+el('card red',38,232,372,61)
  +(avSrc?`<div class="hv-badge" style="${box(56,122,86,86)}"><img src="${safe(avSrc)}" alt=""></div>`:pic?`<img class="hv-ava" style="${box(56,122,86,86)}" src="${safe(pic)}">`:`<div class="hv-badge hv-def" style="${box(56,122,86,86)}" onclick="LASMER.profile()"><img src="/avatar_default.jpg" alt=""></div>`)
@@ -492,20 +556,22 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  +el('name',156,120,240,60,`<b>${safe(curName())}</b><small>${mates?I('dotOn',11)+' أصحاب: '+onlineText():I(s.ico,13)+' '+safe(s.name)}</small>`,'LASMER.profile()')
  +el('pill',156,181,110,30,I('xp',15)+' '+P.xp,'LASMER.stats()')+el('pill',274,181,126,30,I('coin',16)+' '+P.coins+' ＋','LASMER.shop()')
  +art(52,242,52,48)+el('rank',112,240,284,46,`<span>${I(s.ico,15)} رتبة: ${s.name}</span><div class="lx-track"><i style="width:${s.pct}%"></i></div>`)
- +`<img src="/logo.png" alt="LASMER GAMING" style="position:absolute;object-fit:contain;${box(434,94,208,208)}">`+art(95,316,485,98,'soft')
+ +`<img src="/logo.png" alt="LASMER GAMING" style="position:absolute;object-fit:contain;${box(434,94,208,208)}">`+heroArt
  +el('card gold',37,431,598,72)+art(52,436,66,60,'soft')+art(570,441,52,52,'round')
  +el('name sm',128,440,160,58,`<b>المكافأة اليومية</b><small>${ready?I('gift',13)+' جاهزة للاستلام':'تم الاستلام'}</small>`,'LASMER.daily()')
  +el('pill',292,452,130,32,I('clock',14)+' <span id="hv-clock"></span>','LASMER.daily()')+el('name sm',440,452,122,40,'<b>عجلة الحظ</b>','LASMER.daily()')
- +el('card gold tab',37,523,188,55,I('cards',18)+' رامي','BM=0;setup()')+el('card tab',242,523,188,55,I('star',17)+' شكبة',"window.LASMER_GAMES?LASMER_GAMES.openSetup('chkobba'):LASMER.soon('شكبة')")+el('card tab',448,523,188,55,I('flame',17)+' أونو',"window.LASMER_GAMES?LASMER_GAMES.openSetup('uno'):LASMER.soon('أونو')")
- +el('card purple',37,598,598,135,txt('أنشئ غرفة والعب ضد صحابك',I('bolt',14)+' لعب سريع　'+I('users',14)+' دعوة سريعة'),'BM=0;setup()')+art(60,612,196,112,'soft')
- +el('card teal',37,752,598,115,txt('العب ضد بوت',I('bot',15)+' تدريب سريع'),'BM=1;setup()')+art(55,752,215,115,'soft')
- +el('card amber',37,886,238,120,txt('ادخل بالكود','رمز الغرفة #'),'LASMER.code()')+art(48,918,74,82,'soft')
+ +el(`card tab ${curGame==='rami'?'gold on':'off'}`,37,523,188,55,I('cards',18)+' رامي',"LASMER.setGame('rami')")
+ +el(`card tab ${curGame==='chkobba'?'gold on':'off'}`,242,523,188,55,I('star',17)+' شكبة',"LASMER.setGame('chkobba')")
+ +el(`card tab ${curGame==='uno'?'gold on':'off'}`,448,523,188,55,I('flame',17)+' أونو',"LASMER.setGame('uno')")
+ +el('card purple',37,598,598,135,txt(gm.createTitle,gm.createChips()),gm.createGo)+createArt
+ +el('card teal',37,752,598,115,txt(gm.botTitle,gm.botChips()),gm.botGo)+botArt
+ +el('card amber',37,886,238,120,txt(gm.codeTitle,gm.codeSub),gm.codeGo)+codeArt
  +el('card pink',293,886,238,120,txt('الأصحاب<br>والدعوات',onlineText()||'قائمة الأصحاب'),'LASMER.friends()')+art(305,915,95,75,'soft')
  +el('card green',37,1025,238,120,txt('المتجر<br>والباكات','أفاتارات وإطارات'),'LASMER.shop()')+art(48,1040,118,95,'soft')
  +el('card amber',293,1025,238,120,txt('الملف<br>والإحصائيات',`فوز ${P.games?Math.round(P.wins/P.games*100):0}%`),'LASMER.profile()')+art(308,1045,80,88,'soft')
  +el('card purple',37,1164,238,120,txt('البطولات<br>والترتيب','الموسم '+s.id.slice(-1)),"RLBOARD.open('world')")+art(48,1172,80,100,'soft')
  +el('card blue',293,1164,238,120,txt('المهام<br>والجوائز',rdy?I('gift',14)+' '+rdy+' جاهزة!':done+'% مكتمل'),'LASMER.missions()')+art(305,1180,80,88,'soft')
- +el('card gold',37,1303,494,100,txt('تعلّم تلعب (قواعد الألعاب)',I('book',14)+' قواعد الرامي'),'LASMER.rules()')+art(50,1312,130,85,'soft')
+ +el('card gold',37,1303,494,100,txt(gm.rulesTitle,gm.rulesSub()),gm.rulesGo)+rulesArt
  +full(553,1022)+full(553,1122)+full(553,1223)+full(553,1323)
  +link(1022,'https://discord.gg/lasmercommunity','Discord')+link(1122,'https://www.instagram.com/sabry_abdhamid','Instagram')+link(1223,'https://www.tiktok.com/@sabry_abd_hamid','TikTok')+el('hit',553,1323,83,81,'','window.openSettings?openSettings():LASMER.profile()')
  +el('pill bar',37,1423,494,44,`<span>المباريات: ${P.games}</span>|<span>الفوز: ${P.wins}</span>|<span>${I('flame',14)} سلسلة: ${P.streak}</span>`,'LASMER.stats()');
@@ -547,7 +613,7 @@ function recordExternalMatch(info){
   if(won){sfx('win');confetti('win');banner('ربحت في '+gameName+'! +'+xpGain+' XP','trophy')}
   else{toast('كمّلت طرح '+gameName+' (+'+xpGain+' XP)')}
 }
-window.LASMER={friends,transferMate,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx,recordExternalMatch};
+window.LASMER={friends,transferMate,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx,recordExternalMatch,setGame};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();addXmasFX();apply();startHome()});else{addHome();addExtras();addXmasFX();apply();startHome()}
 })();
 

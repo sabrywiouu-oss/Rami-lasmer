@@ -1248,3 +1248,103 @@ body.ing #rl-xmas-fx .xm-wire{opacity:.42}
 }
 .rl-auth-social a:hover{border-color:#ffe7a8;background:rgba(22,66,50,.92)}
 .rl-auth-social a:active{transform:scale(.94)}
+
+/* ===== تبديل الواجهة الرئيسية الكل حسب اللعبة (رامي / شكبة / أونو) ===== */
+#home .card.tab.off{opacity:.76;filter:saturate(.82)}
+#home .card.tab.on{opacity:1;transform:translateY(-2px);box-shadow:0 8px 22px #000b,0 0 18px rgba(255,231,168,.42),inset 0 1px 0 rgba(255,250,235,.4)!important}
+
+/* ثيم الشكبة التونسية */
+html body #home[data-game="chkobba"]{
+  background:radial-gradient(85% 48% at 50% 0%,rgba(243,213,138,.18),transparent 65%),linear-gradient(180deg,rgba(7,32,26,.68),rgba(10,44,34,.78) 55%,rgba(52,32,8,.84)),url(/xmas_bg.jpg) center/cover no-repeat,#08201a!important;
+}
+#home[data-game="chkobba"] .card.purple{
+  border-color:#ffe08a!important;
+  background:linear-gradient(135deg,#0f5c46,#073326 65%,#5e3a0c)!important;
+  box-shadow:0 10px 24px #000a,0 0 20px rgba(217,171,85,.28),inset 0 1px 0 rgba(255,245,210,.28)!important;
+}
+#home[data-game="chkobba"] .card.teal{
+  border-color:#f3d58a!important;
+  background:linear-gradient(135deg,#8f5b12,#472a05)!important;
+}
+#home[data-game="chkobba"] .card.tab.on{
+  border-color:#ffe7a8!important;
+  background:linear-gradient(145deg,#c9942c,#6e4910)!important;
+  color:#fffdf5!important;
+}
+
+/* ثيم الأونو */
+html body #home[data-game="uno"]{
+  background:radial-gradient(75% 45% at 22% 10%,rgba(225,29,47,.28),transparent 60%),radial-gradient(70% 42% at 82% 24%,rgba(37,99,235,.26),transparent 62%),linear-gradient(180deg,rgba(14,12,26,.78),rgba(20,10,24,.84) 55%,rgba(44,6,18,.88)),url(/xmas_bg.jpg) center/cover no-repeat,#0d0a18!important;
+}
+#home[data-game="uno"] .card.purple{
+  border-color:#fde047!important;
+  background:linear-gradient(135deg,#d9162a,#7a0a18 58%,#172554)!important;
+  box-shadow:0 10px 24px #000b,0 0 22px rgba(225,29,47,.32),inset 0 1px 0 rgba(255,255,255,.26)!important;
+}
+#home[data-game="uno"] .card.teal{
+  border-color:#93c5fd!important;
+  background:linear-gradient(135deg,#2563eb,#133185)!important;
+}
+#home[data-game="uno"] .card.tab.on{
+  border-color:#fde047!important;
+  background:linear-gradient(135deg,#e11d2f,#b91c1c 60%,#1d4ed8)!important;
+  color:#fffdf5!important;
+}
+
+/* بانر اللعبة أعلى الشاشة */
+.hv-game-hero{
+  position:absolute;display:flex;align-items:center;justify-content:center;gap:22px;
+  border-radius:20px;border:2.5px solid #f3d58a;padding:8px 24px;direction:rtl;
+  box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,250,235,.22);
+  pointer-events:none;overflow:hidden;
+}
+.hv-game-hero.chkobba{
+  background:linear-gradient(125deg,rgba(12,72,54,.92),rgba(8,36,28,.95) 60%,rgba(124,78,16,.88));
+}
+.hv-game-hero.uno{
+  border-color:#fde047;
+  background:linear-gradient(125deg,rgba(190,18,40,.92),rgba(18,16,32,.96) 55%,rgba(29,78,216,.9));
+}
+.hv-gh-txt{display:flex;flex-direction:column;gap:4px;text-align:right;color:#fff8eb}
+.hv-gh-txt b{font:900 31px Rubik,sans-serif;line-height:1.1;letter-spacing:.2px;text-shadow:0 3px 10px rgba(0,0,0,.6)}
+.hv-gh-txt span{font:700 16px Rubik,sans-serif;color:#ffe7a8;opacity:.95}
+.hv-gh-fan{width:136px;height:82px;display:flex;align-items:center;justify-content:center;flex:none}
+
+/* زينة الكوارط والأيقونات داخل الكروت الكبيرة */
+.hv-card-deco{
+  position:absolute;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;color:#ffe7a8;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));
+}
+.hv-card-deco.bot{color:#fff8eb;opacity:.92}
+.hv-card-deco.sm{color:#fff8eb;opacity:.9}
+
+/* مروحة كوارط الشكبة والأونو */
+.hv-fan{position:relative;width:130px;height:90px;pointer-events:none}
+.hv-fan.chk img{
+  position:absolute;width:54px;height:78px;object-fit:cover;border-radius:7px;
+  border:2px solid #fffdf5;box-shadow:0 6px 14px rgba(0,0,0,.55);top:6px;
+}
+.hv-fan.chk .f1{left:12px;transform:rotate(-16deg)}
+.hv-fan.chk .f2{left:38px;top:2px;transform:rotate(0deg);z-index:2}
+.hv-fan.chk .f3{left:64px;transform:rotate(16deg);z-index:3}
+.hv-fan.uno .hv-uc{
+  position:absolute;width:52px;height:76px;border-radius:8px;top:7px;
+  border:2.5px solid #fffdf8;box-shadow:0 6px 14px rgba(0,0,0,.55);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.hv-fan.uno .hv-uc::before{
+  content:"";position:absolute;width:36px;height:52px;border-radius:50%;
+  background:#fff8eb;transform:rotate(-20deg);
+}
+.hv-fan.uno .hv-uc span{
+  position:relative;z-index:1;font:900 20px Rubik,sans-serif;direction:ltr;
+}
+.hv-fan.uno .hv-uc.red{background:linear-gradient(145deg,#ff4757,#990d1f);color:#d9162a}
+.hv-fan.uno .hv-uc.blue{background:linear-gradient(145deg,#60a5fa,#133185);color:#1d4ed8}
+.hv-fan.uno .hv-uc.wild{background:linear-gradient(145deg,#2e2e36,#050507);color:#111}
+.hv-fan.uno .hv-uc.wild::before{background:conic-gradient(#ef4444 0 90deg,#facc15 90deg 180deg,#22c55e 180deg 270deg,#3b82f6 270deg)}
+.hv-fan.uno .hv-uc.wild span{color:#fff;text-shadow:0 2px 4px #000}
+.hv-fan.uno .f1{left:12px;transform:rotate(-16deg)}
+.hv-fan.uno .f2{left:39px;top:2px;transform:rotate(0deg);z-index:2}
+.hv-fan.uno .f3{left:66px;transform:rotate(16deg);z-index:3}
+

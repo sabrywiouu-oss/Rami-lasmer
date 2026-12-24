@@ -525,14 +525,51 @@ function showRules(game) {
   el.querySelector('#xg-rclose').onclick = closeSub;
 }
 
-function openSetup(game) {
+function openCode(game) {
   const isChk = game === 'chkobba';
+  const label = isChk ? 'شكبة' : 'أونو';
+  const el = openSub(`
+    <h3>${I('key', 18)} ادخل لغرفة ${label} بالكود</h3>
+    <div class="xg-sec">
+      <h4>رمز الغرفة (4 أرقام)</h4>
+      <input class="xg-input" id="xg-jcode" maxlength="4" inputmode="numeric" placeholder="XXXX">
+    </div>
+    <div class="xg-row c2">
+      <button type="button" class="xg-act-btn crimson" id="xg-join">${I('target', 15)} ادخل الغرفة</button>
+      <button type="button" class="xg-act-btn green" id="xg-quick">${I('bolt', 15)} لعب سريع</button>
+    </div>
+    <button type="button" class="xg-ibtn" style="justify-content:center" id="xg-cancel">رجوع للرئيسية</button>
+  `);
+  const jinp = el.querySelector('#xg-jcode');
+  const doJoin = () => {
+    const code = jinp.value.trim();
+    if (!/^\d{4}$/.test(code)) return say('اكتب كود الغرفة (4 أرقام)');
+    startOnline(game, { t: 'join', key: getKey(), name: myName(), code });
+  };
+  el.querySelector('#xg-join').onclick = doJoin;
+  jinp.onkeydown = e => { if (e.key === 'Enter') doJoin(); };
+  el.querySelector('#xg-quick').onclick = () => {
+    const cfg = isChk ? { n: 2, target: 21 } : { n: 4, target: 200, stacking: true };
+    startOnline(game, { t: 'quick', key: getKey(), name: myName(), S: cfg });
+  };
+  el.querySelector('#xg-cancel').onclick = closeSub;
+  setTimeout(() => { try { jinp.focus(); } catch (_) {} }, 60);
+}
+
+function openSetup(game, focus) {
+  const isChk = game === 'chkobba';
+  const mode = focus === 'create' ? 'create' : focus === 'bot' ? 'bot' : 'all';
+  const title = isChk
+    ? (mode === 'create' ? 'شكبة تونسية — إنشاء غرفة' : mode === 'bot' ? 'شكبة تونسية — ضد البوت' : 'شكبة تونسية — إعدادات اللعب')
+    : (mode === 'create' ? 'أونو — إنشاء غرفة' : mode === 'bot' ? 'أونو — ضد البوت' : 'أونو — إعدادات اللعب');
   const cfg = isChk
     ? { n: 2, target: 21, diff: 'med' }
     : { n: 4, target: 200, stacking: true, diff: 'med' };
   const draw = () => {
+    const showBot = mode === 'bot' || mode === 'all';
+    const showOnline = mode === 'create' || mode === 'all';
     const el = openSub(`
-      <h3>${I(isChk ? 'star' : 'flame', 18)} ${isChk ? 'شكبة تونسية — إنشاء غرفة' : 'أونو — إنشاء غرفة'}</h3>
+      <h3>${I(isChk ? 'star' : 'flame', 18)} ${title}</h3>
       <div class="xg-sec">
         <h4>عدد اللاعبين</h4>
         <div class="xg-row ${isChk ? 'c2' : ''}">
@@ -552,39 +589,47 @@ function openSetup(game) {
           <button type="button" class="xg-chip ${!cfg.stacking ? 'on' : ''}" data-st="0">مغلق</button>
         </div>
       </div>`}
-      <div class="xg-sec">
+      ${showBot ? `<div class="xg-sec">
         <h4>مستوى البوت (اللعب الفردي)</h4>
         <div class="xg-row">
           ${[['easy', 'ساهل'], ['med', 'متوسط'], ['hard', 'صعيب']].map(([k, lbl]) => `<button type="button" class="xg-chip ${cfg.diff === k ? 'on' : ''}" data-d="${k}">${lbl}</button>`).join('')}
         </div>
-      </div>
-      <div class="xg-row c2">
-        <button type="button" class="xg-act-btn" id="xg-bot">${I('bot', 15)} العب ضد بوت</button>
-        <button type="button" class="xg-act-btn green" id="xg-create">${I('users', 15)} أنشئ غرفة</button>
-      </div>
-      <div class="xg-sec">
-        <h4>ادخل لغرفة بالكود</h4>
-        <div style="display:flex;gap:7px">
-          <input class="xg-input" id="xg-jcode" maxlength="4" inputmode="numeric" placeholder="0000">
-          <button type="button" class="xg-act-btn crimson" id="xg-join">دخول</button>
-        </div>
-      </div>
-      <div class="xg-row c2">
-        <button type="button" class="xg-act-btn green" id="xg-quick">${I('bolt', 15)} لعب سريع</button>
-        <button type="button" class="xg-ibtn" style="justify-content:center" id="xg-rules">${I('book', 15)} القواعد</button>
-      </div>
+      </div>` : ''}
+      ${mode === 'create'
+        ? `<div class="xg-row c2">
+            <button type="button" class="xg-act-btn green" id="xg-create">${I('users', 15)} أنشئ الغرفة</button>
+            <button type="button" class="xg-act-btn" id="xg-quick">${I('bolt', 15)} لعب سريع</button>
+          </div>`
+        : mode === 'bot'
+          ? `<button type="button" class="xg-act-btn green" style="width:100%" id="xg-bot">${I('bot', 16)} ابدأ ضد البوت</button>`
+          : `<div class="xg-row c2">
+              <button type="button" class="xg-act-btn" id="xg-bot">${I('bot', 15)} العب ضد بوت</button>
+              <button type="button" class="xg-act-btn green" id="xg-create">${I('users', 15)} أنشئ غرفة</button>
+            </div>
+            <div class="xg-sec">
+              <h4>ادخل لغرفة بالكود</h4>
+              <div style="display:flex;gap:7px">
+                <input class="xg-input" id="xg-jcode" maxlength="4" inputmode="numeric" placeholder="0000">
+                <button type="button" class="xg-act-btn crimson" id="xg-join">دخول</button>
+              </div>
+            </div>
+            <div class="xg-row c2">
+              <button type="button" class="xg-act-btn green" id="xg-quick">${I('bolt', 15)} لعب سريع</button>
+              <button type="button" class="xg-ibtn" style="justify-content:center" id="xg-rules">${I('book', 15)} القواعد</button>
+            </div>`}
+      ${showOnline && mode !== 'all' ? `<button type="button" class="xg-ibtn" style="justify-content:center" id="xg-rules">${I('book', 15)} قواعد ${isChk ? 'الشكبة' : 'الأونو'}</button>` : ''}
       <button type="button" class="xg-ibtn" style="justify-content:center" id="xg-cancel">رجوع للرئيسية</button>
     `);
     el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { cfg.n = +b.dataset.n; draw(); });
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { cfg.target = +b.dataset.t; draw(); });
     el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { cfg.stacking = b.dataset.st === '1'; draw(); });
     el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { cfg.diff = b.dataset.d; draw(); });
-    el.querySelector('#xg-rules').onclick = () => showRules(game);
+    const rb = el.querySelector('#xg-rules'); if (rb) rb.onclick = () => showRules(game);
     el.querySelector('#xg-cancel').onclick = closeSub;
-    el.querySelector('#xg-bot').onclick = () => startLocal(game, cfg);
-    el.querySelector('#xg-create').onclick = () => startOnline(game, { t: 'join', key: getKey(), name: myName(), create: cfg });
-    el.querySelector('#xg-quick').onclick = () => startOnline(game, { t: 'quick', key: getKey(), name: myName(), S: cfg });
-    el.querySelector('#xg-join').onclick = () => {
+    const bb = el.querySelector('#xg-bot'); if (bb) bb.onclick = () => startLocal(game, cfg);
+    const cb = el.querySelector('#xg-create'); if (cb) cb.onclick = () => startOnline(game, { t: 'join', key: getKey(), name: myName(), create: cfg });
+    const qb = el.querySelector('#xg-quick'); if (qb) qb.onclick = () => startOnline(game, { t: 'quick', key: getKey(), name: myName(), S: cfg });
+    const jb = el.querySelector('#xg-join'); if (jb) jb.onclick = () => {
       const code = el.querySelector('#xg-jcode').value.trim();
       if (!/^\d{4}$/.test(code)) return say('اكتب كود الغرفة (4 أرقام)');
       startOnline(game, { t: 'join', key: getKey(), name: myName(), code });
@@ -957,5 +1002,5 @@ function renderBoard() {
   }
 }
 
-window.LASMER_GAMES = { openSetup, close: closeAll, showRules };
+window.LASMER_GAMES = { openSetup, openCode, close: closeAll, showRules };
 })();
