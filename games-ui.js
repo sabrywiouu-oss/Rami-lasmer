@@ -726,10 +726,40 @@ function mountBoard() {
     </div>
     <div class="xg-scorebar" id="xg-scorebar"></div>
     <div class="xg-board" id="xg-board"></div>
+    <div class="xg-rotate" aria-live="polite">
+      <svg class="xg-rotate-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="7" width="25" height="46" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M47 24a18 18 0 0 1-10 24m10-24-8-1m8 1 1-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b>دوّر التليفون بالعرض باش تلعب</b>
+      <small>اضغط هنا للشاشة الكاملة، أو دوّر الجهاز يدويًا</small>
+      <button type="button" class="xg-act-btn" id="xg-rotate-go">الشاشة الكاملة والتدوير</button>
+      <button type="button" class="xg-ibtn red" id="xg-rotate-exit">خروج</button>
+    </div>
   `;
   document.body.appendChild(ov);
   ov.querySelector('#xg-b-rules').onclick = () => showRules(active.game);
   ov.querySelector('#xg-b-exit').onclick = closeAll;
+  const requestLandscape = () => {
+    const root = document.documentElement;
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    const lock = () => {
+      try {
+        const result = screen.orientation && screen.orientation.lock('landscape');
+        if (result && result.catch) result.catch(() => {});
+      } catch (_) {}
+    };
+    if (!document.fullscreenElement && request) {
+      try {
+        const result = request.call(root);
+        if (result && result.then) result.then(lock).catch(() => {});
+        else lock();
+      } catch (_) {
+        lock();
+      }
+    } else {
+      lock();
+    }
+  };
+  ov.querySelector('#xg-rotate-go').onclick = requestLandscape;
+  ov.querySelector('#xg-rotate-exit').onclick = e => { e.stopPropagation(); closeAll(); };
   clearInterval(timerInt);
   timerInt = setInterval(() => {
     const tEl = ov && ov.querySelector('#xg-tm');
@@ -901,6 +931,7 @@ function renderBoard() {
         </div>
       </div>
       <div class="xg-hand-wrap">
+        <div class="xg-hand-count">يدك: ${hand.length} ورقات</div>
         <div class="xg-hand">
           ${hand.map(c => `<button type="button" class="xg-card ${myTurn && chkCaptures(c, st.table).length ? 'playable' : ''} ${!myTurn ? 'dim' : ''}" data-cid="${c.id}">${chkCardHtml(c)}</button>`).join('')}
         </div>
@@ -949,6 +980,7 @@ function renderBoard() {
         </div>
       </div>
       <div class="xg-hand-wrap">
+        <div class="xg-hand-count">يدك: ${hand.length} ورقات</div>
         <div class="xg-hand-acts">
           ${canUno ? `<button type="button" class="xg-act-btn uno-call" id="xg-uno-btn">أونو!</button>` : ''}
           ${myTurn && st.drewThisTurn != null ? `<button type="button" class="xg-act-btn" id="xg-pass-btn">تعدّى الدور</button>` : ''}
