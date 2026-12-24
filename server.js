@@ -1,12 +1,12 @@
-const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws'),crypto=require('crypto'),game=require('./game');
+const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws'),crypto=require('crypto'),game=require('./game'),gamesExtra=require('./games-extra');
 const root=__dirname,MT={'.html':'text/html; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
-const EX={'enhancements.js':'text/javascript; charset=utf-8','leaderboard.js':'text/javascript; charset=utf-8','supabase-config.js':'text/javascript; charset=utf-8','enhancements.css':'text/css; charset=utf-8','update.js':'text/javascript; charset=utf-8','sw.js':'text/javascript; charset=utf-8','files.json':'application/json; charset=utf-8','manifest.json':'application/manifest+json; charset=utf-8','admin.html':'text/html; charset=utf-8','manifest-admin.json':'application/manifest+json; charset=utf-8'};
+const EX={'enhancements.js':'text/javascript; charset=utf-8','leaderboard.js':'text/javascript; charset=utf-8','supabase-config.js':'text/javascript; charset=utf-8','enhancements.css':'text/css; charset=utf-8','games-ui.js':'text/javascript; charset=utf-8','games-ui.css':'text/css; charset=utf-8','update.js':'text/javascript; charset=utf-8','sw.js':'text/javascript; charset=utf-8','files.json':'application/json; charset=utf-8','manifest.json':'application/manifest+json; charset=utf-8','admin.html':'text/html; charset=utf-8','manifest-admin.json':'application/manifest+json; charset=utf-8'};
 // index.html ما يتبدلش: السيرفر يركّب update.js في بلاصة الميزاجور القديم وقت البعثان
 const page=()=>{const h=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script>\s*if\('serviceWorker' in navigator[\s\S]*?<\/script>/,'<script src="/update.js"></script>'),k=h.lastIndexOf('</body>');
 return Buffer.from(h.slice(0,k)+'<script>'+fs.readFileSync(path.join(root,'app.js'),'utf8')+'</script>'+h.slice(k))};
 const UNUSED=/^((jack|queen|king)_of_[a-z]+|ace_of_spades2)\.png$/;
 const read=n=>n=='/'?page():fs.readFileSync(path.join(root,n));
-const NAMES=()=>['/','/update.js','/manifest.json','/enhancements.js','/enhancements.css','/leaderboard.js','/supabase-config.js',...['/bg.jpg','/xmas_bg.jpg','/xmas_login.jpg','/music.mp3'].filter(f=>fs.existsSync(path.join(root,f.slice(1)))),...fs.readdirSync(root).filter(f=>(f.endsWith('.png')&&!UNUSED.test(f))||/^(avatar|cardback)_[a-z]+\.jpg$/.test(f)).map(f=>'/'+f)];
+const NAMES=()=>['/','/update.js','/manifest.json','/enhancements.js','/enhancements.css','/games-ui.js','/games-ui.css','/leaderboard.js','/supabase-config.js',...['/bg.jpg','/xmas_bg.jpg','/xmas_login.jpg','/uno_back.jpg','/music.mp3'].filter(f=>fs.existsSync(path.join(root,f.slice(1)))),...fs.readdirSync(root).filter(f=>(f.endsWith('.png')&&!UNUSED.test(f))||/^(avatar|cardback)_[a-z]+\.jpg$|^((dinari|coeur|spada|trifla)_([1-9]|10)|chk_back)\.jpg$/.test(f)).map(f=>'/'+f)];
 function list(){const files={},sizes={};
 for(const n of NAMES()){const b=read(n);files[n]=crypto.createHash('md5').update(b).digest('hex');sizes[n]=b.length}
 return JSON.stringify({files,sizes})}
@@ -54,9 +54,10 @@ const wss=new WebSocketServer({server:srv,maxPayload:6e4});
 wss.on('connection',(w,q)=>{const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',').pop().trim();w.alive=1;w.on('pong',()=>w.alive=1);w.on('error',()=>{});let n=0,t=0;
 w.on('message',b=>{const s=Date.now()/1000|0;if(s!=t){t=s;n=0}if(++n>30)return;
 try{const m=JSON.parse(b);if(!m||social(w,m))return;
+if(m.k=='xgame'&&(m.g=='chkobba'||m.g=='uno')&&m.d){gamesExtra.message(w,m.g,m.d,ip,game.isBanned);return}
 if(m.k=='join')tx(w,{k:'open'});
 else if(m.k=='d'&&m.d){m.d.t=='join'||m.d.t=='quick'?!w.R&&game.join(w,m.d.t=='quick'?{...m.d,quick:1}:m.d,ip):game.message(w,m.d)}}catch(e){console.error(e.message)}});
-w.on('close',()=>{if(online.get(w.id)===w)online.delete(w.id);game.leave(w)})});
+w.on('close',()=>{if(online.get(w.id)===w)online.delete(w.id);gamesExtra.leave(w);game.leave(w)})});
 const friendCleanup=setInterval(()=>[pend,acc].forEach(M=>M.forEach((B,k)=>{if(!B.size)M.delete(k)})),36e5);
 const heartbeat=setInterval(()=>wss.clients.forEach(w=>{if(!w.alive)return w.terminate();w.alive=0;w.ping()}),25000);
 friendCleanup.unref();heartbeat.unref();

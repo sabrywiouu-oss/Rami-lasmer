@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "node server.js",
     "build": "node --check server.js && node --check game.js && node -e \"require('./game.js')\"",
-    "lint": "node --check server.js && node --check game.js && node --check app.js && node --check enhancements.js && node --check leaderboard.js && node --check supabase-config.js && node --check update.js && node --check sw.js",
+    "lint": "node --check server.js && node --check game.js && node --check games-extra.js && node --check games-ui.js && node --check app.js && node --check enhancements.js && node --check leaderboard.js && node --check supabase-config.js && node --check update.js && node --check sw.js",
     "start": "node server.js",
     "test": "node --test test/*.test.js"
   },

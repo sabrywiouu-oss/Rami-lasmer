@@ -130,6 +130,29 @@ async function record(g){
   syncProfile().catch(()=>{});
   if(!queue().some(x=>x.id===row.id)&&!rejected.has(row.id))say('تسجلت نتيجتك في الترتيب');
 }
+async function recordMatch(info){
+  if(!ready()||!info)return;
+  const mode=info.mode==='room'?'room':'bot';
+  const players=Math.max(2,Math.min(4,Math.floor(+info.players||2)));
+  const rank=Math.max(1,Math.min(players,Math.floor(+info.rank||1)));
+  const score=Math.max(0,Math.round(+info.score||0));
+  let nm='';try{nm=String(info.name||localStorage.rnm||(typeof S!=='undefined'&&S.name)||'لاعب').trim().slice(0,20)}catch(_){nm='لاعب'}
+  const row={
+    id:crypto.randomUUID(),
+    player_id:await myId(),
+    player_name:nm||'لاعب',
+    mode,
+    players_count:players,
+    final_score:score,
+    rank,
+    won:rank===1,
+    target:Math.max(1,Math.round(+info.target||100))
+  };
+  setQueue([...queue(),row]);
+  await flush();
+  syncProfile().catch(()=>{});
+  if(!queue().some(x=>x.id===row.id)&&!rejected.has(row.id))say('تسجلت نتيجتك في الترتيب المشترك');
+}
 
 // نكتشفو نهاية اللعبة (على كل الأجهزة) من حالة اللعبة نفسها
 let endSig='';
@@ -553,7 +576,7 @@ async function checkBanStatus(){
     return false;
   }catch(_){return false}
 }
-window.RLBOARD={open,player,back,add,search,syncProfile,syncWallet,pullWallet,queueWallet,checkNameAvailable,reserveName,normName,getCachedPublicId,fetchMyPublicId,copyId,submitReport,claimGifts,openReport,reportPlayer,sendReport,sendCoins,fetchMyTransfers,openTransfer,transferPlayer,setTransferAmount,confirmTransfer,submitTransfer,toggleTransferLog,checkBanStatus,showBannedScreen,walletReady:()=>ready()&&walletSupported};
+window.RLBOARD={open,player,back,add,search,recordMatch,syncProfile,syncWallet,pullWallet,queueWallet,checkNameAvailable,reserveName,normName,getCachedPublicId,fetchMyPublicId,copyId,submitReport,claimGifts,openReport,reportPlayer,sendReport,sendCoins,fetchMyTransfers,openTransfer,transferPlayer,setTransferAmount,confirmTransfer,submitTransfer,toggleTransferLog,checkBanStatus,showBannedScreen,walletReady:()=>ready()&&walletSupported};
 
 /* ---------- الأزرار في الصفحة الرئيسية + الستايل ---------- */
 function addStyle(){
