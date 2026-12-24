@@ -19,38 +19,60 @@ jobs:
           KEY: ${{ secrets.KEYSTORE }}
         run: |
           mkdir -p a/app/src/main/java/com/lasmer/rami a/app/src/main/res/drawable-nodpi a/app/src/main/assets
-          # كل ملفات اللعبة تتحط وسط الـ APK، بالضبط كيما يبعثهم السيرفر
-          npm install --omit=dev --no-audit --no-fund
-          PORT=3000 node server.js & SRV=$!
+          for f in *.png; do
+            case "$f" in
+              jack_of_*2.png|queen_of_*2.png|king_of_*2.png) cp "$f" a/app/src/main/assets/ ;;
+              jack_of_*.png|queen_of_*.png|king_of_*.png|ace_of_spades2.png) ;;
+              *) cp "$f" a/app/src/main/assets/ ;;
+            esac
+          done
+          for f in avatar_*.jpg cardback_*.jpg bg.jpg xmas_bg.jpg xmas_login.jpg; do
+            [ -f "$f" ] && cp "$f" a/app/src/main/assets/
+          done
           cat > prep.py <<'X'
-          import json, os, time, hashlib, urllib.request
-          def get(p):
-              q = urllib.request.Request('http://127.0.0.1:3000' + p, headers={'User-Agent': 'LasmerAPK'})
-              return urllib.request.urlopen(q, timeout=30).read()
-          for i in range(30):
-              try:
-                  raw = get('/files.json'); break
-              except OSError:
-                  time.sleep(1)
-          files = json.loads(raw)['files']
-          for name in list(files) + ['/sw.js']:
-              data = get(name)
-              if name in files:
-                  assert hashlib.md5(data).hexdigest() == files[name], name
-              out = 'a/app/src/main/assets/' + ('index.html' if name == '/' else name.lstrip('/'))
-              open(out, 'wb').write(data)
-          info = {'id': hashlib.md5(raw).hexdigest(), 'files': files}
-          json.dump(info, open('a/app/src/main/assets/bundle.json', 'w'))
+          import re, hashlib
+          src = open('index.html', encoding='utf-8', newline='').read()
+          pat = r"<script>\s*if\('serviceWorker' in navigator[\s\S]*?</script>"
+          app = open('app.js', encoding='utf-8', newline='').read()
+          srv = re.sub(pat, lambda m: '<script src="/update.js"></script>', src, count=1)
+          k0 = srv.rindex('</body>')
+          ver = hashlib.md5((srv[:k0] + '<script>' + app + '</script>' + srv[k0:]).encode('utf-8')).hexdigest()
+          ico = hashlib.md5(open('icon.png', 'rb').read()).hexdigest()
+          js = """<script>
+          (()=>{
+          const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false);
+          const mk=window.mkRoom, jr=window.joinRoom;
+          window.mkRoom=(...a)=>net()&&mk(...a);
+          window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
+          const b=document.createElement('button');b.className='bt';
+          b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';
+          document.body.appendChild(b);
+          setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(e){}
+          if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
+          const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
+          if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
+          const up=document.createElement('a');up.className='bt';
+          up.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:99;text-align:center;text-decoration:none;display:none';
+          up.href='https://github.com/${{ github.repository }}/releases/latest/download/Rami-LASMER.apk';
+          up.textContent='⬇️ فما تحديث جديد للتطبيق، اضغط باش تحمّلو';document.body.appendChild(up);
+          fetch('/files.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
+          if(j.files['/']!=='VER'||j.files['/icon.png']!=='ICO')up.style.display='block'}).catch(()=>{});
+          })();
+          </script>""".replace('VER', ver).replace('ICO', ico)
+          out = re.sub(pat, '', src, count=1)
+          k = out.rindex('</body>')
+          open('a/app/src/main/assets/index.html', 'w', encoding='utf-8', newline='').write(out[:k] + js + '<script>' + app + '</script>' + out[k:])
           X
           python3 prep.py
-          kill $SRV
           echo "$KEY" | base64 -d > key.p12
           test -s key.p12 || { echo "KEYSTORE secret ناقص"; exit 1; }
+          echo "=== APK Release Keystore SHA-1 (add to Google Cloud Android OAuth Client: com.lasmer.rami) ==="
+          keytool -list -v -keystore key.p12 -storetype pkcs12 -alias rami -storepass "$KEY_PASS" | grep -E "SHA1:|SHA256:" || true
           cp icon.png a/app/src/main/res/drawable-nodpi/icon.png
           mkdir -p a/app/src/main/res/mipmap-nodpi a/app/src/main/res/mipmap-anydpi-v26 a/app/src/main/res/drawable a/app/src/main/res/values
           cp icon.png a/app/src/main/res/mipmap-nodpi/ic_launcher.png
           cat > a/app/src/main/res/values/colors.xml <<'X'
-          <resources><color name="icbg">#0b1226</color></resources>
+          <resources><color name="icbg">#081b15</color></resources>
           X
           cat > a/app/src/main/res/drawable/icon_fg.xml <<'X'
           <inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/icon"
@@ -69,13 +91,28 @@ jobs:
           X
           cat > a/app/build.gradle <<'X'
           plugins { id 'com.android.application' version '8.7.0' }
+          def gClientId = (System.getenv('GOOGLE_WEB_CLIENT_ID') ?: '').replaceAll(/[^A-Za-z0-9._-]/, '')
           android {
             namespace 'com.lasmer.rami'
             compileSdk 35
-            defaultConfig { applicationId 'com.lasmer.rami'; minSdk 24; targetSdk 35; versionCode ${{ github.run_number }}; versionName '1.${{ github.run_number }}' }
+            buildFeatures { buildConfig true }
+            defaultConfig {
+              applicationId 'com.lasmer.rami'; minSdk 24; targetSdk 35
+              versionCode ${{ github.run_number }}; versionName '1.${{ github.run_number }}'
+              buildConfigField "String", "GOOGLE_WEB_CLIENT_ID", "\"${gClientId}\""
+            }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
             signingConfigs { r { storeFile file('../../key.p12'); storePassword System.getenv('KEY_PASS'); keyAlias 'rami'; keyPassword System.getenv('KEY_PASS'); storeType 'pkcs12' } }
             buildTypes { release { signingConfig signingConfigs.r } }
             lint { checkReleaseBuilds false }
+          }
+          dependencies {
+            implementation 'androidx.credentials:credentials:1.3.0'
+            implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+            implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
           }
           X
           cat > a/app/src/main/AndroidManifest.xml <<'X'
@@ -92,12 +129,6 @@ jobs:
                   <action android:name="android.intent.action.MAIN"/>
                   <category android:name="android.intent.category.LAUNCHER"/>
                 </intent-filter>
-                <intent-filter>
-                  <action android:name="android.intent.action.VIEW"/>
-                  <category android:name="android.intent.category.DEFAULT"/>
-                  <category android:name="android.intent.category.BROWSABLE"/>
-                  <data android:scheme="com.lasmer.rami" android:host="auth"/>
-                </intent-filter>
               </activity>
             </application>
           </manifest>
@@ -106,44 +137,103 @@ jobs:
           package com.lasmer.rami;
           import android.app.Activity;
           import android.content.Intent;
+          import android.net.Uri;
           import android.os.Bundle;
           import android.webkit.*;
+          import androidx.credentials.Credential;
+          import androidx.credentials.CredentialManager;
+          import androidx.credentials.CredentialManagerCallback;
+          import androidx.credentials.CustomCredential;
+          import androidx.credentials.GetCredentialRequest;
+          import androidx.credentials.GetCredentialResponse;
+          import androidx.credentials.exceptions.GetCredentialCancellationException;
+          import androidx.credentials.exceptions.GetCredentialException;
+          import androidx.credentials.exceptions.NoCredentialException;
+          import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+          import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+          import org.json.JSONObject;
           import java.io.IOException;
+          import java.nio.charset.StandardCharsets;
+          import java.security.MessageDigest;
+          import java.security.SecureRandom;
+          import java.util.concurrent.Executors;
           public class MainActivity extends Activity {
-            // كل الملفات تتقرا من وسط الابليكاسيون، و الجديد برك يهبط من السيرفر
+            private WebView wv;
+            private boolean front;
+            private ValueCallback<Uri[]> pick;
+            private static String toHex(byte[] b) {
+              StringBuilder sb = new StringBuilder(b.length * 2);
+              for (byte x : b) sb.append(String.format("%02x", x));
+              return sb.toString();
+            }
+            private void sendGoogle(JSONObject obj) {
+              final String js = "window.__rlNativeGoogle&&window.__rlNativeGoogle(" + obj.toString() + ")";
+              runOnUiThread(() -> { if (wv != null) wv.evaluateJavascript(js, null); });
+            }
+            private void startGoogleNative() {
+              try {
+                String webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID;
+                if (webClientId == null || webClientId.trim().isEmpty()) {
+                  JSONObject e = new JSONObject(); e.put("error", "no_config"); sendGoogle(e); return;
+                }
+                byte[] nb = new byte[32];
+                new SecureRandom().nextBytes(nb);
+                final String rawNonce = toHex(nb);
+                String hashedNonce = toHex(MessageDigest.getInstance("SHA-256").digest(rawNonce.getBytes(StandardCharsets.UTF_8)));
+                GetGoogleIdOption opt = new GetGoogleIdOption.Builder()
+                  .setFilterByAuthorizedAccounts(false)
+                  .setServerClientId(webClientId.trim())
+                  .setAutoSelectEnabled(false)
+                  .setNonce(hashedNonce)
+                  .build();
+                GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(opt).build();
+                CredentialManager cm = CredentialManager.create(MainActivity.this);
+                cm.getCredentialAsync(MainActivity.this, req, null, Executors.newSingleThreadExecutor(),
+                  new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override public void onResult(GetCredentialResponse resp) {
+                      try {
+                        Credential cred = resp.getCredential();
+                        if (cred instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(cred.getType())) {
+                          GoogleIdTokenCredential g = GoogleIdTokenCredential.createFrom(cred.getData());
+                          JSONObject ok = new JSONObject();
+                          ok.put("idToken", g.getIdToken());
+                          ok.put("rawNonce", rawNonce);
+                          sendGoogle(ok);
+                          return;
+                        }
+                        JSONObject e = new JSONObject(); e.put("error", "unexpected_credential"); sendGoogle(e);
+                      } catch (Exception ex) {
+                        try { JSONObject e = new JSONObject(); e.put("error", "parse_error"); sendGoogle(e); } catch (Exception ignored) {}
+                      }
+                    }
+                    @Override public void onError(GetCredentialException ex) {
+                      try {
+                        JSONObject e = new JSONObject();
+                        if (ex instanceof GetCredentialCancellationException) e.put("error", "cancelled");
+                        else if (ex instanceof NoCredentialException) e.put("error", "no_play_services");
+                        else e.put("error", "failed");
+                        sendGoogle(e);
+                      } catch (Exception ignored) {}
+                    }
+                  });
+              } catch (Exception ex) {
+                try { JSONObject e = new JSONObject(); e.put("error", "failed"); sendGoogle(e); } catch (Exception ignored) {}
+              }
+            }
+            // الأوراق والخلفيات تتقرا من وسط التطبيق
             private WebResourceResponse local(WebResourceRequest r) {
               String p = r.getUrl().getPath();
               if (!"rami-lasmer.onrender.com".equals(r.getUrl().getHost()) || p == null || r.getUrl().getQuery() != null) return null;
-              String f = p.equals("/") ? "index.html" : p.substring(1);
-              if (f.equals("bundle.json")) return null;
-              if (f.equals("sw.js")) {
-                android.net.NetworkInfo ni = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
-                if (ni != null && ni.isConnected()) return null;
-              }
-              String type = f.endsWith(".html") ? "text/html" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css"
-                : f.endsWith(".png") ? "image/png" : f.endsWith(".jpg") ? "image/jpeg" : f.endsWith(".mp3") ? "audio/mpeg" : "application/json";
-              try { return new WebResourceResponse(type, type.startsWith("text/") || type.endsWith("json") ? "utf-8" : null, getAssets().open(f)); }
+              boolean page = p.equals("/");
+              boolean isPng = p.endsWith(".png");
+              boolean isJpg = p.endsWith(".jpg");
+              if (!page && !isPng && !isJpg) return null;
+              android.net.NetworkInfo ni = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
+              if (ni != null && ni.isConnected() && (page || p.matches("/(home-art|splash|logo|icon)\\.png"))) return null;
+              String mime = page ? "text/html" : (isJpg ? "image/jpeg" : "image/png");
+              try { return new WebResourceResponse(mime, page ? "utf-8" : null, getAssets().open(page ? "index.html" : p.substring(1))); }
               catch (IOException e) { return null; }
             }
-            private String asset(String name) {
-              try (java.io.InputStream in = getAssets().open(name)) {
-                java.util.Scanner sc = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A");
-                return sc.hasNext() ? sc.next() : "";
-              } catch (IOException e) { return ""; }
-            }
-            private boolean front;
-            private WebView web;
-            private String authPart(Intent i) {
-              android.net.Uri u = i == null ? null : i.getData();
-              if (u == null || !"com.lasmer.rami".equals(u.getScheme())) return null;
-              return u.getEncodedFragment() != null ? u.getEncodedFragment() : u.getEncodedQuery();
-            }
-            protected void onNewIntent(Intent i) {
-              super.onNewIntent(i);
-              String f = authPart(i);
-              if (f != null && web != null) web.evaluateJavascript("location.hash=" + org.json.JSONObject.quote(f) + ";location.reload()", null);
-            }
-            private ValueCallback<android.net.Uri[]> pick;
             protected void onActivityResult(int q, int res, Intent d) {
               if (q != 2 || pick == null) return;
               pick.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d));
@@ -152,8 +242,15 @@ jobs:
             protected void onResume() { super.onResume(); front = true; }
             protected void onPause() { super.onPause(); front = false; }
             class Bridge {
-              @JavascriptInterface public String bundled() { return asset("bundle.json"); }
-              @JavascriptInterface public boolean deepLink() { return true; }
+              @JavascriptInterface public void googleSignIn() {
+                runOnUiThread(() -> startGoogleNative());
+              }
+              @JavascriptInterface public void openExternal(String url) {
+                if (url == null || !url.startsWith("https://")) return;
+                runOnUiThread(() -> {
+                  try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+                });
+              }
               @JavascriptInterface public void land(boolean on) {
                 runOnUiThread(() -> setRequestedOrientation(on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
               }
@@ -181,14 +278,21 @@ jobs:
               super.onCreate(b);
               getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
               WebView w = new WebView(this);
-              web = w;
+              this.wv = w;
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
               w.setWebChromeClient(new WebChromeClient() {
-                public boolean onShowFileChooser(WebView v, ValueCallback<android.net.Uri[]> cb, FileChooserParams fp) {
+                public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams fp) {
                   if (pick != null) pick.onReceiveValue(null);
                   pick = cb;
-                  try { startActivityForResult(fp.createIntent(), 2); } catch (Exception e) { pick = null; return false; }
+                  try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("image/*");
+                    startActivityForResult(Intent.createChooser(i, "اختار تصويرة"), 2);
+                  } catch (Exception e) {
+                    try { startActivityForResult(fp.createIntent(), 2); } catch (Exception e2) { pick = null; return false; }
+                  }
                   return true;
                 }
               });
@@ -207,14 +311,14 @@ jobs:
                 }
               });
               setContentView(w);
-              String f = authPart(getIntent());
-              w.loadUrl("https://rami-lasmer.onrender.com/" + (f == null ? "" : "#" + f));
+              w.loadUrl("https://rami-lasmer.onrender.com/");
             }
           }
           X
       - run: gradle -p a assembleRelease
         env:
           KEY_PASS: ${{ secrets.KEY_PASS }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
       - run: mv a/app/build/outputs/apk/release/app-release.apk Rami-LASMER.apk
       - uses: actions/upload-artifact@v4
         with:

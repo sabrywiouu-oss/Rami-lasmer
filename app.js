@@ -112,10 +112,10 @@ if(n++%5==0)send({xp:xp()});
 // قائمة في الصفحة الأولى
 const panel=()=>{const d=el('div','position:fixed;inset:0;z-index:99;background:linear-gradient(rgba(14,26,48,.94),rgba(8,15,30,.98)),url(/bg.jpg) center/cover,#0e1a30;color:#f8f3e6;overflow:auto;padding:40px 22px;text-align:center;font:600 18px/1.9 sans-serif','');const b=el('button','width:100%;margin-top:16px','✖',d);b.className='bt';b.onclick=()=>d.remove();return [d,b]};
 const home=(t,f)=>{const b=el('button','',t,Q('#home'));b.className='hb rm';b.onclick=f};
-window.startTutorial=()=>{
+home('🎓 تعلّم تلعب',()=>{
 const nmr=r=>({1:'ace',11:'jack',12:'queen',13:'king'}[r]||r),C=(r,s,c)=>'<img class="tu-c'+(c?' '+c:'')+'" src="/'+nmr(r)+'_of_'+s+(r>10?'2':'')+'.png">',J='<img class="tu-c" src="/red_joker.png">',BK='<div class="tu-c tu-b"></div>',R=(h,c,t)=>'<div class="tu-g '+c+'"><div class="tu-r">'+h+'</div><small>'+t+'</small></div>';
 const S=[
-['🎯 الهدف','<div class="tu-r">'+C(3,'clubs')+C(7,'hearts')+C(10,'spades')+C(13,'diamonds')+C(1,'spades')+'</div><p>صاحب أول دور يلقى <b>15 ورقة</b>، والبقية <b>14 ورقة</b>. الهدف إنك تنزّل وراقك في <b>تراكيب</b>. اللي يكمّل وراقو يربح الطرح، وفي الآخر <b>الأقل نقاط هو اللي يربح</b> اللعبة.</p>'],
+['🎯 الهدف','<div class="tu-r">'+C(3,'clubs')+C(7,'hearts')+C(10,'spades')+C(13,'diamonds')+C(1,'spades')+'</div><p>كل لاعب يلقى <b>14 ورقة</b>. الهدف إنك تنزّل وراقك في <b>تراكيب</b>. اللي يكمّل وراقو يربح الطرح، وفي الآخر <b>الأقل نقاط هو اللي يربح</b> اللعبة.</p>'],
 ['🃏 دورك','<div class="tu-r">'+R(BK,'','الكادوس (اسحب)')+R(C(9,'diamonds'),'','المطيّشة (هز)')+'</div><p><b>1.</b> اسحب ورقة من الكادوس ولا هز المطيّشة.<br><b>2.</b> نزّل تراكيبك.<br><b>3.</b> طيّش ورقة باش يتعدى الدور.</p>'],
 ['✅ تركيبة بنفس الرقم','<div class="tu-w">'+R(C(7,'spades')+C(7,'hearts')+C(7,'diamonds'),'tu-y','صحيحة ✔')+R(C(7,'spades')+C(7,'spades')+C(7,'hearts'),'tu-n','غالطة: نفس اللون مرتين')+'</div><p>3 ولا 4 وراق <b>نفس الرقم</b> وبألوان <b>مختلفة</b>.</p>'],
 ['✅ تركيبة متتابعة','<div class="tu-w">'+R(C(4,'hearts')+C(5,'hearts')+C(6,'hearts'),'tu-y','صحيحة ✔')+R(C(4,'hearts')+C(5,'spades')+C(6,'hearts'),'tu-n','غالطة: لون مختلف')+R(C(12,'spades')+C(13,'spades')+C(1,'spades'),'tu-y','الآس يجي في الآخر ✔')+'</div><p>3 وراق ولا أكثر، أرقام <b>متتابعة</b> ومن <b>نفس اللون</b>. الآس يجي قبل 2 (A-2-3) ولا بعد الملك (Q-K-A).</p>'],
@@ -129,8 +129,7 @@ const d=el('div','','',document.body);d.className='tu-p';d.style.cssText='positi
 let n=0;const draw=()=>{const [t,h]=S[n];d.innerHTML='<h3>'+t+'</h3><div>'+h+'</div><div class="tu-d">'+S.map((_,k)=>'<i class="'+(k==n?'on':'')+'"></i>').join('')+'</div><div class="tu-k"></div>';const k=d.querySelector('.tu-k');
 if(n>0){const b=el('button','','▶',k);b.className='bt g';b.onclick=()=>{n--;draw()}}
 if(n<S.length-1){const b=el('button','','◀',k);b.className='bt';b.onclick=()=>{n++;draw()}}else{const b=el('button','','🤖 جرب ضد البوت',k);b.className='bt';b.onclick=()=>{d.remove();BM=1;setup()}}};
-draw()};
-home('🎓 تعلّم تلعب',window.startTutorial);
+draw()});
 
 
 // أشكال الأوراق والخلفية
@@ -205,8 +204,23 @@ tr(document.body);new MutationObserver(()=>tr(document.body)).observe(document.b
 })();
 
 // التلفون يتقلب وحدو وقت اللعب
-(()=>{let on=null;setInterval(()=>{const g=!!G;if(g!==on&&window.Android){on=g;Android.land(g)}},750)})();
+(()=>{let on=null;setInterval(()=>{const g=!!G;if(g!==on&&window.Android){on=g;Android.land(g)}},200)})();
   
+
+// رجوع للغرفة (في الأبليكاسيون برك)
+if(window.Android)(()=>{
+const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false);
+const mk=window.mkRoom, jr=window.joinRoom;
+window.mkRoom=(...a)=>net()&&mk(...a);
+window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
+const b=document.createElement('button');b.className='bt';
+b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';
+document.body.appendChild(b);
+setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(e){}
+if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
+const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
+if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
+})();
 
 // الواجهة الجديدة والأصحاب
 (()=>{
@@ -286,7 +300,7 @@ const DI={'📖':'book','📊':'chart','🎨':'palette','🌐':'globe','⚙️':
 {const x=$$('button','sd',' ',side);x.innerHTML=IV('gear');x.style.setProperty('--n','#b794ff');x.title='الإعدادات';x.onclick=()=>window.openSettings&&window.openSettings()}
 const items=[['👥 الأصحاب والدعوات',()=>{if(!name())return toast('اكتب اسمك أول');view='f';sp.style.display='block';hello();draw()}],['🎯 ادخل بالكود',()=>{if(menu.querySelector('input'))return;const c=$$('input','','');c.placeholder='كود الغرفة';c.inputMode='numeric';c.maxLength=4;c.oninput=()=>{if(c.value.length==4){const v=c.value;c.remove();joinRoom(v)}};menu.prepend(c);c.focus()}],...b.filter(e=>!small.test(e.textContent)).map(e=>[e.textContent.trim(),()=>e.click()])];
 const IC=[[/أنشئ|Create a room/,'users','#ff2bd6'],[/بوت|vs bot/i,'bot','#00e5ff'],[/الأصحاب|Friends/,'users','#ff4d8d'],[/بالكود|with code/i,'key','#ff9a1f'],[/الملف|Profile/,'user','#ffd54a'],[/المتجر|Shop/,'bag','#39ff88'],[/المهام|Missions/,'target','#00e5ff'],[/الترتيب|Ranking/,'trophy','#b794ff'],[/تعلّم|How to play/,'cap','#4da3ff']];
-items.forEach(([t,f],i)=>{const hero=/أنشئ غرفة|Create a room/.test(t)?' h1':/بوت|vs bot/i.test(t)?' h2':'',z=IC.find(r=>r[0].test(t))||[0,'target','#b794ff'],e=$$('button','si'+hero,'',menu);e.innerHTML='<i class="mi">'+IV(z[1])+'</i><span class="ml"></span>';e.lastChild.textContent=t.replace(/^\S+\s+/,'');e.style.setProperty('--n',z[2]);e.style.animationDelay=i*.06+'s';e.onclick=f})},1500);
+items.forEach(([t,f],i)=>{const hero=/أنشئ غرفة|Create a room/.test(t)?' h1':/بوت|vs bot/i.test(t)?' h2':'',z=IC.find(r=>r[0].test(t))||[0,'target','#b794ff'],e=$$('button','si'+hero,'',menu);e.innerHTML='<i class="mi">'+IV(z[1])+'</i><span class="ml"></span>';e.lastChild.textContent=t.replace(/^\S+\s+/,'');e.style.setProperty('--n',z[2]);e.style.animationDelay=i*.06+'s';e.onclick=f})},500);
 
 // تصميم نيون v4
 $$('style','',`
@@ -317,7 +331,7 @@ body #home::before{content:"";position:fixed;left:-50%;right:-50%;bottom:0;heigh
 const back=$$('button','','',document.body);back.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f3d58a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';back.style.cssText='position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1001;width:44px;height:44px;padding:0;display:none;align-items:center;justify-content:center;border-radius:12px;border:2px solid #d9ab55;background:linear-gradient(160deg,#263452f2,#121b31f2);box-shadow:0 4px 14px #0008;color:#fff;cursor:pointer';
 const pan=()=>[...document.body.children].filter(e=>e.style.zIndex=='99'&&e.style.position=='fixed').pop(),md=()=>document.querySelector('#mo').innerHTML;
 back.onclick=()=>{const o=document.querySelector('.ov:not([data-lock])');if(o){o.remove();return}const p=pan();if(view){view='';sp.style.display='none'}else if(p)p.remove();else if(G){if(confirm('تحب تخرج من الطرح؟'))home()}else if(ONL)home();else modal('')};
-setInterval(()=>{const p=pan();back.style.display=view||p||md()||G||document.querySelector('.ov:not([data-lock])')?'flex':'none';document.documentElement.classList.toggle('cov',back.style.display=='flex');if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر'||x.textContent=='✖')x.style.display='none'})},1000);
+setInterval(()=>{const p=pan();back.style.display=view||p||md()||G||document.querySelector('.ov:not([data-lock])')?'flex':'none';document.documentElement.classList.toggle('cov',back.style.display=='flex');if(p)p.querySelectorAll('button').forEach(x=>{if(x.textContent=='سكّر'||x.textContent=='✖')x.style.display='none'})},500);
 connect();setInterval(()=>view=='f'&&send({k:'who',ids:Object.keys(friends)}),5000);
 // جسر للترتيب: إضافة صديق من البروفيل ومن البحث
 window.RLSOCIAL={
@@ -334,13 +348,13 @@ const s=load('rl_sent',{});s[id]=Date.now();save('rl_sent',s);return true}
 // 2027: نسخ، تصميم، موسيقى، إعدادات، تسجيل
 (()=>{
 const st=document.createElement('style');st.textContent=`body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
-#home{background:linear-gradient(rgba(14,26,48,.78),rgba(8,15,30,.9)),url(/bg.jpg) center/cover,#0e1a30!important}
+#home{background:linear-gradient(rgba(7,24,18,.68),rgba(34,7,13,.84)),url(/xmas_bg.jpg) center/cover,#081b15!important}
 @media(orientation:landscape){.sb{margin-left:54px!important}
 .mzs{align-content:safe center!important;justify-content:safe center!important}.mzs .mg{--u:clamp(7px,2.1vh,9px)!important}
 #emo{top:44px!important;left:50%!important;transform:translateX(-50%);flex-direction:row!important}}
-.ov{position:fixed;inset:0;z-index:998;background:linear-gradient(rgba(14,26,48,.84),rgba(8,15,30,.93)),url(/bg.jpg) center/cover,#0e1a30;display:flex;align-items:center;justify-content:center;padding:16px}
-.bx{width:min(420px,100%);background:linear-gradient(160deg,#263452,#121b31);border:2px solid #d9ab55;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:11px;text-align:center;color:#fff;direction:rtl;box-shadow:0 14px 36px #000a,inset 0 0 0 2px #0005}
-.bx input:not([type=range]){padding:11px 12px;border-radius:12px;border:2px solid #d9ab55;background:#0e1a30;color:#fff;font:600 15.5px Rubik,sans-serif;text-align:center}.bx .bt{flex:none;padding:11px 14px}`;document.head.appendChild(st);
+.ov{position:fixed;inset:0;z-index:998;background:linear-gradient(rgba(7,24,18,.82),rgba(36,7,14,.92)),url(/xmas_bg.jpg) center/cover,#081b15;display:flex;align-items:center;justify-content:center;padding:16px}
+.bx{width:min(420px,100%);background:linear-gradient(160deg,#163e30,#091f17 65%,#1f090e);border:2px solid #d9ab55;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:11px;text-align:center;color:#fff8eb;direction:rtl;box-shadow:0 16px 40px #000b,inset 0 1px 0 #f3d58a33,inset 0 0 0 2px #0005}
+.bx input:not([type=range]){padding:11px 12px;border-radius:12px;border:2px solid #d9ab55;background:#071a13;color:#fff8eb;font:600 15.5px Rubik,sans-serif;text-align:center}.bx .bt{flex:none;padding:11px 14px}`;document.head.appendChild(st);
 document.addEventListener('contextmenu',e=>{if(e.target.tagName!='INPUT')e.preventDefault()});
 const bar=[...document.body.children].find(e=>e.tagName=='DIV'&&e.textContent=='👏😂😡🔥');if(bar)bar.id='emo';
 const vol=()=>{const v=+(localStorage.vol??0.4);return Number.isFinite(v)?Math.max(0,Math.min(1,v)):0.4};
@@ -373,82 +387,128 @@ const _cleanNm=s=>String(s||'').replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim(
 const _sbCfg=()=>window.RL_SUPABASE||{};
 const _sbReady=()=>{const c=_sbCfg();return!!(c.url&&c.key&&!/PASTE/i.test(c.key))};
 const _sbHdr=tok=>{const c=_sbCfg(),h={apikey:c.key,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;else if(/^eyJ/.test(c.key))h.Authorization='Bearer '+c.key;return h};
-const _GSVG='<svg class="rl-oauth-ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.7-5.5 3.7-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.1 14.7 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#4285F4" d="M21.2 10.6H12v3.5h5.5c-.3 1.4-1.2 2.6-2.5 3.3l3.1 2.4c1.9-1.7 3.3-4.3 3.3-7.6 0-.6-.1-1.1-.2-1.6z"/><path fill="#FBBC05" d="M6 14.4l-.8.6-2.5 1.9C4.3 20 7.9 21.8 12 21.8c3 0 5.5-1 7.3-2.6l-3.1-2.4c-.9.6-2.2 1.1-4.2 1.1-2.7 0-5-1.8-5.8-4.2z"/><path fill="#34A853" d="M2.7 7.1C2 8.6 1.6 10.2 1.6 12s.4 3.4 1.1 4.9l3.3-2.5c-.2-.7-.4-1.5-.4-2.4s.2-1.7.4-2.4L2.7 7.1z"/></svg>';
+const _isApk=()=>!!(window.Android&&typeof window.Android.googleSignIn==='function');
+const _GSVG='<svg class="rl-oauth-ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.7-5.5 3.7-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.1 14.7 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#4285F4" d="M21.2 10.6H12v3.5h5.5c-.3 1.4-1.2 2.6-2.5 3.3l3.1 2.4c1.9-1.7 3.3-4.3 3.3-7.6 0-.6-.1-1.1-.2-1.6z"/><path fill="#FBBC05" d="M6 14.4l-.8.6-2.5 1.9C4.3 20 7.9 21.8 12 21.8c3 0 5.5-1 7.3-2.6l-3.1-2.4c-.9.6-2.2 1.1-4.2 1.1-2.7 0-5-1.8-5.8-4.2z"/><path fill="#34A853" d="M2.7 7.1C2 8.6 1.6 10.2 1.6 12s.4 3.4 1.1 4.9l3.3-2.5c-.2-.7-.4-1.5-.4-2.4s.2-1.7.4-2.4L2.7 7.1z"/></svg>';
 const _FSVG='<svg class="rl-oauth-ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FFFFFF" d="M13.6 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.3H7.2v3.2H10V21h3.6z"/></svg>';
-const _provLabel=p=>p==='google'?'Google':p==='facebook'?'Facebook':'';
-const _BIND_KEY='rl_oauth_bind';
-const _clearBind=()=>{try{localStorage.removeItem(_BIND_KEY)}catch(_){}try{sessionStorage.removeItem(_BIND_KEY)}catch(_){}};
-const _readBind=()=>{
-  let b=null;
-  try{b=JSON.parse(localStorage.getItem(_BIND_KEY)||sessionStorage.getItem(_BIND_KEY)||'null')}catch(_){b=null}
-  _clearBind();
-  if(!b||!b.id||!b.token||!b.skey)return null;
-  if(b.ts&&Date.now()-b.ts>15*60*1000)return null;
-  return b;
+const _AV_EMPTY='<svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true"><circle cx="40" cy="30" r="14" fill="rgba(243,213,138,.26)" stroke="rgba(243,213,138,.62)" stroke-width="2"/><path d="M16 68c2-14 13-22 24-22s22 8 24 22" fill="rgba(243,213,138,.22)" stroke="rgba(243,213,138,.58)" stroke-width="2" stroke-linecap="round"/></svg>';
+const _PLUS_SVG='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
+const _AUTH_SOCIAL='<div class="rl-auth-social" aria-label="حساباتنا على مواقع التواصل">'
+  +'<a href="https://discord.gg/lasmercommunity" target="_blank" rel="noopener noreferrer" aria-label="Discord"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.74 19.74 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.041-.106 13.1 13.1 0 01-1.872-.892.077.077 0 01-.008-.128c.126-.094.252-.192.372-.292a.074.074 0 01.078-.01c3.927 1.793 8.18 1.793 12.061 0a.074.074 0 01.079.009c.12.1.245.199.372.293a.077.077 0 01-.006.127 12.3 12.3 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.84 19.84 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></a>'
+  +'<a href="https://www.instagram.com/sabry_abdhamid" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg></a>'
+  +'<a href="https://www.tiktok.com/@sabry_abd_hamid" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/></svg></a>'
+  +'</div>';
+const _safeAv=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<=160000?v:'';
+const _clearEmail=()=>{try{localStorage.removeItem('acct_email')}catch(_){}};
+_clearEmail();
+
+let _memSbTok='';
+let _pendingBind=null;
+let _nativeWait=null;
+
+const _openCropper=(file,onDone)=>{
+  if(!file)return;
+  if(!/^image\//.test(file.type||''))return toast('اختار صورة صحيحة');
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('تعذّر قراءة الصورة — جرّب صورة أخرى')};
+  img.onload=()=>{
+    const _I=(n,s=16)=>window.RLI?window.RLI(n,s):'';
+    const SZ=228,R=SZ/2;
+    const base=Math.max(SZ/img.naturalWidth,SZ/img.naturalHeight);
+    let zoom=1,ox=0,oy=0,drag=false,sx=0,sy=0;
+    const clamp=()=>{
+      const w=img.naturalWidth*base*zoom,h=img.naturalHeight*base*zoom;
+      const mx=Math.max(0,(w-SZ)/2),my=Math.max(0,(h-SZ)/2);
+      ox=Math.max(-mx,Math.min(mx,ox));
+      oy=Math.max(-my,Math.min(my,oy));
+    };
+    const m=box(`<h3>${_I('camera',18)} قصّ الصورة دائرة</h3>
+      <div class="rl-crop-wrap">
+        <canvas id="rl-crop-cv" width="${SZ}" height="${SZ}"></canvas>
+        <div class="rl-crop-ring" aria-hidden="true"></div>
+      </div>
+      <div class="rl-crop-hint">حرّك الصورة بصباعك وكبّر/صغّر باش تجي في الوسط</div>
+      <input id="rl-crop-zm" type="range" min="1" max="3" step="0.05" value="1" aria-label="التكبير">
+      <div class="rl-auth-cfm">
+        <button type="button" class="bt gold" id="rl-crop-ok">${_I('check',15)} اعتماد</button>
+        <button type="button" class="bt g" id="rl-crop-no">إلغاء</button>
+      </div>`);
+    m.dataset.lock=1;m.classList.add('rl-crop-ov');
+    const cv=m.querySelector('#rl-crop-cv'),ctx=cv.getContext('2d'),zm=m.querySelector('#rl-crop-zm');
+    const draw=()=>{
+      clamp();
+      ctx.clearRect(0,0,SZ,SZ);
+      ctx.fillStyle='#071a13';ctx.fillRect(0,0,SZ,SZ);
+      const w=img.naturalWidth*base*zoom,h=img.naturalHeight*base*zoom;
+      ctx.save();
+      ctx.beginPath();ctx.arc(R,R,R-2,0,Math.PI*2);ctx.clip();
+      ctx.drawImage(img,R-w/2+ox,R-h/2+oy,w,h);
+      ctx.restore();
+    };
+    draw();
+    const down=e=>{drag=true;sx=e.clientX-ox;sy=e.clientY-oy;try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+    const move=e=>{if(!drag)return;ox=e.clientX-sx;oy=e.clientY-sy;draw()};
+    const up=()=>{drag=false};
+    cv.addEventListener('pointerdown',down);
+    cv.addEventListener('pointermove',move);
+    cv.addEventListener('pointerup',up);
+    cv.addEventListener('pointercancel',up);
+    zm.oninput=()=>{zoom=Math.max(1,Math.min(3,+zm.value||1));draw()};
+    const close=()=>{URL.revokeObjectURL(url);m.remove()};
+    m.querySelector('#rl-crop-no').onclick=close;
+    m.querySelector('#rl-crop-ok').onclick=()=>{
+      const out=document.createElement('canvas');out.width=out.height=192;
+      const octx=out.getContext('2d');
+      octx.fillStyle='#081b15';octx.fillRect(0,0,192,192);
+      const sc=192/SZ,w=img.naturalWidth*base*zoom*sc,h=img.naturalHeight*base*zoom*sc;
+      octx.save();octx.beginPath();octx.arc(96,96,96,0,Math.PI*2);octx.clip();
+      octx.drawImage(img,96-w/2+ox*sc,96-h/2+oy*sc,w,h);octx.restore();
+      const data=out.toDataURL('image/jpeg',.82);
+      close();
+      onDone(_safeAv(data));
+    };
+  };
+  img.src=url;
 };
-const _fetchAuthStatus=async()=>{
-  if(!_sbReady())return null;
-  let sk=null;
-  try{sk=JSON.parse(localStorage.skey||'null')}catch(_){}
-  if(!sk||String(sk).length<32)return null;
-  const pid=(await _sha(sk)).slice(0,16),ptok=await _sha('rl:'+sk);
-  const r=await fetch(_sbCfg().url+'/rest/v1/rpc/rl_verify_login',{method:'POST',headers:_sbHdr(),body:JSON.stringify({p_id:pid,p_token:ptok})});
-  if(!r.ok)return null;
-  const data=await r.json().catch(()=>null);
-  if(!data||!data.ok)return {ok:false,not_found:true,pid,ptok,skey:sk};
-  const linked=data.linked===true||data.provider==='google'||data.provider==='facebook'||!!(data.email&&String(data.email).trim());
-  if(linked){
-    const p=data.provider==='facebook'?'facebook':'google';
-    localStorage.acct_provider=p;
-    if(data.email)localStorage.acct_email=String(data.email).slice(0,120);
-    localStorage.acct='oauth:'+p;
-  }
-  return {ok:true,linked,provider:data.provider||'local',email:data.email||'',name:data.name||'',pid,ptok,skey:sk};
+
+const _avatarPickerHtml=(id,src)=>{
+  const ok=_safeAv(src);
+  return `<div class="rl-av-pick${ok?' has':''}" id="${id}-wrap" role="button" tabindex="0" aria-label="اختيار صورة الملف الشخصي">
+    <div class="rl-av-circle" id="${id}-box">${ok?`<img src="${ok}" alt="">`:_AV_EMPTY}</div>
+    <span class="rl-av-plus" aria-hidden="true">${_PLUS_SVG}</span>
+    <input id="${id}-file" type="file" accept="image/*" hidden>
+  </div>`;
 };
-const _startOAuth=async(provider,bind)=>{
-  if(!_sbReady())return toast('ميزة '+_provLabel(provider)+' مازال ما تفعّلتش في السيرفر — ادخل توا بالاسم والمدباس');
-  if(bind){
-    try{
-      const sk=JSON.parse(localStorage.skey||'null');
-      if(!sk||String(sk).length<32)return toast('سجّل حسابك الأول قبل ما تربطو');
-      const pid=(await _sha(sk)).slice(0,16),ptok=await _sha('rl:'+sk);
-      // نثبتو من السيرفر قبل التحويل: هل الحساب مربوط مسبقاً؟ وهل موجود في قاعدة البيانات؟
-      const st=await _fetchAuthStatus();
-      if(st&&st.ok&&st.linked){
-        return toast('حسابك مربوط مسبقاً بـ '+_provLabel(st.provider)+(st.email?' ('+st.email+')':'')+' — الربط نهائي وما ينجمش يتبدّل');
-      }
-      if(!st||st.not_found){
-        const curName=_cleanNm(localStorage.rnm||localStorage.acctn||'');
-        if(!curName)return toast('احفظ اسمك الأول قبل ما تربط حسابك');
-        if(!window.RLBOARD||!RLBOARD.reserveName)return toast('تعذّر الاتصال بالسيرفر لتأكيد حسابك قبل الربط');
-        const rs=await RLBOARD.reserveName(curName,pid,ptok);
-        if(!rs||!rs.ok){
-          if(rs&&rs.taken)return toast('اسمك مستعمل من لاعب آخر — بدّل اسمك من الإعدادات الأول ثم اربطو');
-          return toast('تعذّر تسجيل حسابك في السيرفر قبل الربط — تأكد من الانترنت وعاود جرّب');
-        }
-      }
-      const payload=JSON.stringify({id:pid,token:ptok,skey:sk,ts:Date.now()});
-      localStorage.setItem(_BIND_KEY,payload);
-      try{sessionStorage.setItem(_BIND_KEY,payload)}catch(_){}
-    }catch(_){return toast('تعذّر تجهيز الربط توا، عاود جرّب')}
-  }else{
-    _clearBind();
-  }
-  const redir=window.Android&&window.Android.deepLink?'com.lasmer.rami://auth':location.origin+location.pathname;
-  const extra=provider==='google'?'&prompt=select_account':'';
-  location.href=_sbCfg().url+'/auth/v1/authorize?provider='+encodeURIComponent(provider)+'&redirect_to='+encodeURIComponent(redir)+extra;
+
+const _bindAvatarPicker=(root,id,initial,onChange)=>{
+  const wrap=root.querySelector('#'+id+'-wrap'),boxEl=root.querySelector('#'+id+'-box'),inp=root.querySelector('#'+id+'-file');
+  let cur=_safeAv(initial);
+  const paint=()=>{
+    wrap.classList.toggle('has',!!cur);
+    boxEl.innerHTML=cur?`<img src="${cur}" alt="">`:_AV_EMPTY;
+  };
+  const openPick=()=>{inp.value='';inp.click()};
+  wrap.onclick=openPick;
+  wrap.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPick()}};
+  inp.onchange=()=>{
+    const f=inp.files&&inp.files[0];if(!f)return;
+    _openCropper(f,data=>{if(!data)return;cur=data;paint();onChange(cur)});
+  };
+  return {get:()=>cur,set:v=>{cur=_safeAv(v);paint()}};
 };
-const _applyAuthSession=(res,provider,keepLocalWallet)=>{
+
+const _applyAuthSession=(res,keepLocalWallet)=>{
+  _clearEmail();
   if(res.skey)localStorage.skey=JSON.stringify(res.skey);
   if(res.name){localStorage.rnm=res.name;localStorage.acctn=res.name}
-  const p=res.provider||provider||'local';
-  localStorage.acct_provider=p;
-  if(res.email)localStorage.acct_email=String(res.email).slice(0,120);
-  else if(p==='local')localStorage.removeItem('acct_email');
-  if(p==='google'||p==='facebook')localStorage.acct='oauth:'+p;
+  localStorage.acct_provider='google';
+  localStorage.acct='oauth:google';
   if(res.public_id!=null&&/^\d+$/.test(String(res.public_id)))localStorage.setItem('rl_public_id_v1',String(res.public_id));
+  if(res.onboarding_done===false)localStorage.setItem('rl_onb_pending','1');
+  else localStorage.removeItem('rl_onb_pending');
   if(!keepLocalWallet){
-    if(res.avatar&&/^data:image\/jpeg;base64,/.test(res.avatar))localStorage.pic=res.avatar;
+    const av=_safeAv(res.avatar);
+    if(av)localStorage.pic=av;
     else if(res.is_new)localStorage.removeItem('pic');
     if(res.wallet&&typeof res.wallet==='object'&&Object.keys(res.wallet).length){
       try{
@@ -481,40 +541,28 @@ const _applyAuthSession=(res,provider,keepLocalWallet)=>{
     }
   }
 };
+
 const _showOAuthBan=(res)=>{
   if(window.RLBOARD&&RLBOARD.showBannedScreen)RLBOARD.showBannedScreen(res.banned_reason,res.banned_until,res.banned_by);
   else toast('حسابك محظور: '+(res.banned_reason||'مخالفة قوانين اللعبة'));
 };
-const _handleOAuthCallback=async()=>{
-  const rawHash=location.hash?location.hash.slice(1):'';
-  const rawSearch=location.search?location.search.slice(1):'';
-  if(!rawHash&&!rawSearch)return false;
-  const hp=new URLSearchParams(rawHash),sp=new URLSearchParams(rawSearch);
-  const accessToken=hp.get('access_token');
-  const errCode=hp.get('error')||sp.get('error')||'';
-  const errDesc=hp.get('error_description')||sp.get('error_description')||'';
-  if(!accessToken&&!errCode)return false;
-  // امسح التوكن من الرابط فوراً لحماية الحساب
-  try{history.replaceState(null,'',location.pathname)}catch(_){}
-  if(errCode&&!accessToken){
-    _clearBind();
-    const msg=/unsupported|not enabled|disabled|provider/i.test(errCode+' '+errDesc)
-      ?'الدخول بـ Google/Facebook مازال ما تفعّلش بعد — تنجم تدخل توا بالاسم والمدباس'
-      :'ما كمّلناش تسجيل الدخول — عاود جرّب';
-    setTimeout(()=>toast(msg),300);
-    return false;
-  }
-  const _I=(n,s=16)=>window.RLI?window.RLI(n,s):'';
-  const waitBox=box(`<h3>${_I('shield',20)} جاري تأكيد الحساب</h3><div class="rl-auth-wait">${_I('clock',20)} نثبتو من حسابك ونرجعو بياناتك...</div>`);
-  waitBox.dataset.lock=1;
+
+const _saveBind=b=>{
+  _pendingBind=b||null;
+  try{if(b)sessionStorage.setItem('rl_oauth_bind',JSON.stringify(b));else sessionStorage.removeItem('rl_oauth_bind')}catch(_){}
+};
+const _takeBind=()=>{
+  let b=_pendingBind;_pendingBind=null;
+  try{if(!b)b=JSON.parse(sessionStorage.getItem('rl_oauth_bind')||'null');sessionStorage.removeItem('rl_oauth_bind')}catch(_){}
+  return b;
+};
+
+const _completeAuthWithToken=async(accessToken,nameHint)=>{
+  const _I=(n,s=18)=>window.RLI?window.RLI(n,s):'';
+  const waitBox=box(`<h3>${_I('shield',19)} جاري تأكيد الحساب</h3><div class="rl-auth-wait">${_I('clock',19)} لحظة برك، نثبتو من حسابك...</div>`);
+  waitBox.dataset.lock=1;waitBox.classList.add('rl-auth-ov');
   try{
-    const bind=_readBind();
-    const uRes=await fetch(_sbCfg().url+'/auth/v1/user',{headers:_sbHdr(accessToken)});
-    if(!uRes.ok)throw new Error('user_fetch');
-    const user=await uRes.json();
-    const prov=(user&&user.app_metadata&&user.app_metadata.provider)||'google';
-    const meta=(user&&user.user_metadata)||{};
-    const hint=_cleanNm(meta.full_name||meta.name||meta.user_name||(user&&user.email?user.email.split('@')[0]:''));
+    const bind=_takeBind();
     const rRes=await fetch(_sbCfg().url+'/rest/v1/rpc/rl_oauth_login',{
       method:'POST',
       headers:_sbHdr(accessToken),
@@ -522,209 +570,385 @@ const _handleOAuthCallback=async()=>{
         p_bind_id:bind&&bind.id||null,
         p_bind_token:bind&&bind.token||null,
         p_bind_skey:bind&&bind.skey||null,
-        p_name_hint:hint||null
+        p_name_hint:nameHint||null
       })
     });
-    if(rRes.status===404){waitBox.remove();toast('يلزم تشغيل ملف supabase-auth-oauth.sql في Supabase أولاً');return false}
+    if(rRes.status===404){waitBox.remove();toast('يلزم تشغيل ملف supabase-google-only-auth.sql في Supabase أولاً');return {ok:false}}
     if(!rRes.ok)throw new Error('rpc_http_'+rRes.status);
     const data=await rRes.json();
+    waitBox.remove();
     if(!data||!data.ok){
-      waitBox.remove();
-      if(data&&data.error==='account_banned'){_showOAuthBan(data);return true}
-      if(data&&data.error==='already_linked')toast('هاذ الجيميل مربوط بحساب آخر ('+(data.existing_name||'')+') — كل جيميل لحساب واحد برك');
-      else if(data&&data.error==='email_already_linked')toast('هاذ الإيميل مستعمل في حساب آخر ('+(data.existing_name||'')+') — ما ينجمش يتكرر');
-      else if(data&&data.error==='player_already_linked')toast('حسابك مربوط مسبقاً بحساب Google/Facebook وما ينجمش يتبدّل');
-      else if(data&&data.error==='bind_account_not_found')toast('ما لقيناش حسابك الحالي في السيرفر — احفظ اسمك وعاود الربط');
-      else if(data&&data.error==='bind_invalid')toast('بيانات الربط غير صالحة — عاود جرّب من إعدادات الحساب');
-      else if(data&&data.error==='name_collision')toast('ما قدرناش نلقاو اسم متاح تلقائياً — عاود جرّب');
-      else toast('تعذّر إكمال الدخول بـ '+_provLabel(prov)+' — عاود جرّب');
-      return false;
+      if(data&&data.error==='account_banned'){_showOAuthBan(data);return {ok:false,banned:true}}
+      if(data&&data.error==='already_linked')toast('هاذ الـ Gmail مربوط بحساب آخر');
+      else if(data&&data.error==='email_already_used')toast('هاذ الـ Gmail عندو حساب موجود مسبقاً');
+      else if(data&&data.error==='player_already_linked')toast('هاذ الحساب مربوط مسبقاً بـ Gmail آخر');
+      else if(data&&data.error==='google_only')toast('اللعب وإنشاء الحسابات الجديدة بحساب Google فقط');
+      else toast('تعذّر إكمال الدخول بـ Google — عاود جرّب');
+      return {ok:false};
     }
+    if(data.legacy_must_link){
+      if(!data.skey){toast('تعذّر تجهيز ربط حساب Facebook القديم — جرّب من جديد');return {ok:false}}
+      _showLegacyLinkCard({
+        skey:data.skey,name:data.name||'لاعب قديم',public_id:data.public_id,
+        avatar:data.avatar,coins:data.wallet&&data.wallet.coins,provider:'facebook'
+      });
+      return {ok:true,legacy:true};
+    }
+    _memSbTok=accessToken;
     const wasLink=!!data.linked;
-    _applyAuthSession(data,prov,wasLink);
-    toast(wasLink?'تم ربط وحماية حسابك نهائياً بـ '+_provLabel(prov):'مرحباً بك '+(data.name||''));
-    setTimeout(()=>location.replace(location.pathname),350);
-    return true;
+    _applyAuthSession(data,wasLink);
+    if(data.onboarding_done===false){
+      _showOnboarding(data.name||'');
+      return {ok:true,onboarding:true};
+    }
+    toast(wasLink?'تم ربط حسابك بـ Google نهائياً':'مرحباً بك '+(data.name||''));
+    setTimeout(()=>location.replace(location.pathname),300);
+    return {ok:true};
   }catch(_){
     waitBox.remove();
-    toast('تعذّر الاتصال لتأكيد الحساب — تأكد من الانترنت وجرّب مرة أخرى');
-    return false;
+    toast('تعذّر الاتصال لتأكيد الحساب — تأكد من الأنترنت وجرّب مرة أخرى');
+    return {ok:false};
   }
 };
+
+window.__rlNativeGoogle=async(payload)=>{
+  const cb=_nativeWait;_nativeWait=null;
+  try{
+    const p=typeof payload==='string'?JSON.parse(payload):payload;
+    if(!p||p.error||!p.idToken){
+      const e=p&&p.error||'';
+      if(e==='no_config')toast('إعداد Google في التطبيق مازال ناقص (GOOGLE_WEB_CLIENT_ID)');
+      else if(e==='no_play_services')toast('تأكد من تحديث خدمات Google Play على التليفون');
+      else if(e!=='cancelled')toast('ما كمّلناش دخول Google — عاود جرّب');
+      if(cb)cb(false);return;
+    }
+    const tRes=await fetch(_sbCfg().url+'/auth/v1/token?grant_type=id_token',{
+      method:'POST',headers:_sbHdr(),
+      body:JSON.stringify({provider:'google',id_token:p.idToken,nonce:p.rawNonce||''})
+    });
+    if(!tRes.ok){
+      toast('تعذّر توثيق حساب Google في السيرفر — عاود جرّب');
+      if(cb)cb(false);return;
+    }
+    const tok=await tRes.json();
+    if(!tok||!tok.access_token)throw new Error('no_tok');
+    const hint=_cleanNm((tok.user&&tok.user.user_metadata&&(tok.user.user_metadata.full_name||tok.user.user_metadata.name))||'');
+    await _completeAuthWithToken(tok.access_token,hint);
+    if(cb)cb(true);
+  }catch(_){
+    toast('صار خطأ في دخول Google — عاود جرّب');
+    if(cb)cb(false);
+  }
+};
+
+const _startGoogle=async(bind)=>{
+  if(!_sbReady())return toast('إعداد Supabase مازال ناقص');
+  if(bind)_saveBind(bind);else _saveBind(null);
+  if(_isApk()){
+    return new Promise(res=>{
+      _nativeWait=res;
+      try{window.Android.googleSignIn()}catch(_){_nativeWait=null;toast('تعذّر فتح نافذة Google على التليفون');res(false)}
+    });
+  }
+  const redir=location.origin+location.pathname;
+  location.href=_sbCfg().url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(redir)+'&prompt=select_account';
+};
+
+const _handleOAuthCallback=async()=>{
+  const rawHash=location.hash?location.hash.slice(1):'';
+  const rawSearch=location.search?location.search.slice(1):'';
+  if(!rawHash&&!rawSearch)return false;
+  const hp=new URLSearchParams(rawHash),sp=new URLSearchParams(rawSearch);
+  const accessToken=hp.get('access_token');
+  const errCode=hp.get('error')||sp.get('error')||'';
+  if(!accessToken&&!errCode)return false;
+  try{history.replaceState(null,'',location.pathname)}catch(_){}
+  if(errCode&&!accessToken){
+    _saveBind(null);
+    setTimeout(()=>toast('ما كمّلناش تسجيل الدخول — عاود جرّب'),300);
+    return false;
+  }
+  let hint='';
+  try{
+    const uRes=await fetch(_sbCfg().url+'/auth/v1/user',{headers:_sbHdr(accessToken)});
+    if(uRes.ok){
+      const user=await uRes.json();
+      const meta=(user&&user.user_metadata)||{};
+      hint=_cleanNm(meta.full_name||meta.name||meta.user_name||'');
+    }
+  }catch(_){}
+  const out=await _completeAuthWithToken(accessToken,hint);
+  return !!(out&&(out.ok||out.banned));
+};
+
+const _prepareBindFromSkey=async sk=>{
+  if(!sk||String(sk).length<32)return null;
+  const id=(await _sha(sk)).slice(0,16),token=await _sha('rl:'+sk);
+  return {id,token,skey:sk};
+};
+
+const _showOnboarding=(initialName)=>{
+  document.querySelectorAll('.rl-auth-ov').forEach(el=>el.remove());
+  const _I=(n,s=16)=>window.RLI?window.RLI(n,s):'';
+  const e=box(`<img class="rl-auth-logo sm" src="/icon.png" alt="LASMER GAMING">
+    <h3>${_I('user',19)} كمّل حسابك</h3>
+    <div class="rl-onb-sub">اختار اسمك وصورة دائرية (اختيارية)</div>
+    ${_avatarPickerHtml('onb-av',localStorage.pic||'')}
+    <button type="button" class="rl-av-clear" id="onb-av-rm" style="display:none">حذف الصورة</button>
+    <div class="rl-onb-field">
+      <input id="onb-nm" maxlength="12" placeholder="اكتب اسمك في اللعبة" autocomplete="off">
+      <div id="onb-st" class="rl-auth-st"></div>
+    </div>
+    <button type="button" class="bt gold rl-auth-go" id="onb-go">${_I('check',17)} ابدأ اللعب</button>
+    ${_AUTH_SOCIAL}`);
+  e.dataset.lock=1;e.classList.add('rl-auth-ov');
+  const q=s=>e.querySelector(s);
+  const nmIn=q('#onb-nm'),stEl=q('#onb-st'),goBtn=q('#onb-go'),rmBtn=q('#onb-av-rm');
+  nmIn.value=_cleanNm(initialName||localStorage.rnm||'');
+  const syncRm=v=>{rmBtn.style.display=v?'inline-flex':'none'};
+  const avPick=_bindAvatarPicker(e,'onb-av',localStorage.pic||'',v=>syncRm(v));
+  syncRm(avPick.get());
+  rmBtn.onclick=()=>{avPick.set('');syncRm('')};
+  const setSt=(t,c)=>{stEl.textContent=t||'';stEl.style.color=c||'#dcccb0'};
+  let tmr=null;
+  nmIn.oninput=()=>{
+    clearTimeout(tmr);
+    const v=_cleanNm(nmIn.value);
+    if(v.length<2){setSt('');return}
+    setSt('نتثبتو من الاسم...','#dcccb0');
+    tmr=setTimeout(async()=>{
+      if(!window.RLBOARD||!RLBOARD.checkNameAvailable){setSt('');return}
+      const chk=await RLBOARD.checkNameAvailable(v);
+      if(_cleanNm(nmIn.value)!==v)return;
+      if(chk&&chk.available===false)setSt('هاذ الاسم مستعمل — اختار اسم آخر','#fca5a5');
+      else if(chk&&!chk.offline)setSt('الاسم متاح','#6ee7b7');
+      else setSt('');
+    },320);
+  };
+  goBtn.onclick=async()=>{
+    const nn=_cleanNm(nmIn.value);
+    if(nn.length<2)return setSt('اكتب اسم من حرفين على الأقل','#fca5a5');
+    const av=avPick.get();
+    goBtn.disabled=true;
+    try{
+      if(_memSbTok){
+        const r=await fetch(_sbCfg().url+'/rest/v1/rpc/rl_complete_onboarding',{
+          method:'POST',headers:_sbHdr(_memSbTok),
+          body:JSON.stringify({p_name:nn,p_avatar:av||null})
+        });
+        if(r.ok){
+          const d=await r.json();
+          if(!d||!d.ok){
+            if(d&&d.error==='name_taken')return setSt('هاذ الاسم مستعمل — اختار اسم آخر','#fca5a5');
+            if(d&&d.error==='invalid_name')return setSt('اكتب اسم من حرفين على الأقل','#fca5a5');
+            return toast('تعذّر حفظ بياناتك — عاود جرّب');
+          }
+          localStorage.rnm=d.name||nn;localStorage.acctn=d.name||nn;
+          if(av)localStorage.pic=av;else localStorage.removeItem('pic');
+          localStorage.removeItem('rl_onb_pending');
+          toast('أهلاً بك '+(d.name||nn));
+          setTimeout(()=>location.replace(location.pathname),280);
+          return;
+        }
+      }
+      // احتياط لو صار تحديث للصفحة قبل ما يكمل الاسم
+      if(window.RLBOARD&&RLBOARD.reserveName){
+        const rs=await RLBOARD.reserveName(nn);
+        if(rs&&rs.taken)return setSt('هاذ الاسم مستعمل — اختار اسم آخر','#fca5a5');
+      }
+      localStorage.rnm=nn;localStorage.acctn=nn;
+      if(av)localStorage.pic=av;else localStorage.removeItem('pic');
+      localStorage.removeItem('rl_onb_pending');
+      toast('أهلاً بك '+nn);
+      setTimeout(()=>location.replace(location.pathname),280);
+    }catch(_){
+      toast('صار خطأ في الاتصال — عاود جرّب');
+    }finally{
+      goBtn.disabled=false;
+    }
+  };
+};
+
+const _showLegacyLinkCard=(info,onBack)=>{
+  document.querySelectorAll('.rl-auth-ov').forEach(el=>el.remove());
+  const _I=(n,s=16)=>window.RLI?window.RLI(n,s):'';
+  const av=_safeAv(info.avatar)||'/avatar_default.jpg';
+  const coins=Math.max(0,Math.floor(+info.coins||0));
+  const pidTxt=info.public_id!=null&&/^\d+$/.test(String(info.public_id))?'ID: '+String(info.public_id):'';
+  const srcTxt=info.provider==='facebook'?'Facebook قديم':'اسم ومدباس قديم';
+  const e=box(`<h3>${_I('shield',19)} ربط الحساب بـ Google</h3>
+    <div class="rl-leg-card">
+      <img src="${av}" alt="">
+      <div><b>${_escA(info.name||'لاعب')}</b><small>${_escA(srcTxt)}${pidTxt?' · '+_escA(pidTxt):''}</small>${coins?`<small>${coins} عملة محفوظة</small>`:''}</div>
+    </div>
+    <div class="rl-auth-note">اربط حسابك القديم بـ <b>Google</b> باش تحافظ على فلوسك ومشترياتك وصحابك والـ ID. الربط يتم مرة وحدة وما يتبدّلش من بعد.</div>
+    <button type="button" class="rl-google-btn" id="lg-link">${_GSVG}<span>اربط بـ Google وكمّل</span></button>
+    ${onBack?`<button type="button" class="bt g" id="lg-back">رجوع</button>`:`<button type="button" class="bt g" id="lg-out">تسجيل الخروج</button>`}`);
+  e.dataset.lock=1;e.classList.add('rl-auth-ov');
+  e.querySelector('#lg-link').onclick=async()=>{
+    const bind=await _prepareBindFromSkey(info.skey);
+    if(!bind)return toast('تعذّر تجهيز الربط — عاود الدخول بحسابك القديم');
+    await _startGoogle(bind);
+  };
+  const bk=e.querySelector('#lg-back');if(bk)bk.onclick=onBack;
+  const lo=e.querySelector('#lg-out');if(lo)lo.onclick=()=>_confirmLogout(e);
+};
+
+const _showLegacyModal=(onBack)=>{
+  document.querySelectorAll('.rl-auth-ov').forEach(el=>el.remove());
+  const _I=(n,s=16)=>window.RLI?window.RLI(n,s):'';
+  const e=box(`<h3>${_I('shield',19)} ربط حساب قديم</h3>
+    <div class="rl-auth-note">عندك حساب قديم قبل تحديث Google؟ ادخل بيه مرة وحدة هنا باش نربطوه بـ Google من غير ما يضيعلك شي.</div>
+    <div class="rl-auth-tabs">
+      <button type="button" class="on" id="lg-tab-pw">اسم ومدباس</button>
+      <button type="button" id="lg-tab-fb">Facebook</button>
+    </div>
+    <div id="lg-pane-pw" class="rl-leg-pane">
+      <input id="lg-nm" maxlength="12" placeholder="اسمك القديم" autocomplete="username">
+      <input id="lg-pw" type="password" placeholder="المدباس متاعك" autocomplete="current-password">
+      <div id="lg-st" class="rl-auth-st"></div>
+      <button type="button" class="bt gold" id="lg-go">التحقّق وربط بـ Google</button>
+    </div>
+    <div id="lg-pane-fb" class="rl-leg-pane" style="display:none">
+      <div class="rl-auth-note">${_isApk()
+        ?'لأسباب أمان، ربط حساب Facebook القديم يتحلّ في متصفح التليفون مرة وحدة، ومبعد ترجع تدخل في التطبيق بـ Google.'
+        :'اضغط تحت باش نتأكدو من حساب Facebook القديم متاعك ثم نربطوه طول بـ Google.'}</div>
+      <button type="button" class="rl-fb-legacy-btn" id="lg-fb-go">${_FSVG}<span>المتابعة بحساب Facebook القديم</span></button>
+    </div>
+    <button type="button" class="bt g" id="lg-bk">رجوع لدخول Google</button>`);
+  e.dataset.lock=1;e.classList.add('rl-auth-ov');
+  const q=s=>e.querySelector(s);
+  const st=q('#lg-st'),go=q('#lg-go');
+  const setSt=(t,c)=>{st.textContent=t||'';st.style.color=c||'#dcccb0'};
+  q('#lg-tab-pw').onclick=()=>{q('#lg-tab-pw').classList.add('on');q('#lg-tab-fb').classList.remove('on');q('#lg-pane-pw').style.display='grid';q('#lg-pane-fb').style.display='none'};
+  q('#lg-tab-fb').onclick=()=>{q('#lg-tab-fb').classList.add('on');q('#lg-tab-pw').classList.remove('on');q('#lg-pane-fb').style.display='grid';q('#lg-pane-pw').style.display='none'};
+  q('#lg-bk').onclick=onBack;
+  q('#lg-fb-go').onclick=()=>{
+    if(!_sbReady())return toast('إعداد Supabase مازال ناقص');
+    const url=_sbCfg().url+'/auth/v1/authorize?provider=facebook&redirect_to='+encodeURIComponent(location.origin+location.pathname);
+    if(_isApk()&&typeof window.Android.openExternal==='function'){window.Android.openExternal(url);return}
+    location.href=url;
+  };
+  q('#lg-pw').onkeydown=x=>{if(x.key==='Enter')go.click()};
+  go.onclick=async()=>{
+    const nm=_cleanNm(q('#lg-nm').value),pw=q('#lg-pw').value;
+    if(!nm||pw.length<4)return setSt('اكتب اسمك ومدباسك القديم','#fca5a5');
+    if(!_sbReady())return setSt('تأكد من الاتصال بالأنترنت','#fde68a');
+    go.disabled=true;setSt('نتثبتو من حسابك القديم...','#dcccb0');
+    try{
+      const sk=await _sha('rami|'+nm+'|'+pw);
+      const pid=(await _sha(sk)).slice(0,16),ptok=await _sha('rl:'+sk);
+      const r=await fetch(_sbCfg().url+'/rest/v1/rpc/rl_verify_login',{method:'POST',headers:_sbHdr(),body:JSON.stringify({p_id:pid,p_token:ptok})});
+      if(r.status===404){setSt('يلزم تشغيل ملف supabase-google-only-auth.sql في Supabase أولاً','#fde68a');return}
+      if(!r.ok)throw new Error('http');
+      const res=await r.json();
+      if(!res||!res.ok){
+        if(res&&res.error==='account_banned'){_showOAuthBan(res);return}
+        if(res&&res.error==='already_linked_google'){setSt('هاذ الحساب مربوط مسبقاً بـ Google — ارجع وادخل بزر Google','#6ee7b7');return}
+        setSt('الاسم أو المدباس غالط','#fca5a5');return;
+      }
+      _showLegacyLinkCard({
+        skey:sk,name:res.name||nm,public_id:res.public_id,
+        avatar:res.avatar,coins:res.wallet&&res.wallet.coins,provider:'local'
+      },()=>_showLegacyModal(onBack));
+    }catch(_){
+      setSt('صار خطأ في الاتصال — عاود جرّب','#fca5a5');
+    }finally{
+      go.disabled=false;
+    }
+  };
+};
+
+const _showLoginScreen=()=>{
+  document.querySelectorAll('.rl-auth-ov').forEach(el=>el.remove());
+  const d=box(`<div class="rl-login-hero">
+      <img class="rl-auth-logo" src="/icon.png" alt="LASMER GAMING">
+      <h2>سجّل حسابك</h2>
+      <p>ادخل بحساب Google باش تحفظ فلوسك ومشترياتك وتلعب من أي جهاز</p>
+      <button type="button" class="rl-google-btn" id="oa-g">${_GSVG}<span>المتابعة بحساب Google</span></button>
+      <button type="button" class="rl-legacy-link" id="oa-leg">عندك حساب قديم (Facebook ولا اسم ومدباس)؟ اربطو بـ Google</button>
+      ${_AUTH_SOCIAL}
+    </div>`);
+  d.dataset.lock=1;d.classList.add('rl-auth-ov','rl-login-screen');
+  d.querySelector('#oa-g').onclick=()=>_startGoogle(null);
+  d.querySelector('#oa-leg').onclick=()=>_showLegacyModal(_showLoginScreen);
+};
+
 const _confirmLogout=(parentEl)=>{
   const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
-  const prov=localStorage.acct_provider||'local';
-  const isOAuth=prov==='google'||prov==='facebook';
-  const warn=isOAuth
-    ?'تنجم ترجع لحسابك في أي وقت بـ '+_provLabel(prov)+'.'
-    :'حسابك بالاسم والمدباس برك: تأكد إنك حافظ اسمك ومدباسك (ولا اربطو بـ Google/Facebook قبل) باش ما يضيعش.';
-  const c=box(`<h3>${_I('lock',18)} تسجيل الخروج</h3><div class="rl-auth-note">${_escA(warn)}</div><div class="rl-auth-cfm"><button type="button" class="bt danger" id="lg-yes">${_I('check',15)} خروج</button><button type="button" class="bt g" id="lg-no">إلغاء</button></div>`);
+  const c=box(`<h3>${_I('lock',18)} تسجيل الخروج</h3><div class="rl-auth-note">تنجم ترجع لحسابك في أي وقت بنفس حساب Google.</div><div class="rl-auth-cfm"><button type="button" class="bt danger" id="lg-yes">${_I('check',15)} خروج</button><button type="button" class="bt g" id="lg-no">إلغاء</button></div>`);
   c.querySelector('#lg-no').onclick=()=>c.remove();
   c.querySelector('#lg-yes').onclick=()=>{
-    ['acct','acctn','acct_provider','acct_email','skey','rnm','pic','rl_public_id_v1','lasmer_profile_v2'].forEach(k=>{try{localStorage.removeItem(k)}catch(_){}});
-    _clearBind();
+    _memSbTok='';
+    ['acct','acctn','acct_provider','acct_email','rl_onb_pending','skey','rnm','pic','rl_public_id_v1','lasmer_profile_v2'].forEach(k=>{try{localStorage.removeItem(k)}catch(_){}});
+    _saveBind(null);
     if(parentEl)parentEl.remove();
     c.remove();
     location.replace(location.pathname);
   };
 };
-const account=()=>{
-const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
-let prov=localStorage.acct_provider||(String(localStorage.acct||'').startsWith('oauth:')?String(localStorage.acct).slice(6):'local');
-let isOAuth=prov==='google'||prov==='facebook';
-let email=localStorage.acct_email||'';
-const linkedHtml=(p,em)=>`<div class="rl-auth-linked">${_I('check',16)}<div><b>حسابك محمي ومرتبط نهائياً بـ ${_escA(_provLabel(p))}</b>${em?`<small>${_escA(em)}</small>`:'<small>الربط نهائي وما ينجمش يتبدّل</small>'}<small style="display:block;opacity:.85;margin-top:2px">كل حساب يتربط بـ Gmail واحد فقط وما ينجمش يتبدّل.</small></div></div>`;
-const unlinkedHtml=`<div class="rl-auth-adv"><div class="rl-auth-adv-hd">${_I('shield',15)}<span>اربط حسابك باش ما يضيعش</span><em class="rl-auth-badge">أضمن</em></div><small>حسابك توا بالاسم والمدباس برك. اربطو بـ Google ولا Facebook مرة وحدة نهائية مع حفظ نفس فلوسك و ID.</small><div class="rl-oauth-row"><button type="button" class="rl-oauth-btn g" id="lk-g">${_GSVG}<span>ربط Google</span></button><button type="button" class="rl-oauth-btn f" id="lk-f">${_FSVG}<span>ربط Facebook</span></button></div></div>`;
-const pwBlock=isOAuth?'':`<label>${_I('lock',15)} تغيير كلمة السر (اختياري)</label><input id="po" type="password" placeholder="كلمة السر الحالية"><input id="pw" type="password" placeholder="كلمة السر الجديدة (4 على الأقل)">`;
-const e=box(`<h3>${_I('user',20)} إعدادات الحساب</h3><img id="pp" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #f5c451;align-self:center"><label>${_I('camera',15)} تغيير الصورة<br><input id="pf" type="file" accept="image/*"></label><label>${_I('edit',15)} الاسم</label><input id="pn" maxlength="12"><div id="rl-sec-slot">${isOAuth?linkedHtml(prov,email):unlinkedHtml}</div><div id="rl-pw-slot">${pwBlock}</div><button class="bt gold" id="ps">${_I('save',16)} حفظ</button><button type="button" class="bt g" id="po-out">${_I('lock',15)} تسجيل الخروج / تبديل حساب</button>`);
-e.onclick=x=>{if(x.target===e)e.remove()};
-const q=s=>e.querySelector(s);let pic=false;
-q('#pp').src=localStorage.pic||'/avatar_default.jpg';q('#pn').value=localStorage.rnm||'';
-if(q('#lk-g'))q('#lk-g').onclick=()=>_startOAuth('google',true);
-if(q('#lk-f'))q('#lk-f').onclick=()=>_startOAuth('facebook',true);
-// نثبتو ديما من السيرفر إذا الحساب مربوط مسبقاً باش ما يظهرش زر الربط مرة أخرى أبداً
-_fetchAuthStatus().then(st=>{
-  if(!st||!st.ok||!st.linked)return;
-  prov=st.provider==='facebook'?'facebook':'google';
-  isOAuth=true;
-  email=st.email||'';
-  const ss=q('#rl-sec-slot'),ps=q('#rl-pw-slot');
-  if(ss)ss.innerHTML=linkedHtml(prov,email);
-  if(ps)ps.innerHTML='';
-}).catch(()=>{});
-q('#po-out').onclick=()=>_confirmLogout(e);
-q('#pf').onchange=()=>{const f=q('#pf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8);q('#pp').src=localStorage.pic;pic=true};i.src=URL.createObjectURL(f)};
-const H=(n,p)=>_sha('rami|'+n+'|'+p);
-q('#ps').onclick=async()=>{
-const nn=_cleanNm(q('#pn').value),cur=q('#po')?q('#po').value:'',np=q('#pw')?q('#pw').value:'',old=localStorage.acctn||localStorage.rnm||'';
-if(!nn)return toast('اكتب اسمك');
-const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
-let ch=pic;
-if(norm(nn)!==norm(localStorage.rnm||'')){
-  if(!_sbReady()||!window.RLBOARD||!RLBOARD.checkNameAvailable||!RLBOARD.reserveName)return toast('تأكد من الاتصال بالانترنت قبل تغيير الاسم');
-  const chk=await RLBOARD.checkNameAvailable(nn);
-  if(chk&&chk.available===false)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر (بدّل حرف أو رقم)');
-  if(!chk||chk.offline)return toast('تعذّر التحقق من توفر الاسم توا — تأكد من الانترنت وجرّب مرة أخرى');
-  const rs=await RLBOARD.reserveName(nn);
-  if(rs&&rs.taken)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر (بدّل حرف أو رقم)');
-  if(!rs||!rs.ok)return toast('تعذّر حفظ الاسم في السيرفر — تأكد من الانترنت وجرّب مرة أخرى');
-  const h=document.querySelector('#hn');if(h){h.value=nn;h.dispatchEvent(new Event('input'));h.dispatchEvent(new Event('change'))}localStorage.rnm=nn;ch=true
-}
-if(!isOAuth&&(np||cur)){if(np.length<4)return toast('كلمة السر الجديدة 4 حروف على الأقل');
-if(localStorage.acct&&await H(old,cur)!==localStorage.acct)return toast('كلمة السر الحالية غالطة');
-localStorage.acct=await H(nn,np);localStorage.acctn=nn}
-else if(nn!==old&&!localStorage.acctn)localStorage.acctn=old;
-toast('تم الحفظ');e.remove();if(ch)setTimeout(()=>location.reload(),500)}};
 
-// الدخول أول مرة (Google / Facebook أضمن + تسجيل أو دخول بالاسم والمدباس)
-(async()=>{
-if(await _handleOAuthCallback())return;
-if(localStorage.acct)return;
-const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
-const d=box(`<img src="/icon.png" style="width:76px;align-self:center;border-radius:18px;border:2px solid #d9ab5588">
-<h3>مرحباً بك في LASMER</h3>
-<div class="rl-oauth-sec">
-  <div class="rl-oauth-hd"><span>${_I('shield',14)} دخول سريع وحساب محمي</span><em class="rl-auth-badge">أضمن</em></div>
-  <div class="rl-oauth-row">
-    <button type="button" class="rl-oauth-btn g" id="oa-g">${_GSVG}<span>Google</span></button>
-    <button type="button" class="rl-oauth-btn f" id="oa-f">${_FSVG}<span>Facebook</span></button>
-  </div>
-  <small class="rl-oauth-tip">يحفظلك فلوسك و ID متاعك ويرجعهم من أي تليفون</small>
-</div>
-<div class="rl-auth-div"><span>أو بالاسم والمدباس فقط</span></div>
-<div class="rl-auth-tabs">
-  <button type="button" class="on" id="tab-reg">حساب جديد</button>
-  <button type="button" id="tab-log">عندي حساب</button>
-</div>
-<input id="rn" maxlength="12" placeholder="اسمك" autocomplete="username">
-<div id="rn-st" class="rl-auth-st"></div>
-<input id="rp" type="password" placeholder="مدباس (4 حروف على الأقل)" autocomplete="current-password">
-<label id="rf-lbl" class="rl-auth-file">${_I('camera',15)} تصويرة (اختياري — تجيك صورة مجانية إذا ما حطيتش)<br><input id="rf" type="file" accept="image/*"></label>
-<button type="button" class="bt gold" id="au-go">إنشاء الحساب والبدء</button>
-<small class="rl-auth-foot">عادي تدخل بالاسم والمدباس برك، أما Google أو Facebook أضمن باش ما تنساش المدباس ولا يضيع حسابك.</small>`);
-d.dataset.lock=1;
-const q=s=>d.querySelector(s);
-let mode='reg',rnTimer=null;
-const rnSt=q('#rn-st'),rnIn=q('#rn'),rpIn=q('#rp'),rnBtn=q('#au-go'),rfLbl=q('#rf-lbl');
-const setRn=(t,c)=>{rnSt.textContent=t||'';rnSt.style.color=c||'#c8bfa6'};
-const setMode=m=>{
-  mode=m;
-  q('#tab-reg').classList.toggle('on',m==='reg');
-  q('#tab-log').classList.toggle('on',m==='log');
-  rfLbl.style.display=m==='reg'?'block':'none';
-  rnBtn.textContent=m==='reg'?'إنشاء الحساب والبدء':'تسجيل الدخول';
-  setRn('');
-};
-q('#tab-reg').onclick=()=>setMode('reg');
-q('#tab-log').onclick=()=>setMode('log');
-q('#oa-g').onclick=()=>_startOAuth('google',false);
-q('#oa-f').onclick=()=>_startOAuth('facebook',false);
-rnIn.oninput=()=>{
-  clearTimeout(rnTimer);
-  if(mode!=='reg'){setRn('');return}
-  const v=_cleanNm(rnIn.value);
-  if(v.length<2){setRn('');return}
-  setRn('نتثبتو من الاسم...','#c8bfa6');
-  rnTimer=setTimeout(async()=>{
-    if(mode!=='reg'||!window.RLBOARD||!RLBOARD.checkNameAvailable){setRn('');return}
-    const chk=await RLBOARD.checkNameAvailable(v,'');
-    if(_cleanNm(rnIn.value)!==v||mode!=='reg')return;
-    if(chk&&chk.available===false)setRn('هاذ الاسم مستعمل — إذا متاعك اضغط "عندي حساب"','#fca5a5');
-    else if(chk&&!chk.offline)setRn('الاسم متاح','#6ee7b7');
-    else setRn('');
-  },350);
-};
-q('#rf').onchange=()=>{const f=q('#rf').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=128;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);localStorage.pic=c.toDataURL('image/jpeg',.8)};i.src=URL.createObjectURL(f)};
-rpIn.onkeydown=e=>{if(e.key==='Enter')rnBtn.click()};
-rnBtn.onclick=async()=>{
-  const nm=_cleanNm(rnIn.value),pw=rpIn.value;
-  if(!nm||pw.length<4)return toast('اكتب اسمك ومدباس من 4 حروف على الأقل');
-  rnBtn.disabled=true;
-  try{
-    const h=await _sha('rami|'+nm+'|'+pw);
-    if(mode==='log'){
-      const pid=(await _sha(h)).slice(0,16),ptok=await _sha('rl:'+h);
-      if(!_sbReady()){toast('تأكد من الاتصال بالانترنت وجرّب مرة أخرى');return}
-      const r=await fetch(_sbCfg().url+'/rest/v1/rpc/rl_verify_login',{method:'POST',headers:_sbHdr(),body:JSON.stringify({p_id:pid,p_token:ptok})});
-      if(r.status===404){setRn('يلزم تشغيل ملف supabase-auth-oauth.sql في Supabase أولاً','#fde68a');return toast('ميزة تسجيل الدخول مازال ما تفعّلتش في السيرفر')}
-      if(!r.ok)throw new Error('http');
-      const res=await r.json();
-      if(!res||!res.ok){
-        setRn('الاسم أو المدباس غالط — تأكد منهم ولا ادخل بـ Google/Facebook','#fca5a5');
-        return toast('الاسم أو المدباس غالط');
+const account=()=>{
+  const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
+  const curPic=_safeAv(localStorage.pic||'');
+  const e=box(`<h3>${_I('user',20)} إعدادات الحساب</h3>
+    ${_avatarPickerHtml('acc-av',curPic)}
+    <label>${_I('edit',15)} الاسم</label>
+    <input id="pn" maxlength="12" autocomplete="off">
+    <div class="rl-auth-linked">${_I('check',16)}<div><b>حسابك محمي ومربوط بـ Google</b><small>مقفول لحساب واحد — الإيميل مخفي وما يظهر لحتى لاعب</small></div></div>
+    <button class="bt gold" id="ps">${_I('save',16)} حفظ</button>
+    <button type="button" class="bt g" id="po-out">${_I('lock',15)} تسجيل الخروج</button>`);
+  e.onclick=x=>{if(x.target===e)e.remove()};
+  const q=s=>e.querySelector(s);
+  let picChanged=false;
+  const avPick=_bindAvatarPicker(e,'acc-av',curPic,v=>{localStorage.pic=v;picChanged=true});
+  q('#pn').value=localStorage.rnm||'';
+  q('#po-out').onclick=()=>_confirmLogout(e);
+  q('#ps').onclick=async()=>{
+    const nn=_cleanNm(q('#pn').value);
+    if(nn.length<2)return toast('اكتب اسم من حرفين على الأقل');
+    const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+    let ch=picChanged;
+    if(norm(nn)!==norm(localStorage.rnm||'')){
+      if(window.RLBOARD&&RLBOARD.checkNameAvailable){
+        const chk=await RLBOARD.checkNameAvailable(nn);
+        if(chk&&chk.available===false)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر');
       }
-      if(res.banned===true){_showOAuthBan(res);return}
-      const isLinked=res.linked===true||res.provider==='google'||res.provider==='facebook'||!!(res.email&&String(res.email).trim());
-      const resolvedProv=isLinked?(res.provider==='facebook'?'facebook':'google'):'local';
-      _applyAuthSession({skey:h,name:res.name||nm,public_id:res.public_id,avatar:res.avatar,wallet:res.wallet,provider:resolvedProv,email:res.email||'',is_new:false},resolvedProv,false);
-      if(!isLinked)localStorage.acct=h;
-      toast('مرحباً برجوعك '+(res.name||nm));
-      setTimeout(()=>location.reload(),300);
-      return;
+      if(window.RLBOARD&&RLBOARD.reserveName){
+        const rs=await RLBOARD.reserveName(nn);
+        if(rs&&rs.taken)return toast('هاذ الاسم مستعمل من قبل، اختار اسم آخر');
+      }
+      const h=document.querySelector('#hn');if(h){h.value=nn;h.dispatchEvent(new Event('input'));h.dispatchEvent(new Event('change'))}
+      localStorage.rnm=nn;localStorage.acctn=nn;ch=true;
     }
-    if(!_sbReady()){setRn('تأكد من الاتصال بالانترنت لإنشاء الحساب','#fca5a5');return toast('تأكد من الاتصال بالانترنت وجرّب مرة أخرى')}
-    const sk=h;
-    const pid=(await _sha(sk)).slice(0,16),ptok=await _sha('rl:'+sk);
-    if(!window.RLBOARD||!RLBOARD.checkNameAvailable||!RLBOARD.reserveName){
-      setRn('تعذّر التحقق من السيرفر — عاود جرّب','#fca5a5');
-      return toast('تعذّر الاتصال بالسيرفر، عاود جرّب');
-    }
-    const chk=await RLBOARD.checkNameAvailable(nm,'');
-    if(chk&&chk.available===false){setRn('هاذ الاسم مستعمل — إذا متاعك اضغط "عندي حساب"','#fca5a5');return toast('هاذ الاسم مستعمل من قبل، بدّل حرف أو اضغط عندي حساب')}
-    if(!chk||chk.offline){setRn('تعذّر التحقق من توفر الاسم توا — تأكد من الانترنت','#fca5a5');return toast('تأكد من الاتصال بالانترنت وعاود جرّب')}
-    const rs=await RLBOARD.reserveName(nm,pid,ptok);
-    if(rs&&rs.taken){setRn('هاذ الاسم مستعمل — إذا متاعك اضغط "عندي حساب"','#fca5a5');return toast('هاذ الاسم مستعمل من قبل، بدّل حرف أو اضغط عندي حساب')}
-    if(!rs||!rs.ok){setRn('تعذّر إنشاء الحساب في السيرفر — عاود جرّب','#fca5a5');return toast('تعذّر الاتصال بالسيرفر لإنشاء الحساب')}
-    localStorage.skey=JSON.stringify(h);
-    localStorage.rnm=nm;localStorage.acctn=nm;localStorage.acct=h;localStorage.acct_provider='local';
-    localStorage.removeItem('acct_email');
-    location.reload();
-  }catch(_){
-    toast('صار خطأ في الاتصال، عاود جرّب');
-  }finally{
-    rnBtn.disabled=false;
-  }
+    if(avPick.get())localStorage.pic=avPick.get();
+    toast('تم الحفظ');e.remove();if(ch)setTimeout(()=>location.reload(),450);
+  };
 };
+
+// تشغيل نظام الدخول: Google فقط + تحويل الحسابات القديمة + إكمال الحساب الجديد
+(async()=>{
+  if(await _handleOAuthCallback())return;
+  if(!localStorage.acct){_showLoginScreen();return}
+  const prov=localStorage.acct_provider||(String(localStorage.acct||'').startsWith('oauth:')?String(localStorage.acct).slice(6):'local');
+  if(prov!=='google'){
+    let sk=null;try{sk=JSON.parse(localStorage.skey||'null')}catch(_){}
+    if(sk&&String(sk).length>=32){
+      let coins=0;try{coins=(JSON.parse(localStorage.lasmer_profile_v2||'{}')||{}).coins||0}catch(_){}
+      _showLegacyLinkCard({
+        skey:sk,name:localStorage.rnm||'لاعب قديم',
+        public_id:localStorage.getItem('rl_public_id_v1'),
+        avatar:localStorage.pic||'',coins,
+        provider:prov==='facebook'?'facebook':'local'
+      });
+    }else{
+      _showLoginScreen();
+    }
+    return;
+  }
+  if(localStorage.getItem('rl_onb_pending')==='1'){
+    _showOnboarding(localStorage.rnm||'');
+  }
 })();
 })();
 
@@ -760,7 +984,7 @@ document.querySelectorAll('#tb .pn2').forEach(e=>{const i=+e.dataset.p,q=G.P[i];
 const av=e.querySelector('.av'),s=avSrc(i),k2=s.length+':'+q.name;
 if(av&&av.dataset.s!==k2){av.dataset.s=k2;av.textContent='';if(s){const f=document.createElement('img');f.src=s;av.appendChild(f)}else av.textContent=q.name[0]}
 const t=G.afk&&G.afk[i]?'bot':'';if(e.title!==t)e.title=t});
-},400);
+},200);
 const st=document.createElement('style');st.textContent=`
 body.ing{background:radial-gradient(circle at 50% 45%,#1a2c4a,#091224)!important}
 #tb{border:0!important;box-shadow:none!important;margin:0!important;border-radius:0!important}`;

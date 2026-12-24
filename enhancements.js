@@ -127,13 +127,7 @@ async function pullCloud(manual){
   P.frasha=Math.max(P.frasha||0,+w.frasha||0);
   P.bestStreak=Math.max(P.bestStreak,+w.bestStreak||0);
   P.owned=owned;P.claimed=claimed;
-  const history=new Map();
-  [...(Array.isArray(P.history)?P.history:[]),...(Array.isArray(w.history)?w.history:[])].forEach(h=>{
-    if(!h||typeof h!=='object')return;
-    const key=h.id||JSON.stringify(h);
-    if(!history.has(key))history.set(key,h);
-  });
-  P.history=[...history.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,15);
+  if(Array.isArray(w.history)&&w.history.length>(P.history||[]).length)P.history=w.history.slice(0,15);
   ensurePeriods();save(true);apply();refresh();drawHome();
   if(manual)toast('تمت المزامنة مع السحابة بنجاح');
 }
@@ -297,7 +291,7 @@ function claim(id){
 }
 function stats(){
   const hist=(P.history||[]).slice(0,10);
-  const hHtml=hist.length?`<div class="lx-hist">${hist.map(h=>{const players=Array.isArray(h.roster)?h.roster:[];return `<details class="lx-hrow${h.won?' w':''}"><summary><span>${I(h.won?'trophy':'play',14)} ${h.mode==='room'?'أونلاين':'بوت'} · المركز ${h.rank}/${h.players} · ${safe(h.date||'')}</span><b>${h.score} نقطة</b></summary>${players.length?`<small>${players.map(p=>`${safe(p.name||'لاعب')}: ${Number(p.score)||0}`).join(' · ')}</small>`:''}</details>`}).join('')}</div>`:'<div class="lx-muted" style="text-align:center;padding:8px">مازال ما ثمّاش سجل مباريات.</div>';
+  const hHtml=hist.length?`<div class="lx-hist">${hist.map(h=>`<div class="lx-hrow${h.won?' w':''}"><span>${I(h.won?'trophy':'play',14)} ${h.mode==='room'?'أونلاين':'بوت'} · المركز ${h.rank}/${h.players}</span><b>${h.score} نقطة</b></div>`).join('')}</div>`:'<div class="lx-muted" style="text-align:center;padding:8px">مازال ما ثمّاش سجل مباريات.</div>';
   panel(`<h3>${I('chart',20)} إحصائياتك</h3><div class="lx-grid"><div class="lx-item"><small>المباريات</small><b>${P.games}</b></div><div class="lx-item"><small>الانتصارات</small><b>${P.wins}</b></div><div class="lx-item"><small>الخسائر</small><b>${P.losses}</b></div><div class="lx-item"><small>نسبة الفوز</small><b>${P.games?Math.round(P.wins/P.games*100):0}%</b></div><div class="lx-item"><small>الفرشات</small><b>${P.frasha||0}</b></div><div class="lx-item"><small>الرصيد</small><b class="lx-price">${I('coin',15)} ${P.coins}</b></div></div><div class="lx-sec-h">${I('history',16)} آخر المباريات</div>${hHtml}`);
 }
 function sfx(kind){
@@ -315,7 +309,7 @@ function banner(txt,ico='trophy'){
 }
 function confetti(kind){
   const wrap=document.createElement('div');wrap.className='lx-confetti';
-  const colors=['#f3d58a','#d9ab55','#62c98c','#f8f3e6','#b877dd'];
+  const colors=['#f3d58a','#d9ab55','#b81f38','#1f8a54','#fff8eb'];
   const count=kind==='win'?48:kind==='frasha'?34:20;
   for(let i=0;i<count;i++){
     const e=document.createElement('i');e.className='lx-cf';
@@ -344,7 +338,7 @@ function recordRound(g){
     const rank=1+g.P.filter(p=>p.score<me.score).length;
     won=rank===1;
     P.games++;P.daily.games=(P.daily.games||0)+1;P.weekly.games=(P.weekly.games||0)+1;
-    P.history=[{id:Date.now()+'-'+Math.random().toString(36).slice(2),date:dayKey(),mode:ONL?'room':'bot',rank,players:g.P.length,score:Math.round(me.score),won,roster:g.P.map(p=>({name:String(p.name||'لاعب').slice(0,20),score:Math.round(+p.score||0)}))},...(P.history||[])].slice(0,15);
+    P.history=[{date:dayKey(),mode:ONL?'room':'bot',rank,players:g.P.length,score:Math.round(me.score),won},...(P.history||[])].slice(0,15);
     if(won){P.wins++;P.streak++;P.bestStreak=Math.max(P.bestStreak,P.streak);P.xp+=30;P.coins+=25;P.daily.wins=(P.daily.wins||0)+1;P.weekly.wins=(P.weekly.wins||0)+1}
     else{P.losses++;P.streak=0}
   }
@@ -381,8 +375,7 @@ function spin(){if(spinning||P.spin===day())return;spinning=true;const i=Math.fl
  if(w)w.style.transform=`rotate(${1800-(i*60+30)}deg)`;
  setTimeout(()=>{spinning=false;refresh();sfx('manaa');confetti('small');toast('ربحت '+PRIZES[i]+' قطعة')},3200)}
 function refresh(){const s=$('#lx-summary');if(s)s.innerHTML=rankCard()+summary()}
-function tutorial(){if(typeof window.startTutorial==='function')window.startTutorial();else rules()}
-function rules(){panel(`<h3>${I('book',20)} قواعد الرامي</h3><ul class="lx-rules"><li>في دورك: اسحب ورقة، نزّل إذا تحب، ثم ارمي ورقة.</li><li>المجموعة: 3 أوراق أو أكثر، إمّا تسلسل من نفس النوع أو نفس القيمة بأنواع مختلفة.</li><li>الجوكر يعوّض ورقة ناقصة.</li><li>أول تنزيل يلزمو يبلغ الحد المختار في الغرفة (51 / 71 / 81).</li><li>الأقل نقاطاً هو المتقدّم، والمباراة توفى كي يوصل لاعب للهدف.</li><li>«الزلعة» وبقية الخيارات تتحدد وقت إنشاء الغرفة.</li></ul><button class="bt gold" style="width:100%" onclick="LASMER.tutorial()">ابدأ التدريب التفاعلي</button>`)}
+function rules(){panel(`<h3>${I('book',20)} قواعد الرامي</h3><ul class="lx-rules"><li>في دورك: اسحب ورقة، نزّل إذا تحب، ثم ارمي ورقة.</li><li>المجموعة: 3 أوراق أو أكثر، إمّا تسلسل من نفس النوع أو نفس القيمة بأنواع مختلفة.</li><li>الجوكر يعوّض ورقة ناقصة.</li><li>أول تنزيل يلزمو يبلغ الحد المختار في الغرفة (51 / 71 / 81).</li><li>الأقل نقاطاً هو المتقدّم، والمباراة توفى كي يوصل لاعب للهدف.</li><li>«الزلعة» وبقية الخيارات تتحدد وقت إنشاء الغرفة.</li></ul>`)}
 const soon=n=>toast(n+' قيد التطوير');
 const RX_ITEMS=[
   {k:'👏',ico:'star',txt:'',tip:'تصفيق'},
@@ -456,7 +449,9 @@ function hookChat(){
  window.chat=function(force){const c=$('#cp');if(!c)return;const open=typeof force==='boolean'?force:!c.classList.contains('open');c.classList.toggle('open',open);c.style.display=open?'flex':'none';if(open){if(typeof rc==='function')rc();const rx=$('#lx-rx');if(rx)rx.classList.remove('open');setTimeout(()=>{const cl=$('#cl');if(cl)cl.scrollTop=cl.scrollHeight},30)}};
  const b=document.createElement('button');b.innerHTML=I('chat',19);b.onclick=()=>chat();$('#lx-rx').prepend(b);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const c=$('#cp');if(c&&c.classList.contains('open'))chat(false)}})}
-function addExtras(){const home=$('#home'),box=$('#lx-actions');if(!home||!box)return;
+function addExtras(){const home=$('#home'),box=$('#lx-actions');if(!home||!box||$('#lx-games'))return;
+ const g=document.createElement('div');g.id='lx-games';g.className='lx-games';g.innerHTML=`<button class="on">${I('cards',18)} رامي<small>جاهز للعب</small></button><button onclick="LASMER.soon('شكبة')">${I('star',18)} شكبة<small>قيد التطوير</small></button><button onclick="LASMER.soon('أونو')">${I('flame',18)} أونو<small>قيد التطوير</small></button>`;
+ home.insertBefore(g,$('#lx-summary'));
  box.insertAdjacentHTML('beforeend',`<button class="lx-btn gold" onclick="LASMER.daily()">${I('wheel',16)} المكافأة اليومية</button><button class="lx-btn" onclick="RLBOARD.open('friends')">${I('users',16)} الأصحاب</button><button class="lx-btn" onclick="RLBOARD.open('world')">${I('trophy',16)} الترتيب العالمي</button><button class="lx-btn" onclick="LASMER.rules()">${I('book',16)} قواعد اللعب</button>`);
  refresh();hookNet();hookChat()}
 // ===== الشاشة الرئيسية حسب تصميم صبري (مقاس 672) =====
@@ -501,7 +496,7 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  +el('card gold',37,431,598,72)+art(52,436,66,60,'soft')+art(570,441,52,52,'round')
  +el('name sm',128,440,160,58,`<b>المكافأة اليومية</b><small>${ready?I('gift',13)+' جاهزة للاستلام':'تم الاستلام'}</small>`,'LASMER.daily()')
  +el('pill',292,452,130,32,I('clock',14)+' <span id="hv-clock"></span>','LASMER.daily()')+el('name sm',440,452,122,40,'<b>عجلة الحظ</b>','LASMER.daily()')
- +el('card gold tab',37,523,598,55,I('cards',18)+' رامي — العب توا','BM=0;setup()')
+ +el('card gold tab',37,523,188,55,I('cards',18)+' رامي','BM=0;setup()')+el('card tab',242,523,188,55,I('star',17)+' شكبة',"LASMER.soon('شكبة')")+el('card tab',448,523,188,55,I('flame',17)+' أونو',"LASMER.soon('أونو')")
  +el('card purple',37,598,598,135,txt('أنشئ غرفة والعب ضد صحابك',I('bolt',14)+' لعب سريع　'+I('users',14)+' دعوة سريعة'),'BM=0;setup()')+art(60,612,196,112,'soft')
  +el('card teal',37,752,598,115,txt('العب ضد بوت',I('bot',15)+' تدريب سريع'),'BM=1;setup()')+art(55,752,215,115,'soft')
  +el('card amber',37,886,238,120,txt('ادخل بالكود','رمز الغرفة #'),'LASMER.code()')+art(48,918,74,82,'soft')
@@ -510,7 +505,7 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  +el('card amber',293,1025,238,120,txt('الملف<br>والإحصائيات',`فوز ${P.games?Math.round(P.wins/P.games*100):0}%`),'LASMER.profile()')+art(308,1045,80,88,'soft')
  +el('card purple',37,1164,238,120,txt('البطولات<br>والترتيب','الموسم '+s.id.slice(-1)),"RLBOARD.open('world')")+art(48,1172,80,100,'soft')
  +el('card blue',293,1164,238,120,txt('المهام<br>والجوائز',rdy?I('gift',14)+' '+rdy+' جاهزة!':done+'% مكتمل'),'LASMER.missions()')+art(305,1180,80,88,'soft')
- +el('card gold',37,1303,494,100,txt('تعلّم تلعب (تدريب تفاعلي)',I('book',14)+' قواعد الرامي'),'LASMER.tutorial()')+art(50,1312,130,85,'soft')
+ +el('card gold',37,1303,494,100,txt('تعلّم تلعب (قواعد الألعاب)',I('book',14)+' قواعد الرامي'),'LASMER.rules()')+art(50,1312,130,85,'soft')
  +full(553,1022)+full(553,1122)+full(553,1223)+full(553,1323)
  +link(1022,'https://discord.gg/lasmercommunity','Discord')+link(1122,'https://www.instagram.com/sabry_abdhamid','Instagram')+link(1223,'https://www.tiktok.com/@sabry_abd_hamid','TikTok')+el('hit',553,1323,83,81,'','window.openSettings?openSettings():LASMER.profile()')
  +el('pill bar',37,1423,494,44,`<span>المباريات: ${P.games}</span>|<span>الفوز: ${P.wins}</span>|<span>${I('flame',14)} سلسلة: ${P.streak}</span>`,'LASMER.stats()');
@@ -518,9 +513,23 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  const ck=$('#hv-clock');if(ck)ck.textContent=ready?'الآن':clock;
  const W=home.clientWidth||innerWidth,z=Math.min(W,520)/672;v.style.transform=`scale(${z})`;v.style.left=(W-672*z)/2+'px'}
 function code(){panel(`<h3>${I('key',20)} ادخل بالكود</h3><input id="lx-code" inputmode="numeric" maxlength="4" placeholder="XXXX"><div class="setup-actions" style="margin-top:8px"><button class="bt" onclick="joinRoom(document.getElementById('lx-code').value)">${I('target',16)} ادخل الغرفة</button><button class="bt gold" onclick="quickPlay()">${I('bolt',16)} لعب سريع (طاولة عامّة)</button></div>`)}
-function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{if(document.hidden)return;const h=$('#home'),clock=$('#hv-clock');if(!h||h.style.display==='none'||!clock)return;const now=new Date(),left=Math.max(0,Math.floor((new Date(now).setHours(24,0,0,0)-now)/1000)),two=n=>String(n).padStart(2,'0');clock.textContent=P.spin===day()?'الآن':`${two(left/3600|0)}:${two((left/60|0)%60)}:${two(left%60)}`},1000)}
-window.LASMER={friends,transferMate,code,daily,spin,rules,tutorial,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();apply();startHome()});else{addHome();addExtras();apply();startHome()}
+function startHome(){drawHome();startPing();addEventListener('resize',drawHome);setInterval(()=>{if(document.hidden)return;const h=$('#home');if(h&&h.style.display!=='none')drawHome()},1000)}
+function addXmasFX(){
+  if(document.getElementById('rl-xmas-fx'))return;
+  const fx=document.createElement('div');
+  fx.id='rl-xmas-fx';
+  fx.setAttribute('aria-hidden','true');
+  const cols=['gold','red','green','warm'];
+  const lights=Array.from({length:11},(_,i)=>`<i class="xm-b ${cols[i%4]}" style="--i:${i}"></i>`).join('');
+  const flakes=[
+    [6,14,0,1],[14,18,-4,2],[23,13,-9,1],[32,20,-2,3],[41,15,-7,1],[50,17,-11,2],
+    [59,13,-3,1],[68,19,-8,3],[76,14,-5,2],[84,18,-1,1],[91,16,-10,2],[96,21,-6,3]
+  ].map(([x,d,dl,s],i)=>`<i class="xm-f s${s}" style="left:${x}%;--d:${d}s;--dl:${dl}s;--dx:${(i%2?1:-1)*(10+i%5*4)}px"></i>`).join('');
+  fx.innerHTML=`<div class="xm-wire">${lights}</div><div class="xm-snow">${flakes}</div>`;
+  document.body.appendChild(fx);
+}
+window.LASMER={friends,transferMate,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();addXmasFX();apply();startHome()});else{addHome();addExtras();addXmasFX();apply();startHome()}
 })();
 
 // في الـ APK كي الصفحة تجي من السيرفر: فحص الأنترنت و زر الرجوع للغرفة
