@@ -375,7 +375,7 @@ function spin(){if(spinning||P.spin===day())return;spinning=true;const i=Math.fl
  if(w)w.style.transform=`rotate(${1800-(i*60+30)}deg)`;
  setTimeout(()=>{spinning=false;refresh();sfx('manaa');confetti('small');toast('ربحت '+PRIZES[i]+' قطعة')},3200)}
 function refresh(){const s=$('#lx-summary');if(s)s.innerHTML=rankCard()+summary()}
-function rules(){panel(`<h3>${I('book',20)} قواعد الرامي</h3><ul class="lx-rules"><li>في دورك: اسحب ورقة، نزّل إذا تحب، ثم ارمي ورقة.</li><li>المجموعة: 3 أوراق أو أكثر، إمّا تسلسل من نفس النوع أو نفس القيمة بأنواع مختلفة.</li><li>الجوكر يعوّض ورقة ناقصة.</li><li>أول تنزيل يلزمو يبلغ الحد المختار في الغرفة (51 / 71 / 81).</li><li>الأقل نقاطاً هو المتقدّم، والمباراة توفى كي يوصل لاعب للهدف.</li><li>«الزلعة» وبقية الخيارات تتحدد وقت إنشاء الغرفة.</li></ul>`)}
+function rules(){panel(`<h3>${I('book',20)} قواعد الرامي</h3><ul class="lx-rules"><li>في دورك: اسحب ورقة، نزّل إذا تحب، ثم ارمي ورقة.</li><li>المجموعة: 3 أوراق أو أكثر، إمّا تسلسل من نفس النوع أو نفس القيمة بأنواع مختلفة.</li><li>الجوكر يعوّض ورقة ناقصة.</li><li>أول تنزيل يلزمو يبلغ الحد المختار في الغرفة (51 / 71 / 81).</li><li>الأقل نقاطاً هو المتقدّم، والمباراة توفى كي يوصل لاعب للهدف.</li><li>«الزلعة» وبقية الخيارات تتحدد وقت إنشاء الغرفة.</li></ul><button type="button" class="bt gold" style="width:100%;margin-top:10px" onclick="modal('');window.startTutorial&&window.startTutorial()">${I('cards',16)} التعليم التفاعلي خطوة بخطوة</button>`)}
 const soon=n=>toast(n+' قيد التطوير');
 const RX_ITEMS=[
   {k:'👏',ico:'star',txt:'',tip:'تصفيق'},
