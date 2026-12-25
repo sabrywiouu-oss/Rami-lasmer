@@ -393,6 +393,9 @@ const _APK_DL_URL='https://github.com/sabrywiouu-oss/Rami-lasmer/releases/latest
 const _isAnyApk=()=>!!(window.Android||/LasmerAPK|; wv\)/i.test(navigator.userAgent||''));
 const _isApk=()=>!!(window.Android&&typeof window.Android.googleSignIn==='function');
 const _showUpdateApkModal=()=>{
+  if(window.Android&&typeof window.Android.update==='function'&&window.LASMER_UPD&&typeof window.LASMER_UPD.open==='function'){
+    window.LASMER_UPD.open();return;
+  }
   const old=document.getElementById('rl-apk-upd');if(old)old.remove();
   const d=box(`<h3>حدّث التطبيق</h3>
     <div class="rl-auth-note">النسخة المثبّتة عندك قديمة وما تدعمش دخول Google داخل التطبيق. حمّل الـ APK الجديد وثبّتو فوق القديمة باش تبقى داخل اللعبة بلا متصفح خارجي.</div>

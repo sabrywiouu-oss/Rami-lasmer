@@ -6,7 +6,7 @@
 <title>LASMER GAMING</title>
 <meta name="claude:search" content="لعبة رامي تونسي (Rummy) بتصميم كريسماس فاخر (أحمر غامق، أخضر صنوبر، ذهبي) لكومنتي LASMER. تتلعب في غرفة بكود 4 أرقام مع صحابك. منعة، فرشة، زلعة، تفضيل جوكر، تتلعب بالطول والعرض.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Orbitron:wght@800&family=Cinzel:wght@800&family=Pacifico&family=Bungee&family=Righteous&display=swap">
-<link rel="stylesheet" href="/enhancements.css?v=17">
+<link rel="stylesheet" href="/enhancements.css?v=18">
 <link rel="stylesheet" href="/games-ui.css?v=3">
 <script>
 window.RLI=((n,s=18)=>{const P={
@@ -835,7 +835,7 @@ const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){$('#han
 if(g&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>G&&render());
 home();
-</script><script src="/enhancements.js?v=17"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=11"></script><script src="/games-ui.js?v=6"></script><script>
+</script><script src="/enhancements.js?v=18"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=11"></script><script src="/games-ui.js?v=6"></script><script>
 if('serviceWorker' in navigator&&'caches' in window){
 navigator.serviceWorker.register('/sw.js').catch(()=>{});
 let busy=0;

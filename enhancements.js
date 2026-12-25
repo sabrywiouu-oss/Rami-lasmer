@@ -627,3 +627,145 @@ addEventListener('load',()=>{if(!window.Android||document.querySelector('a[href$
   if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
   const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
   if(show){b.innerHTML=(window.RLI?window.RLI('refresh',16):'')+' ارجع للغرفة '+l.c;b.onclick=()=>window.joinRoom(l.c)}},1000)});
+
+// ===== تحديث الـ APK من وسط التطبيق (DownloadManager + PackageInstaller Session) =====
+(()=>{
+  const hasNative=()=>!!(window.Android&&typeof window.Android.version==='function'&&typeof window.Android.update==='function');
+  const fmtMB=b=>Math.max(0,(+b||0)/1048576).toFixed(1);
+  const fmtEta=s=>{
+    const n=Math.max(0,Math.round(+s||0));
+    if(s<0||!Number.isFinite(+s))return'جاري الحساب...';
+    if(n<60)return'باقي '+n+' ث';
+    const m=Math.floor(n/60),r=n%60;
+    return'باقي '+m+' د '+(r?r+' ث':'');
+  };
+  let meta=null,ov=null,pill=null,minimized=false,lastState={state:'idle'};
+  const ic=n=>(window.RLI?window.RLI(n,20):'');
+  const ensurePill=()=>{
+    if(pill)return pill;
+    pill=document.createElement('button');
+    pill.type='button';
+    pill.className='rl-upd-pill';
+    pill.onclick=()=>{minimized=false;render()};
+    document.body.appendChild(pill);
+    return pill;
+  };
+  const hideAll=()=>{if(ov){ov.remove();ov=null}if(pill){pill.remove();pill=null}};
+  const ensureOv=()=>{
+    if(ov)return ov;
+    ov=document.createElement('div');
+    ov.className='rl-upd-ov';
+    ov.innerHTML=`<div class="rl-upd-card">
+      <div class="rl-upd-hd">${ic('cloud')} <span id="ru-title">تحديث جديد للعبة</span></div>
+      <div class="rl-upd-sub" id="ru-sub"></div>
+      <div class="rl-upd-pct" id="ru-pct" hidden>0%</div>
+      <div class="rl-upd-bar" id="ru-bar" hidden><i id="ru-fill"></i></div>
+      <div class="rl-upd-stats" id="ru-stats" hidden>
+        <div><small>الحجم</small><b id="ru-sz">0 / 0 MB</b></div>
+        <div><small>السرعة</small><b id="ru-sp">0.0 MB/s</b></div>
+        <div><small>الوقت الباقي</small><b id="ru-eta">—</b></div>
+      </div>
+      <div class="rl-upd-note" id="ru-note"></div>
+      <div class="rl-upd-btns" id="ru-btns"></div>
+    </div>`;
+    document.body.appendChild(ov);
+    return ov;
+  };
+  const render=()=>{
+    if(!hasNative())return;
+    const st=lastState||{state:'idle'};
+    const cur=st.state||'idle';
+    const curVer=Number(window.Android.version()||0);
+    const hasNew=meta&&meta.build>curVer;
+    const activeDl=['running','pending','paused','installing','need_permission'].includes(cur);
+    if(!activeDl&&!hasNew&&cur!=='error'&&cur!=='installed'){hideAll();return}
+    if(minimized&&['running','pending','paused'].includes(cur)){
+      if(ov){ov.remove();ov=null}
+      const p=ensurePill();
+      p.textContent='جاري التحديث '+(st.pct||0)+'%';
+      return;
+    }
+    if(pill){pill.remove();pill=null}
+    const d=ensureOv();
+    const q=s=>d.querySelector(s);
+    const title=q('#ru-title'),sub=q('#ru-sub'),pct=q('#ru-pct'),bar=q('#ru-bar'),fill=q('#ru-fill'),stats=q('#ru-stats'),note=q('#ru-note'),btns=q('#ru-btns');
+    const total=st.total||(meta&&meta.size)||0;
+    btns.innerHTML='';
+    const mkBtn=(txt,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className='bt '+cls;b.textContent=txt;b.onclick=fn;btns.appendChild(b)};
+    if(cur==='running'||cur==='pending'||cur==='paused'){
+      title.textContent=cur==='paused'?'التنزيل متوقف مؤقتاً':'جاري تنزيل التحديث...';
+      sub.textContent=meta&&meta.build?'النسخة الجديدة: build '+meta.build:'التحديث ينزّل من وسط اللعبة';
+      pct.hidden=false;bar.hidden=false;stats.hidden=false;
+      const p=Math.max(0,Math.min(100,Math.floor(st.pct||0)));
+      pct.textContent=p+'%';
+      fill.style.width=p+'%';
+      q('#ru-sz').textContent=fmtMB(st.downloaded)+' / '+fmtMB(total)+' MB';
+      q('#ru-sp').textContent=((+st.speedBps||0)/1048576).toFixed(2)+' MB/s';
+      q('#ru-eta').textContent=cur==='paused'?'متوقف':fmtEta(st.etaSec);
+      note.textContent='التنزيل يكمّل في الخلفية حتى كي تخرج من اللعبة أو تسكّرها.';
+      mkBtn('كمّل في الخلفية','gold',()=>{minimized=true;render()});
+      mkBtn('إلغاء','g',()=>{try{window.Android.cancelUpdate()}catch(_){}minimized=false;lastState={state:'idle'};render()});
+    }else if(cur==='installing'){
+      title.textContent='جاري تنصيب التحديث...';
+      sub.textContent='بقي لحظة وحدة وتتحلّ النسخة الجديدة.';
+      pct.hidden=false;bar.hidden=false;stats.hidden=true;
+      pct.textContent='100%';fill.style.width='100%';
+      note.textContent='إذا طلعت نافذة النظام، اضغط "تثبيت" باش يكمّل.';
+    }else if(cur==='need_permission'){
+      title.textContent='فعّل إذن تثبيت التطبيقات';
+      sub.textContent='التحديث كمّل تنزيلو وحاضر للتنصيب.';
+      pct.hidden=true;bar.hidden=true;stats.hidden=true;
+      note.textContent='اسمح لـ LASMER GAMING بتثبيت التحديثات وارجع للعبة باش يكمّل وحده.';
+      mkBtn('افتح الإعدادات وفعّل الإذن','gold',()=>{try{window.Android.openInstallPermission()}catch(_){}});
+      mkBtn('ثبّت توّا','teal',()=>{try{window.Android.installPending()}catch(_){}});
+    }else if(cur==='installed'){
+      title.textContent='تم التحديث بنجاح';
+      sub.textContent='';pct.hidden=true;bar.hidden=true;stats.hidden=true;
+      note.textContent='انغلقت عملية التنصيب بنجاح.';
+      mkBtn('حسناً','gold',()=>{lastState={state:'idle'};hideAll()});
+    }else if(cur==='error'){
+      title.textContent='تعذّر إكمال التحديث';
+      sub.textContent=st.msg?String(st.msg):'';
+      pct.hidden=true;bar.hidden=true;stats.hidden=true;
+      note.textContent='تأكد من الأنترنت أو المساحة الفارغة في التليفون وعاود جرّب.';
+      mkBtn('عاود التحديث','gold',()=>{minimized=false;try{window.Android.update()}catch(_){}});
+      mkBtn('إغلاق','g',()=>{lastState={state:'idle'};hideAll()});
+    }else if(hasNew){
+      title.textContent='تحديث جديد متوفر';
+      sub.textContent='build '+meta.build+(meta.size?' — '+fmtMB(meta.size)+' MB':'');
+      pct.hidden=true;bar.hidden=true;stats.hidden=true;
+      note.textContent='التحديث يهبط من وسط اللعبة بلا متصفح خارجي، ويكمّل حتى كي تخرج.';
+      mkBtn('حدّث الآن','gold',()=>{minimized=false;try{window.Android.update()}catch(_){}});
+      mkBtn('لاحقاً','g',()=>{hideAll();meta=null});
+    }
+  };
+  window.__rlApkUpd=payload=>{
+    try{
+      const p=typeof payload==='string'?JSON.parse(payload):payload;
+      if(!p||typeof p!=='object')return;
+      lastState=p;
+      if(p.state==='installed')minimized=false;
+      render();
+    }catch(_){}
+  };
+  const check=async()=>{
+    if(!hasNative())return;
+    try{
+      if(typeof window.Android.updateStatus==='function'){
+        const raw=window.Android.updateStatus();
+        if(raw){const st=JSON.parse(raw);if(st&&st.state&&st.state!=='idle')lastState=st}
+      }
+    }catch(_){}
+    try{
+      const r=await fetch('/apk-version?t='+Date.now(),{cache:'no-store'});
+      if(r.ok)meta=await r.json();
+    }catch(_){}
+    render();
+  };
+  window.LASMER_UPD={
+    check,
+    open:()=>{minimized=false;check();if(hasNative()&&meta&&meta.build>Number(window.Android.version()||0)){try{window.Android.update()}catch(_){}}}
+  };
+  addEventListener('load',()=>setTimeout(check,1400));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hasNative())check()});
+})();
