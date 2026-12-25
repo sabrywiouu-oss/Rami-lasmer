@@ -123,6 +123,8 @@ jobs:
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
             <uses-permission android:name="android.permission.VIBRATE"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+            <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+            <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
             <application android:label="LASMER GAMING" android:icon="@mipmap/ic_launcher"
               android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
               <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
@@ -132,15 +134,189 @@ jobs:
                   <category android:name="android.intent.category.LAUNCHER"/>
                 </intent-filter>
               </activity>
+              <receiver android:name=".InstallReceiver" android:exported="false"/>
+              <receiver android:name=".DownloadCompleteReceiver" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.DOWNLOAD_COMPLETE"/>
+                </intent-filter>
+              </receiver>
+              <receiver android:name=".UpdateReplacedReceiver" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                </intent-filter>
+              </receiver>
             </application>
           </manifest>
+          X
+          cat > a/app/src/main/java/com/lasmer/rami/InstallReceiver.java <<'X'
+          package com.lasmer.rami;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageInstaller;
+          public class InstallReceiver extends BroadcastReceiver {
+            @Override public void onReceive(Context ctx, Intent intent) {
+              if (intent == null) return;
+              int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+              String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+              if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm != null) {
+                  confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  try { ctx.startActivity(confirm); } catch (Exception e) {
+                    MainActivity.notifyInstallEvent("error", e.getMessage());
+                  }
+                } else {
+                  MainActivity.notifyInstallEvent("error", "missing_confirm_intent");
+                }
+              } else if (status == PackageInstaller.STATUS_SUCCESS) {
+                ctx.getSharedPreferences("lasmer_upd", Context.MODE_PRIVATE).edit().clear().apply();
+                MainActivity.notifyInstallEvent("installed", "");
+              } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+                MainActivity.notifyInstallEvent("aborted", msg != null ? msg : "");
+              } else {
+                MainActivity.notifyInstallEvent("error", msg != null ? msg : ("status_" + status));
+              }
+            }
+          }
+          X
+          cat > a/app/src/main/java/com/lasmer/rami/DownloadCompleteReceiver.java <<'X'
+          package com.lasmer.rami;
+          import android.app.DownloadManager;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.database.Cursor;
+          import android.os.Build;
+          public class DownloadCompleteReceiver extends BroadcastReceiver {
+            static final String CHANNEL_ID = "update";
+            static final int NOTIF_READY_ID = 2001;
+            @Override public void onReceive(Context ctx, Intent intent) {
+              if (intent == null || !DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+              long doneId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
+              SharedPreferences sp = ctx.getSharedPreferences("lasmer_upd", Context.MODE_PRIVATE);
+              long expectedId = sp.getLong("dl_id", -1L);
+              if (doneId <= 0 || expectedId <= 0 || doneId != expectedId) return;
+              DownloadManager dm = (DownloadManager) ctx.getSystemService(Context.DOWNLOAD_SERVICE);
+              if (dm == null) return;
+              Cursor c = null;
+              boolean success = false;
+              try {
+                c = dm.query(new DownloadManager.Query().setFilterById(doneId));
+                if (c != null && c.moveToFirst()) {
+                  int status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                  success = (status == DownloadManager.STATUS_SUCCESSFUL);
+                }
+              } catch (Exception ignored) {
+                return;
+              } finally {
+                if (c != null) c.close();
+              }
+              if (!success) return;
+              if (MainActivity.isInForeground()) {
+                MainActivity.triggerResumeUpdate();
+                return;
+              }
+              try {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                Notification.Builder nb;
+                if (Build.VERSION.SDK_INT >= 26) {
+                  NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تحديثات التطبيق", NotificationManager.IMPORTANCE_HIGH);
+                  ch.setDescription("إشعارات جاهزية التحديث والرجوع للعبة");
+                  nm.createNotificationChannel(ch);
+                  nb = new Notification.Builder(ctx, CHANNEL_ID);
+                } else {
+                  nb = new Notification.Builder(ctx).setPriority(Notification.PRIORITY_HIGH);
+                }
+                Intent open = new Intent(ctx, MainActivity.class);
+                open.putExtra("open_update", true);
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                PendingIntent pi = PendingIntent.getActivity(ctx, NOTIF_READY_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                nm.notify(NOTIF_READY_ID, nb
+                  .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                  .setContentTitle("التحديث جاهز!")
+                  .setContentText("اضغط باش تكمل تنصيب آخر نسخة من LASMER GAMING")
+                  .setAutoCancel(true)
+                  .setContentIntent(pi)
+                  .build());
+              } catch (SecurityException ignored) {
+              } catch (Exception ignored) {}
+            }
+          }
+          X
+          cat > a/app/src/main/java/com/lasmer/rami/UpdateReplacedReceiver.java <<'X'
+          package com.lasmer.rami;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.Environment;
+          import java.io.File;
+          public class UpdateReplacedReceiver extends BroadcastReceiver {
+            static final int NOTIF_UPDATED_ID = 2002;
+            @Override public void onReceive(Context ctx, Intent intent) {
+              if (intent == null || !Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;
+              try {
+                ctx.getSharedPreferences("lasmer_upd", Context.MODE_PRIVATE).edit().clear().apply();
+              } catch (Exception ignored) {}
+              try {
+                File oldApk = new File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Rami-LASMER-update.apk");
+                if (oldApk.exists()) oldApk.delete();
+              } catch (Exception ignored) {}
+              try {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                nm.cancel(DownloadCompleteReceiver.NOTIF_READY_ID);
+                Notification.Builder nb;
+                if (Build.VERSION.SDK_INT >= 26) {
+                  NotificationChannel ch = new NotificationChannel(DownloadCompleteReceiver.CHANNEL_ID, "تحديثات التطبيق", NotificationManager.IMPORTANCE_HIGH);
+                  ch.setDescription("إشعارات جاهزية التحديث والرجوع للعبة");
+                  nm.createNotificationChannel(ch);
+                  nb = new Notification.Builder(ctx, DownloadCompleteReceiver.CHANNEL_ID);
+                } else {
+                  nb = new Notification.Builder(ctx).setPriority(Notification.PRIORITY_HIGH);
+                }
+                Intent open = new Intent(ctx, MainActivity.class);
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                PendingIntent pi = PendingIntent.getActivity(ctx, NOTIF_UPDATED_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                nm.notify(NOTIF_UPDATED_ID, nb
+                  .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                  .setContentTitle("تم تحديث LASMER GAMING")
+                  .setContentText("النسخة الجديدة 1." + BuildConfig.VERSION_CODE + " جاهزة — اضغط باش ترجع للعبة!")
+                  .setAutoCancel(true)
+                  .setContentIntent(pi)
+                  .build());
+              } catch (SecurityException ignored) {
+              } catch (Exception ignored) {}
+            }
+          }
           X
           cat > a/app/src/main/java/com/lasmer/rami/MainActivity.java <<'X'
           package com.lasmer.rami;
           import android.app.Activity;
+          import android.app.DownloadManager;
+          import android.app.PendingIntent;
           import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageInstaller;
+          import android.database.Cursor;
           import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.os.Environment;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
           import android.webkit.*;
           import androidx.credentials.Credential;
           import androidx.credentials.CredentialManager;
@@ -154,15 +330,252 @@ jobs:
           import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
           import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
           import org.json.JSONObject;
+          import java.io.File;
           import java.io.IOException;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.lang.ref.WeakReference;
           import java.nio.charset.StandardCharsets;
           import java.security.MessageDigest;
           import java.security.SecureRandom;
           import java.util.concurrent.Executors;
           public class MainActivity extends Activity {
+            private static final String APK_URL = "https://github.com/${{ github.repository }}/releases/latest/download/Rami-LASMER.apk";
+            private static final String UPD_PREFS = "lasmer_upd";
+            private static final String KEY_DL_ID = "dl_id";
+            private static final String KEY_AUTO_INSTALL = "auto_install";
+            private static WeakReference<MainActivity> instanceRef = new WeakReference<>(null);
             private WebView wv;
             private boolean front;
             private ValueCallback<Uri[]> pick;
+            private final Handler updHandler = new Handler(Looper.getMainLooper());
+            private boolean updPolling = false;
+            private long lastBytes = -1;
+            private long lastTimeMs = 0;
+            private double smoothSpeed = 0;
+            private boolean installStartedForId = false;
+            private final Runnable updPollTask = new Runnable() {
+              @Override public void run() {
+                if (!updPolling) return;
+                JSONObject st = queryUpdateStatus();
+                pushUpdate(st);
+                String state = st.optString("state", "idle");
+                if ("running".equals(state) || "pending".equals(state) || "paused".equals(state)) {
+                  updHandler.postDelayed(this, 500);
+                } else {
+                  updPolling = false;
+                }
+              }
+            };
+            static boolean isInForeground() {
+              MainActivity act = instanceRef.get();
+              return act != null && act.front;
+            }
+            static void triggerResumeUpdate() {
+              MainActivity act = instanceRef.get();
+              if (act == null) return;
+              act.runOnUiThread(() -> {
+                act.installStartedForId = false;
+                act.startPolling();
+              });
+            }
+            static void notifyInstallEvent(String state, String msg) {
+              MainActivity act = instanceRef.get();
+              if (act == null) return;
+              try {
+                JSONObject o = new JSONObject();
+                o.put("state", state);
+                if (msg != null && !msg.isEmpty()) o.put("msg", msg);
+                act.pushUpdate(o);
+              } catch (Exception ignored) {}
+            }
+            private SharedPreferences updPrefs() { return getSharedPreferences(UPD_PREFS, MODE_PRIVATE); }
+            private void pushUpdate(JSONObject obj) {
+              final String js = "window.__rlApkUpd&&window.__rlApkUpd(" + obj.toString() + ")";
+              runOnUiThread(() -> { if (wv != null) wv.evaluateJavascript(js, null); });
+            }
+            private void startPolling() {
+              updHandler.removeCallbacks(updPollTask);
+              updPolling = true;
+              updHandler.post(updPollTask);
+            }
+            private void stopPolling() {
+              updPolling = false;
+              updHandler.removeCallbacks(updPollTask);
+            }
+            private void clearSavedDownload(boolean removeFile) {
+              long id = updPrefs().getLong(KEY_DL_ID, -1L);
+              if (removeFile && id > 0) {
+                try {
+                  DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                  dm.remove(id);
+                } catch (Exception ignored) {}
+              }
+              updPrefs().edit().remove(KEY_DL_ID).remove(KEY_AUTO_INSTALL).apply();
+              lastBytes = -1; lastTimeMs = 0; smoothSpeed = 0; installStartedForId = false;
+            }
+            private JSONObject queryUpdateStatus() {
+              JSONObject o = new JSONObject();
+              try {
+                long dlId = updPrefs().getLong(KEY_DL_ID, -1L);
+                if (dlId <= 0) { o.put("state", "idle"); o.put("version", BuildConfig.VERSION_CODE); return o; }
+                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                DownloadManager.Query q = new DownloadManager.Query().setFilterById(dlId);
+                Cursor c = null;
+                try {
+                  c = dm.query(q);
+                  if (c == null || !c.moveToFirst()) {
+                    clearSavedDownload(false);
+                    o.put("state", "idle"); o.put("version", BuildConfig.VERSION_CODE); return o;
+                  }
+                  int status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                  long downloaded = Math.max(0L, c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
+                  long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                  int reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                  o.put("downloadId", dlId);
+                  o.put("downloaded", downloaded);
+                  o.put("total", total > 0 ? total : 0);
+                  o.put("version", BuildConfig.VERSION_CODE);
+                  if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    int pct = 100;
+                    o.put("pct", pct);
+                    o.put("speedBps", 0);
+                    o.put("etaSec", 0);
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                      o.put("state", "need_permission");
+                      return o;
+                    }
+                    o.put("state", "installing");
+                    if (!installStartedForId) {
+                      installStartedForId = true;
+                      Uri apkUri = dm.getUriForDownloadedFile(dlId);
+                      if (apkUri != null) installApkAsync(apkUri);
+                      else { o.put("state", "error"); o.put("msg", "apk_file_missing"); }
+                    }
+                    return o;
+                  } else if (status == DownloadManager.STATUS_FAILED) {
+                    o.put("state", "error");
+                    o.put("msg", "download_failed_" + reason);
+                    return o;
+                  } else if (status == DownloadManager.STATUS_PAUSED) {
+                    o.put("state", "paused");
+                    o.put("pct", total > 0 ? (int) Math.min(99, downloaded * 100L / total) : 0);
+                    o.put("speedBps", 0);
+                    o.put("etaSec", -1);
+                    return o;
+                  } else {
+                    long now = System.currentTimeMillis();
+                    if (lastBytes >= 0 && now > lastTimeMs && downloaded >= lastBytes) {
+                      double inst = (downloaded - lastBytes) * 1000.0 / (now - lastTimeMs);
+                      smoothSpeed = smoothSpeed <= 0 ? inst : (smoothSpeed * 0.65 + inst * 0.35);
+                    }
+                    lastBytes = downloaded; lastTimeMs = now;
+                    int pct = total > 0 ? (int) Math.min(99, downloaded * 100L / total) : 0;
+                    long eta = (total > downloaded && smoothSpeed > 1024) ? Math.round((total - downloaded) / smoothSpeed) : -1;
+                    o.put("state", status == DownloadManager.STATUS_PENDING ? "pending" : "running");
+                    o.put("pct", pct);
+                    o.put("speedBps", Math.round(smoothSpeed));
+                    o.put("etaSec", eta);
+                    return o;
+                  }
+                } finally {
+                  if (c != null) c.close();
+                }
+              } catch (Exception ex) {
+                try { o.put("state", "error"); o.put("msg", ex.getMessage() != null ? ex.getMessage() : "err"); } catch (Exception ignored) {}
+                return o;
+              }
+            }
+            private void startOrResumeUpdate() {
+              try {
+                long existing = updPrefs().getLong(KEY_DL_ID, -1L);
+                if (existing > 0) {
+                  JSONObject cur = queryUpdateStatus();
+                  String st = cur.optString("state", "idle");
+                  if ("running".equals(st) || "pending".equals(st) || "paused".equals(st)) {
+                    pushUpdate(cur); startPolling(); return;
+                  }
+                  if ("need_permission".equals(st)) {
+                    pushUpdate(cur); openInstallPermSettings(); return;
+                  }
+                  if ("installing".equals(st)) {
+                    installStartedForId = false;
+                    pushUpdate(queryUpdateStatus()); return;
+                  }
+                }
+                clearSavedDownload(true);
+                try {
+                  android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                  if (nm != null) {
+                    nm.cancel(DownloadCompleteReceiver.NOTIF_READY_ID);
+                    nm.cancel(UpdateReplacedReceiver.NOTIF_UPDATED_ID);
+                  }
+                } catch (Exception ignored) {}
+                File oldFile = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Rami-LASMER-update.apk");
+                if (oldFile.exists()) oldFile.delete();
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(APK_URL));
+                req.setTitle("تحديث LASMER GAMING");
+                req.setDescription("جاري تنزيل التحديث الجديد...");
+                req.setMimeType("application/vnd.android.package-archive");
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setAllowedOverMetered(true);
+                req.setAllowedOverRoaming(true);
+                req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "Rami-LASMER-update.apk");
+                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                long newId = dm.enqueue(req);
+                updPrefs().edit().putLong(KEY_DL_ID, newId).putBoolean(KEY_AUTO_INSTALL, true).apply();
+                lastBytes = -1; lastTimeMs = 0; smoothSpeed = 0; installStartedForId = false;
+                startPolling();
+              } catch (Exception ex) {
+                notifyInstallEvent("error", ex.getMessage() != null ? ex.getMessage() : "enqueue_failed");
+              }
+            }
+            private void openInstallPermSettings() {
+              if (Build.VERSION.SDK_INT >= 26) {
+                try {
+                  Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                  startActivity(i);
+                } catch (Exception ex) {
+                  notifyInstallEvent("error", ex.getMessage());
+                }
+              }
+            }
+            private void installApkAsync(Uri apkUri) {
+              Executors.newSingleThreadExecutor().execute(() -> {
+                PackageInstaller.Session session = null;
+                try {
+                  if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    installStartedForId = false;
+                    notifyInstallEvent("need_permission", "");
+                    return;
+                  }
+                  PackageInstaller pi = getPackageManager().getPackageInstaller();
+                  PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                  if (Build.VERSION.SDK_INT >= 31) {
+                    params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+                  }
+                  int sessionId = pi.createSession(params);
+                  session = pi.openSession(sessionId);
+                  try (InputStream in = getContentResolver().openInputStream(apkUri);
+                       OutputStream out = session.openWrite("base.apk", 0, -1)) {
+                    if (in == null) throw new IOException("cannot_open_apk");
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                    session.fsync(out);
+                  }
+                  Intent recv = new Intent(MainActivity.this, InstallReceiver.class);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                  if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+                  PendingIntent pending = PendingIntent.getBroadcast(MainActivity.this, sessionId, recv, flags);
+                  session.commit(pending.getIntentSender());
+                } catch (Exception ex) {
+                  installStartedForId = false;
+                  if (session != null) { try { session.abandon(); } catch (Exception ignored) {} }
+                  notifyInstallEvent("error", ex.getMessage() != null ? ex.getMessage() : "install_failed");
+                }
+              });
+            }
             private static String toHex(byte[] b) {
               StringBuilder sb = new StringBuilder(b.length * 2);
               for (byte x : b) sb.append(String.format("%02x", x));
@@ -249,9 +662,62 @@ jobs:
               pick.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d));
               pick = null;
             }
-            protected void onResume() { super.onResume(); front = true; }
-            protected void onPause() { super.onPause(); front = false; }
+            protected void onNewIntent(Intent intent) {
+              super.onNewIntent(intent);
+              setIntent(intent);
+              if (intent != null && intent.getBooleanExtra("open_update", false)) {
+                installStartedForId = false;
+                startPolling();
+              }
+            }
+            protected void onResume() {
+              super.onResume();
+              front = true;
+              instanceRef = new WeakReference<>(this);
+              try {
+                android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) {
+                  nm.cancel(DownloadCompleteReceiver.NOTIF_READY_ID);
+                  nm.cancel(UpdateReplacedReceiver.NOTIF_UPDATED_ID);
+                }
+              } catch (Exception ignored) {}
+              long dlId = updPrefs().getLong(KEY_DL_ID, -1L);
+              if (dlId > 0) {
+                installStartedForId = false;
+                startPolling();
+              }
+            }
+            protected void onPause() { super.onPause(); front = false; stopPolling(); }
+            protected void onDestroy() { super.onDestroy(); stopPolling(); }
             class Bridge {
+              @JavascriptInterface public int version() {
+                return BuildConfig.VERSION_CODE;
+              }
+              @JavascriptInterface public void update() {
+                runOnUiThread(() -> startOrResumeUpdate());
+              }
+              @JavascriptInterface public String updateStatus() {
+                return queryUpdateStatus().toString();
+              }
+              @JavascriptInterface public void installPending() {
+                runOnUiThread(() -> {
+                  if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    openInstallPermSettings(); return;
+                  }
+                  installStartedForId = false;
+                  startPolling();
+                });
+              }
+              @JavascriptInterface public void openInstallPermission() {
+                runOnUiThread(() -> openInstallPermSettings());
+              }
+              @JavascriptInterface public void cancelUpdate() {
+                runOnUiThread(() -> {
+                  stopPolling();
+                  clearSavedDownload(true);
+                  notifyInstallEvent("idle", "");
+                });
+              }
               @JavascriptInterface public void googleSignIn() {
                 runOnUiThread(() -> startGoogleNative());
               }
@@ -321,6 +787,7 @@ jobs:
                 }
               });
               setContentView(w);
+              instanceRef = new WeakReference<>(this);
               w.loadUrl("https://rami-lasmer.onrender.com/");
             }
           }
@@ -342,4 +809,9 @@ jobs:
         with:
           name: Rami-LASMER
           path: Rami-LASMER.apk
-     
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag --repo ${{ github.repository }} || true
+          gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "LASMER GAMING" --notes "build ${{ github.run_number }}"
