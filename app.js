@@ -206,7 +206,7 @@ tr(document.body);new MutationObserver(()=>tr(document.body)).observe(document.b
 })();
 
 // التلفون يتقلب وحدو وقت اللعب
-(()=>{let on=null;setInterval(()=>{const g=!!G;if(g!==on&&window.Android){on=g;Android.land(g)}},200)})();
+(()=>{let on=null;setInterval(()=>{const g=!!G||document.body.classList.contains('xg-ing');if(g!==on&&window.Android){on=g;Android.land(g)}},200)})();
   
 
 // رجوع للغرفة (في الأبليكاسيون برك)
@@ -389,7 +389,31 @@ const _cleanNm=s=>String(s||'').replace(/[<>&"']/g,'').replace(/\s+/g,' ').trim(
 const _sbCfg=()=>window.RL_SUPABASE||{};
 const _sbReady=()=>{const c=_sbCfg();return!!(c.url&&c.key&&!/PASTE/i.test(c.key))};
 const _sbHdr=tok=>{const c=_sbCfg(),h={apikey:c.key,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;else if(/^eyJ/.test(c.key))h.Authorization='Bearer '+c.key;return h};
+const _APK_DL_URL='https://github.com/sabrywiouu-oss/Rami-lasmer/releases/latest/download/Rami-LASMER.apk';
+const _isAnyApk=()=>!!(window.Android||/LasmerAPK|; wv\)/i.test(navigator.userAgent||''));
 const _isApk=()=>!!(window.Android&&typeof window.Android.googleSignIn==='function');
+const _showUpdateApkModal=()=>{
+  const old=document.getElementById('rl-apk-upd');if(old)old.remove();
+  const d=box(`<h3>حدّث التطبيق</h3>
+    <div class="rl-auth-note">النسخة المثبّتة عندك قديمة وما تدعمش دخول Google داخل التطبيق. حمّل الـ APK الجديد وثبّتو فوق القديمة باش تبقى داخل اللعبة بلا متصفح خارجي.</div>
+    <button type="button" class="bt gold" id="rl-apk-go">حمّل الـ APK الجديد</button>
+    <button type="button" class="bt g" id="rl-apk-x">إغلاق</button>`);
+  d.id='rl-apk-upd';
+  d.querySelector('#rl-apk-go').onclick=()=>{
+    if(window.Android&&typeof window.Android.openExternal==='function'){window.Android.openExternal(_APK_DL_URL);return}
+    location.href=_APK_DL_URL;
+  };
+  d.querySelector('#rl-apk-x').onclick=()=>d.remove();
+};
+const _showGoogleErr=(title,detail)=>{
+  const old=document.getElementById('rl-g-err');if(old)old.remove();
+  const d=box(`<h3>${_escA(title)}</h3>
+    <div class="rl-auth-note" id="rl-ge-msg" style="direction:ltr;text-align:center;word-break:break-word;user-select:text"></div>
+    <button type="button" class="bt gold" id="rl-ge-x">حسناً</button>`);
+  d.id='rl-g-err';
+  d.querySelector('#rl-ge-msg').textContent=detail||'';
+  d.querySelector('#rl-ge-x').onclick=()=>d.remove();
+};
 const _GSVG='<svg class="rl-oauth-ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.7-5.5 3.7-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.1 14.7 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#4285F4" d="M21.2 10.6H12v3.5h5.5c-.3 1.4-1.2 2.6-2.5 3.3l3.1 2.4c1.9-1.7 3.3-4.3 3.3-7.6 0-.6-.1-1.1-.2-1.6z"/><path fill="#FBBC05" d="M6 14.4l-.8.6-2.5 1.9C4.3 20 7.9 21.8 12 21.8c3 0 5.5-1 7.3-2.6l-3.1-2.4c-.9.6-2.2 1.1-4.2 1.1-2.7 0-5-1.8-5.8-4.2z"/><path fill="#34A853" d="M2.7 7.1C2 8.6 1.6 10.2 1.6 12s.4 3.4 1.1 4.9l3.3-2.5c-.2-.7-.4-1.5-.4-2.4s.2-1.7.4-2.4L2.7 7.1z"/></svg>';
 const _FSVG='<svg class="rl-oauth-ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FFFFFF" d="M13.6 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.3H7.2v3.2H10V21h3.6z"/></svg>';
 const _AV_EMPTY='<svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true"><circle cx="40" cy="30" r="14" fill="rgba(243,213,138,.26)" stroke="rgba(243,213,138,.62)" stroke-width="2"/><path d="M16 68c2-14 13-22 24-22s22 8 24 22" fill="rgba(243,213,138,.22)" stroke="rgba(243,213,138,.58)" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -618,10 +642,17 @@ window.__rlNativeGoogle=async(payload)=>{
   try{
     const p=typeof payload==='string'?JSON.parse(payload):payload;
     if(!p||p.error||!p.idToken){
-      const e=p&&p.error||'';
-      if(e==='no_config')toast('إعداد Google في التطبيق مازال ناقص (GOOGLE_WEB_CLIENT_ID)');
-      else if(e==='no_play_services')toast('تأكد من تحديث خدمات Google Play على التليفون');
-      else if(e!=='cancelled')toast('ما كمّلناش دخول Google — عاود جرّب');
+      const e=(p&&p.error)||'';
+      const eType=(p&&p.errorType)?String(p.errorType):'';
+      const eMsg=(p&&p.errorMsg)?String(p.errorMsg):'';
+      const detail=[eType||e,eMsg].filter(Boolean).join(': ');
+      if(e==='no_config'){
+        _showGoogleErr('إعداد Google ناقص','GOOGLE_WEB_CLIENT_ID غير مضبوط في بناء الـ APK');
+      }else if(e==='no_credential'){
+        _showGoogleErr('ما لقيناش حساب Google (NoCredentialException)',detail||'تأكد إنو فما حساب Google مضاف على التليفون وإنو بصمة SHA-1 و Web Client ID مضبوطين في Google Cloud');
+      }else if(e!=='cancelled'){
+        _showGoogleErr('تعذّر دخول Google',detail||'صار خطأ غير متوقع — عاود جرّب');
+      }
       if(cb)cb(false);return;
     }
     const tRes=await fetch(_sbCfg().url+'/auth/v1/token?grant_type=id_token',{
@@ -629,7 +660,9 @@ window.__rlNativeGoogle=async(payload)=>{
       body:JSON.stringify({provider:'google',id_token:p.idToken,nonce:p.rawNonce||''})
     });
     if(!tRes.ok){
-      toast('تعذّر توثيق حساب Google في السيرفر — عاود جرّب');
+      let srvErr='';
+      try{const ej=await tRes.json();srvErr=(ej&&(ej.error_description||ej.msg||ej.error))||('HTTP '+tRes.status)}catch(_){srvErr='HTTP '+tRes.status}
+      _showGoogleErr('تعذّر توثيق Google في Supabase',srvErr);
       if(cb)cb(false);return;
     }
     const tok=await tRes.json();
@@ -637,8 +670,8 @@ window.__rlNativeGoogle=async(payload)=>{
     const hint=_cleanNm((tok.user&&tok.user.user_metadata&&(tok.user.user_metadata.full_name||tok.user.user_metadata.name))||'');
     await _completeAuthWithToken(tok.access_token,hint);
     if(cb)cb(true);
-  }catch(_){
-    toast('صار خطأ في دخول Google — عاود جرّب');
+  }catch(ex){
+    _showGoogleErr('صار خطأ في دخول Google',(ex&&ex.message)||'خطأ غير معروف');
     if(cb)cb(false);
   }
 };
@@ -649,8 +682,12 @@ const _startGoogle=async(bind)=>{
   if(_isApk()){
     return new Promise(res=>{
       _nativeWait=res;
-      try{window.Android.googleSignIn()}catch(_){_nativeWait=null;toast('تعذّر فتح نافذة Google على التليفون');res(false)}
+      try{window.Android.googleSignIn()}catch(ex){_nativeWait=null;_showGoogleErr('تعذّر فتح نافذة Google',(ex&&ex.message)||'');res(false)}
     });
+  }
+  if(_isAnyApk()){
+    _showUpdateApkModal();
+    return false;
   }
   const redir=location.origin+location.pathname;
   location.href=_sbCfg().url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(redir)+'&prompt=select_account';

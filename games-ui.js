@@ -470,10 +470,35 @@ function unoBotStep(st) {
 let ov = null, subOv = null, timerInt = null, botTmr = null, recordedSig = '';
 const clearTimers = () => { clearInterval(timerInt); clearTimeout(botTmr); timerInt = null; botTmr = null; };
 const closeSub = () => { if (subOv) { subOv.remove(); subOv = null; } };
+const setLand = on => {
+  try { document.body.classList.toggle('xg-ing', !!on); } catch (_) {}
+  try { if (window.Android && typeof window.Android.land === 'function') window.Android.land(!!on); } catch (_) {}
+  try {
+    if (on && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    else if (!on && screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+  } catch (_) {}
+};
+const oppCardsHtml = (cnt, game) => {
+  const n = Math.max(0, Math.min(7, +cnt || 0));
+  const cls = game === 'uno' ? 'uno' : 'chk';
+  const bk = game === 'uno' ? (window.UNO_CARD_IMG.back || '') : (window.CHK_CARD_IMG.back || '');
+  const fan = Array.from({ length: n }, (_, i) => {
+    const mid = (n - 1) / 2;
+    const rot = (i - mid) * 7;
+    return `<i class="xg-opp-mc ${cls}" style="transform:rotate(${rot.toFixed(1)}deg)">${bk ? `<img src="${esc(bk)}" alt="">` : ''}</i>`;
+  }).join('');
+  return `<div class="xg-opp-cards" title="${cnt} ورقات">${fan}<span class="xg-opp-cnt">${cnt}</span></div>`;
+};
+const oppPosClass = (idx, total) => {
+  if (total === 1) return 'pos-top';
+  if (total === 2) return idx === 0 ? 'pos-right' : 'pos-left';
+  return idx === 0 ? 'pos-right' : idx === 1 ? 'pos-top' : 'pos-left';
+};
 const closeAll = () => {
   clearTimers(); closeSub();
   if (active && active.online) sendNet(active.game, { t: 'leave' });
   active = null;
+  setLand(false);
   if (ov) { ov.remove(); ov = null; }
 };
 const openSub = html => {
@@ -714,52 +739,30 @@ function renderLobby() {
 
 function mountBoard() {
   if (ov) ov.remove();
+  setLand(true);
   ov = document.createElement('div');
   ov.className = 'xg-ov' + (active.game === 'uno' ? ' uno-theme' : '');
   ov.innerHTML = `
+    <div class="xg-rot" id="xg-rot">
+      <div class="xg-rot-ico">${I('refresh', 38)}</div>
+      <b>دوّر التليفون بالعرض باش تلعب</b>
+      <small>الطاولة مخدومة للعب بالعرض كيف الشكبة والرامي</small>
+      <button type="button" class="xg-ibtn red" id="xg-rot-exit">خروج</button>
+    </div>
     <div class="xg-top">
       <div class="xg-title">${I(active.game === 'chkobba' ? 'star' : 'flame', 18)} <span>${active.game === 'chkobba' ? 'شكبة تونسية' : 'أونو'}</span></div>
+      <div class="xg-scorebar" id="xg-scorebar"></div>
       <div class="xg-top-btns">
         <button type="button" class="xg-ibtn" id="xg-b-rules">${I('book', 14)} القواعد</button>
         <button type="button" class="xg-ibtn red" id="xg-b-exit">خروج</button>
       </div>
     </div>
-    <div class="xg-scorebar" id="xg-scorebar"></div>
     <div class="xg-board" id="xg-board"></div>
-    <div class="xg-rotate" aria-live="polite">
-      <svg class="xg-rotate-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="7" width="25" height="46" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M47 24a18 18 0 0 1-10 24m10-24-8-1m8 1 1-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <b>دوّر التليفون بالعرض باش تلعب</b>
-      <small>اضغط هنا للشاشة الكاملة، أو دوّر الجهاز يدويًا</small>
-      <button type="button" class="xg-act-btn" id="xg-rotate-go">الشاشة الكاملة والتدوير</button>
-      <button type="button" class="xg-ibtn red" id="xg-rotate-exit">خروج</button>
-    </div>
   `;
   document.body.appendChild(ov);
   ov.querySelector('#xg-b-rules').onclick = () => showRules(active.game);
   ov.querySelector('#xg-b-exit').onclick = closeAll;
-  const requestLandscape = () => {
-    const root = document.documentElement;
-    const request = root.requestFullscreen || root.webkitRequestFullscreen;
-    const lock = () => {
-      try {
-        const result = screen.orientation && screen.orientation.lock('landscape');
-        if (result && result.catch) result.catch(() => {});
-      } catch (_) {}
-    };
-    if (!document.fullscreenElement && request) {
-      try {
-        const result = request.call(root);
-        if (result && result.then) result.then(lock).catch(() => {});
-        else lock();
-      } catch (_) {
-        lock();
-      }
-    } else {
-      lock();
-    }
-  };
-  ov.querySelector('#xg-rotate-go').onclick = requestLandscape;
-  ov.querySelector('#xg-rotate-exit').onclick = e => { e.stopPropagation(); closeAll(); };
+  ov.querySelector('#xg-rot-exit').onclick = closeAll;
   clearInterval(timerInt);
   timerInt = setInterval(() => {
     const tEl = ov && ov.querySelector('#xg-tm');
@@ -917,21 +920,28 @@ function renderBoard() {
     const opps = st.players.filter((_, i) => i !== mySeat);
     const activeCaps = active.selCard ? chkCaptures(hand.find(c => c.id === active.selCard) || { r: -1 }, st.table) : [];
     const pickIds = new Set(activeCaps.flat());
+    const orderedOpps = Array.from({ length: st.players.length - 1 }, (_, k) => st.players[(mySeat + 1 + k) % st.players.length]);
     bd.innerHTML = `
-      <div class="xg-opps">
-        ${opps.map(p => `<div class="xg-opp ${st.turn === p.seat ? 'turn' : ''}">
-          <div class="av">${esc(p.name[0])}</div>
-          <div class="meta"><b>${esc(p.name)}</b><small>${active.online ? st.handCounts[p.seat] : st.hands[p.seat].length} ورقات | شكبة: ${st.chkobbas[p.seat]}</small></div>
-        </div>`).join('')}
-      </div>
-      <div class="xg-center">
-        <div class="xg-status">${myTurn ? 'دورك — اختار ورقة' : 'دور ' + esc(st.players[st.turn].name)}</div>
-        <div class="xg-table-row">
-          ${st.table.length ? st.table.map(c => `<div class="xg-card table-c ${pickIds.has(c.id) ? 'pick' : ''}">${chkCardHtml(c)}</div>`).join('') : '<div style="color:#f3d58a88;font-size:13px">الطاولة فارغة</div>'}
+      <div class="xg-arena">
+        ${orderedOpps.map((p, idx) => {
+          const cnt = active.online ? st.handCounts[p.seat] : st.hands[p.seat].length;
+          return `<div class="xg-opp ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
+            <div class="xg-opp-hd">
+              <div class="av">${esc(p.name[0])}</div>
+              <div class="meta"><b>${esc(p.name)}</b><small>شكبة: ${st.chkobbas[p.seat]} · ${cnt} ورقة</small></div>
+            </div>
+            ${oppCardsHtml(cnt, 'chkobba')}
+          </div>`;
+        }).join('')}
+        <div class="xg-center">
+          <div class="xg-status">${myTurn ? 'دورك — اختار ورقة' : 'دور ' + esc(st.players[st.turn].name)}</div>
+          <div class="xg-table-row">
+            ${st.table.length ? st.table.map(c => `<div class="xg-card table-c ${pickIds.has(c.id) ? 'pick' : ''}">${chkCardHtml(c)}</div>`).join('') : '<div style="color:#f3d58a88;font-size:13px">الطاولة فارغة</div>'}
+          </div>
         </div>
       </div>
       <div class="xg-hand-wrap">
-        <div class="xg-hand-count">يدك: ${hand.length} ورقات</div>
+        <div class="xg-my-badge">يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}</div>
         <div class="xg-hand">
           ${hand.map(c => `<button type="button" class="xg-card ${myTurn && chkCaptures(c, st.table).length ? 'playable' : ''} ${!myTurn ? 'dim' : ''}" data-cid="${c.id}">${chkCardHtml(c)}</button>`).join('')}
         </div>
@@ -952,36 +962,39 @@ function renderBoard() {
     sb.innerHTML = st.players.map((p, i) => `<span class="xg-pill ${i === mySeat ? 'me' : ''} ${i === st.turn ? 'turn' : ''}">${esc(p.name)}: ${st.scores[i]}</span>`).join('')
       + `<span class="xg-pill">${st.dir === 1 ? '↻' : '↺'}</span>`
       + (active.online ? `<span class="xg-timer" id="xg-tm"></span>` : '');
-    const opps = st.players.filter((_, i) => i !== mySeat);
+    const orderedOpps = Array.from({ length: st.players.length - 1 }, (_, k) => st.players[(mySeat + 1 + k) % st.players.length]);
     const canUno = hand.length <= 2 && !st.unoSaid[mySeat] && !st.over && !st.roundOver;
     bd.innerHTML = `
-      <div class="xg-opps">
-        ${opps.map(p => {
+      <div class="xg-arena">
+        ${orderedOpps.map((p, idx) => {
           const cnt = active.online ? st.handCounts[p.seat] : st.hands[p.seat].length;
           const canCatch = cnt === 1 && !st.unoSaid[p.seat];
-          return `<div class="xg-opp ${st.turn === p.seat ? 'turn' : ''}">
-            <div class="av">${esc(p.name[0])}</div>
-            <div class="meta"><b>${esc(p.name)}</b><small>${cnt} ورقات${st.unoSaid[p.seat] ? ' · أونو!' : ''}</small></div>
+          return `<div class="xg-opp ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
+            <div class="xg-opp-hd">
+              <div class="av">${esc(p.name[0])}</div>
+              <div class="meta"><b>${esc(p.name)}</b><small>${cnt} ${cnt === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[p.seat] ? ' · أونو!' : ''}</small></div>
+            </div>
+            ${oppCardsHtml(cnt, 'uno')}
             ${canCatch ? `<button type="button" class="xg-catch" data-catch="${p.seat}">أونو!</button>` : ''}
           </div>`;
         }).join('')}
-      </div>
-      <div class="xg-center">
-        <div class="xg-status">${st.pendingDraw > 0 ? `عقوبة +${st.pendingDraw} ${myTurn ? '— اسحب أو زيد +2/+4' : ''}` : (myTurn ? 'دورك' : 'دور ' + esc(st.players[st.turn].name))}</div>
-        <div class="xg-piles">
-          <button type="button" class="xg-deck-btn" id="xg-draw" ${myTurn ? '' : 'disabled'}>
-            <div class="xg-card uno-c">${unoCardHtml(null)}</div>
-            <div class="xg-pile-lbl">${st.pendingDraw > 0 ? 'اسحب +' + st.pendingDraw : 'اسحب (' + (active.online ? st.deckCount : st.deck.length) + ')'}</div>
-          </button>
-          <div>
-            <div class="xg-card uno-c table-c">${unoCardHtml(top)}</div>
-            <div class="xg-pile-lbl"><span class="xg-color-dot"><i style="background:${UNO_COL_HEX[st.activeColor] || '#fff'}"></i>${UNO_COL_LBL[st.activeColor] || ''}</span></div>
+        <div class="xg-center">
+          <div class="xg-status">${st.pendingDraw > 0 ? `عقوبة +${st.pendingDraw} ${myTurn ? '— اسحب أو زيد +2/+4' : ''}` : (myTurn ? 'دورك' : 'دور ' + esc(st.players[st.turn].name))}</div>
+          <div class="xg-piles">
+            <button type="button" class="xg-deck-btn" id="xg-draw" ${myTurn ? '' : 'disabled'}>
+              <div class="xg-card uno-c">${unoCardHtml(null)}</div>
+              <div class="xg-pile-lbl">${st.pendingDraw > 0 ? 'اسحب +' + st.pendingDraw : 'اسحب (' + (active.online ? st.deckCount : st.deck.length) + ')'}</div>
+            </button>
+            <div>
+              <div class="xg-card uno-c table-c">${unoCardHtml(top)}</div>
+              <div class="xg-pile-lbl"><span class="xg-color-dot"><i style="background:${UNO_COL_HEX[st.activeColor] || '#fff'}"></i>${UNO_COL_LBL[st.activeColor] || ''}</span></div>
+            </div>
           </div>
         </div>
       </div>
       <div class="xg-hand-wrap">
-        <div class="xg-hand-count">يدك: ${hand.length} ورقات</div>
         <div class="xg-hand-acts">
+          <div class="xg-my-badge">يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}</div>
           ${canUno ? `<button type="button" class="xg-act-btn uno-call" id="xg-uno-btn">أونو!</button>` : ''}
           ${myTurn && st.drewThisTurn != null ? `<button type="button" class="xg-act-btn" id="xg-pass-btn">تعدّى الدور</button>` : ''}
         </div>

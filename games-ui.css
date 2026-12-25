@@ -259,3 +259,94 @@
   .xg-card{width:54px;height:78px}
   .xg-card.table-c{width:52px;height:74px}
 }
+
+/* ===== اللعب بالعرض (Landscape) + عرض عدد أوراق كل لاعب ===== */
+.xg-rot{
+  position:absolute;inset:0;z-index:1350;display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;
+  background:radial-gradient(circle at 50% 40%,rgba(16,60,44,.96),rgba(6,18,14,.99));
+  color:#fff8eb;
+}
+.xg-rot-ico{color:#ffe7a8;display:grid;place-items:center}
+.xg-rot b{font:800 20px Rubik,sans-serif;color:#ffe7a8}
+.xg-rot small{font-size:13px;color:#e0d2b8;max-width:260px}
+@media (orientation:portrait){
+  .xg-ov .xg-rot{display:flex}
+}
+
+.xg-top .xg-scorebar{
+  flex:1;background:transparent;border:0;padding:0;justify-content:center;min-width:0;
+}
+.xg-arena{
+  position:relative;flex:1;display:flex;align-items:center;justify-content:center;
+  min-height:110px;padding:4px;
+}
+.xg-opp{
+  flex-direction:column;align-items:center;gap:5px;min-width:108px;padding:6px 10px;
+}
+.xg-opp-hd{display:flex;align-items:center;gap:6px;width:100%}
+.xg-opp-cards{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  height:34px;min-width:64px;padding:0 14px;direction:ltr;
+}
+.xg-opp-mc{
+  display:block;width:20px;height:29px;border-radius:4px;margin-left:-12px;
+  border:1.5px solid #f3d58a;background:linear-gradient(145deg,#124a36,#082018);
+  box-shadow:0 2px 5px rgba(0,0,0,.5);overflow:hidden;flex:none;
+}
+.xg-opp-mc:first-child{margin-left:0}
+.xg-opp-mc.uno{background:linear-gradient(145deg,#8c1b2d,#2d0810)}
+.xg-opp-mc img{display:block;width:100%;height:100%;object-fit:cover}
+.xg-opp-cnt{
+  position:absolute;top:-5px;right:-4px;min-width:22px;height:22px;padding:0 5px;
+  border-radius:99px;background:linear-gradient(150deg,#fae29f,#c99438);
+  color:#2b1504;border:1.5px solid #fff8eb;font:900 12px Rubik,sans-serif;
+  display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.55);
+  font-variant-numeric:tabular-nums;
+}
+.xg-my-badge{
+  align-self:center;padding:3px 12px;border-radius:99px;
+  background:rgba(6,22,16,.82);border:1px solid rgba(243,213,138,.55);
+  color:#ffe7a8;font:700 12px Rubik,sans-serif;font-variant-numeric:tabular-nums;
+}
+.xg-my-badge b{color:#fff;font-weight:900}
+
+@media (orientation:landscape){
+  .xg-top{padding:5px 12px;min-height:42px}
+  .xg-title{font-size:14px}
+  .xg-ibtn{min-height:30px;padding:0 10px;font-size:11.5px}
+  .xg-pill{padding:3px 9px;font-size:11px}
+  .xg-board{padding:4px 10px 4px;gap:2px}
+  .xg-arena{
+    position:relative;flex:1;min-height:0;
+    padding:48px 136px 4px;
+  }
+  .xg-opp{position:absolute;z-index:3}
+  .xg-opp.pos-top{top:2px;left:50%;transform:translateX(-50%);flex-direction:row;gap:10px;padding:5px 12px}
+  .xg-opp.pos-top.turn{transform:translateX(-50%) translateY(-2px)}
+  .xg-opp.pos-left{left:4px;top:50%;transform:translateY(-50%)}
+  .xg-opp.pos-left.turn{transform:translateY(-50%) scale(1.03)}
+  .xg-opp.pos-right{right:4px;top:50%;transform:translateY(-50%)}
+  .xg-opp.pos-right.turn{transform:translateY(-50%) scale(1.03)}
+  .xg-center{min-height:0;gap:6px;padding:2px}
+  .xg-status{padding:3px 12px;font-size:12px}
+  .xg-table-row{min-height:76px;padding:6px 10px;max-width:480px}
+  .xg-piles{gap:16px}
+  .xg-card.table-c{width:54px;height:78px}
+  .xg-card.uno-c.table-c{width:56px;height:84px}
+  .xg-card.uno-c{width:54px;height:80px}
+  .xg-card{width:54px;height:78px}
+  .xg-hand-wrap{padding:2px 8px 5px;gap:4px}
+  .xg-hand-acts{align-items:center;gap:8px}
+  .xg-hand{min-height:86px;padding:6px 6px 2px}
+  .xg-act-btn{min-height:32px;padding:0 14px;font-size:12px}
+}
+@media (orientation:landscape) and (max-height:420px){
+  .xg-arena{padding:42px 124px 2px}
+  .xg-opp{padding:4px 8px;min-width:98px}
+  .xg-opp .av{width:26px;height:26px;font-size:11.5px}
+  .xg-card,.xg-card.table-c{width:48px;height:70px}
+  .xg-card.uno-c,.xg-card.uno-c.table-c{width:48px;height:72px}
+  .xg-hand{min-height:76px}
+}
+

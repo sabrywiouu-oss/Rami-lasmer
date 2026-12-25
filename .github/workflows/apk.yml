@@ -149,7 +149,7 @@ jobs:
           import androidx.credentials.exceptions.GetCredentialCancellationException;
           import androidx.credentials.exceptions.GetCredentialException;
           import androidx.credentials.exceptions.NoCredentialException;
-          import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+          import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
           import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
           import org.json.JSONObject;
           import java.io.IOException;
@@ -170,20 +170,28 @@ jobs:
               final String js = "window.__rlNativeGoogle&&window.__rlNativeGoogle(" + obj.toString() + ")";
               runOnUiThread(() -> { if (wv != null) wv.evaluateJavascript(js, null); });
             }
+            private void sendGoogleError(String code, Throwable ex) {
+              try {
+                JSONObject e = new JSONObject();
+                e.put("error", code);
+                if (ex != null) {
+                  e.put("errorType", ex.getClass().getSimpleName());
+                  e.put("errorMsg", ex.getMessage() != null ? ex.getMessage() : "");
+                }
+                sendGoogle(e);
+              } catch (Exception ignored) {}
+            }
             private void startGoogleNative() {
               try {
                 String webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID;
                 if (webClientId == null || webClientId.trim().isEmpty()) {
-                  JSONObject e = new JSONObject(); e.put("error", "no_config"); sendGoogle(e); return;
+                  sendGoogleError("no_config", null); return;
                 }
                 byte[] nb = new byte[32];
                 new SecureRandom().nextBytes(nb);
                 final String rawNonce = toHex(nb);
                 String hashedNonce = toHex(MessageDigest.getInstance("SHA-256").digest(rawNonce.getBytes(StandardCharsets.UTF_8)));
-                GetGoogleIdOption opt = new GetGoogleIdOption.Builder()
-                  .setFilterByAuthorizedAccounts(false)
-                  .setServerClientId(webClientId.trim())
-                  .setAutoSelectEnabled(false)
+                GetSignInWithGoogleOption opt = new GetSignInWithGoogleOption.Builder(webClientId.trim())
                   .setNonce(hashedNonce)
                   .build();
                 GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(opt).build();
@@ -201,23 +209,23 @@ jobs:
                           sendGoogle(ok);
                           return;
                         }
-                        JSONObject e = new JSONObject(); e.put("error", "unexpected_credential"); sendGoogle(e);
+                        sendGoogleError("unexpected_credential", null);
                       } catch (Exception ex) {
-                        try { JSONObject e = new JSONObject(); e.put("error", "parse_error"); sendGoogle(e); } catch (Exception ignored) {}
+                        sendGoogleError("parse_error", ex);
                       }
                     }
                     @Override public void onError(GetCredentialException ex) {
-                      try {
-                        JSONObject e = new JSONObject();
-                        if (ex instanceof GetCredentialCancellationException) e.put("error", "cancelled");
-                        else if (ex instanceof NoCredentialException) e.put("error", "no_play_services");
-                        else e.put("error", "failed");
-                        sendGoogle(e);
-                      } catch (Exception ignored) {}
+                      if (ex instanceof GetCredentialCancellationException) {
+                        sendGoogleError("cancelled", ex);
+                      } else if (ex instanceof NoCredentialException) {
+                        sendGoogleError("no_credential", ex);
+                      } else {
+                        sendGoogleError("failed", ex);
+                      }
                     }
                   });
               } catch (Exception ex) {
-                try { JSONObject e = new JSONObject(); e.put("error", "failed"); sendGoogle(e); } catch (Exception ignored) {}
+                sendGoogleError("failed", ex);
               }
             }
             // الأوراق والخلفيات تتقرا من وسط التطبيق
