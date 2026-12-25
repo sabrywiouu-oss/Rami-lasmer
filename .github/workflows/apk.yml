@@ -54,7 +54,7 @@ jobs:
           if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
           const up=document.createElement('a');up.className='bt';
           up.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:99;text-align:center;text-decoration:none;display:none';
-          up.href='https://github.com/${{ github.repository }}/releases/latest/download/Rami-LASMER.apk';
+          up.href='https://github.com/__GH_REPO__/releases/latest/download/Rami-LASMER.apk';
           up.textContent='⬇️ فما تحديث جديد للتطبيق، اضغط باش تحمّلو';document.body.appendChild(up);
           fetch('/files.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
           if(j.files['/']!=='VER'||j.files['/icon.png']!=='ICO')up.style.display='block'}).catch(()=>{});
@@ -100,7 +100,7 @@ jobs:
             buildFeatures { buildConfig true }
             defaultConfig {
               applicationId 'com.lasmer.rami'; minSdk 24; targetSdk 35
-              versionCode ${{ github.run_number }}; versionName '1.${{ github.run_number }}'
+              versionCode __GH_RUN__; versionName '1.__GH_RUN__'
               buildConfigField "String", "GOOGLE_WEB_CLIENT_ID", "\"${gClientId}\""
             }
             compileOptions {
@@ -340,7 +340,7 @@ jobs:
           import java.security.SecureRandom;
           import java.util.concurrent.Executors;
           public class MainActivity extends Activity {
-            private static final String APK_URL = "https://github.com/${{ github.repository }}/releases/latest/download/Rami-LASMER.apk";
+            private static final String APK_URL = "https://github.com/__GH_REPO__/releases/latest/download/Rami-LASMER.apk";
             private static final String UPD_PREFS = "lasmer_upd";
             private static final String KEY_DL_ID = "dl_id";
             private static final String KEY_AUTO_INSTALL = "auto_install";
@@ -792,6 +792,7 @@ jobs:
             }
           }
           X
+          grep -rlE '__GH_(REPO|RUN)__' a | xargs sed -i "s#__GH_REPO__#$GITHUB_REPOSITORY#g; s/__GH_RUN__/$GITHUB_RUN_NUMBER/g"
       - run: gradle -p a assembleRelease
         env:
           KEY_PASS: ${{ secrets.KEY_PASS }}
