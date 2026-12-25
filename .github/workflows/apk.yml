@@ -17,6 +17,7 @@ jobs:
       - name: Create Android project
         env:
           KEY: ${{ secrets.KEYSTORE }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
           mkdir -p a/app/src/main/java/com/lasmer/rami a/app/src/main/res/drawable-nodpi a/app/src/main/assets
           for f in *.png; do
@@ -329,18 +330,16 @@ jobs:
           KEY_PASS: ${{ secrets.KEY_PASS }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
       - run: mv a/app/build/outputs/apk/release/app-release.apk Rami-LASMER.apk
+      - name: Show SHA-1
+        run: |
+          S=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          H=$("$S/apksigner" verify --print-certs Rami-LASMER.apk | grep -m1 'SHA-1 digest' | awk '{print $NF}')
+          test -n "$H"
+          F=$(echo "$H" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          echo "::notice title=SHA-1::$F"
+          echo "SHA1: $F"
       - uses: actions/upload-artifact@v4
         with:
           name: Rami-LASMER
           path: Rami-LASMER.apk
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete latest --yes --cleanup-tag --repo ${{ github.repository }} || true
-          gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "LASMER GAMING" --notes "build ${{ github.run_number }}"
-
-
-
-
-          
+     
