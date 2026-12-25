@@ -145,3 +145,58 @@ test('online engine finishes a ferich round with zlaa and leftover Joker and adv
   assert.match(ended.mod,/عاود مع نفس القروب/);
 });
 
+test('online act preserves bought card missing from ord and clears stale selection on discard pickup',()=>{
+  const fs=require('node:fs');
+  const path=require('node:path');
+  const vm=require('node:vm');
+  const root=path.join(__dirname,'..');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const rliStart=html.indexOf('window.RLI=(');
+  const rliEnd=html.indexOf('</script>',rliStart);
+  const rliSrc=html.slice(rliStart,rliEnd);
+  const src=html.slice(html.indexOf('const JI='),html.indexOf('let D=null'));
+  let sent=null;
+  const api=`render=()=>{};hideHome=()=>{};sync=()=>{};kick=()=>{};toast=(t,all)=>{if(TQ)TQ.push({t,all})};modal=h=>{if(G&&!h)G.mod=''};
+    var t={
+      testActPreservesUnorderedCard(){
+        ONL=1;HOST=0;MY=0;UID='u1';
+        HC={open:true,send(m){sent=m}};
+        G={P:[{name:'A',ord:[100,101],hand:[{id:100,r:1,s:0},{id:101,r:2,s:0},{id:10,r:6,s:2}]}],sel:new Set([10]),phase:'play',turn:0,over:0,melds:[]};
+        act({k:'c',t:'m',i:0});
+        return sent;
+      },
+      testBuyClearsStaleSelAndLays(){
+        ONL=1;HOST=1;MY=0;
+        S={...S,n:2,target:501,mane:51,zlaa:true,fav:true};
+        newGame([{name:'A'},{name:'B'}]);
+        G.P[0].melded=1;G.P[1].melded=1;
+        G.P[0].hand=[{id:100,r:1,s:0},{id:101,r:2,s:0}];
+        G.melds=[{o:G.P[1],cs:[{id:1,r:6,s:0},{id:2,r:6,s:1},{id:3,r:6,s:3}]}];
+        G.disc=[{id:10,r:6,s:2,by:G.P[1]}];
+        G.phase='draw';G.turn=0;G.sel=new Set([100]);
+        tap('dsc');
+        const selAfterBuy=G.sel.size;
+        run({k:'c',t:'m',i:0,sel:[10],seat:0});
+        return{selAfterBuy,hand:G.P[0].hand.map(c=>c.id),meldLen:G.melds[0].cs.length};
+      }
+    };`;
+  const ctx=vm.createContext({
+    rnd:()=>crypto.randomBytes(4).readUInt32LE(),
+    setTimeout,clearTimeout,setInterval,clearInterval,
+    localStorage:{},window:{},addEventListener(){},
+    document:{querySelector:()=>null,addEventListener(){}}
+  });
+  vm.runInContext(`Math.random=()=>rnd()/4294967296;\n${rliSrc}\nconst RLI=window.RLI;\n${src}${api}`,ctx);
+
+  const packet=ctx.t.testActPreservesUnorderedCard();
+  assert.deepEqual(Array.from(packet.a.sel),[10]);
+  assert.equal(packet.a.t,'m');
+  assert.equal(packet.a.i,0);
+
+  const laid=ctx.t.testBuyClearsStaleSelAndLays();
+  assert.equal(laid.selAfterBuy,0);
+  assert.equal(laid.meldLen,4);
+  assert.deepEqual(Array.from(laid.hand),[100,101]);
+});
+
+

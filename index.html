@@ -797,16 +797,16 @@ G.P.forEach(p=>{if(p===w)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[
 const end=G.P.some(p=>p.score>=S.target),win=[...G.P].sort((a,b)=>a.score-b.score)[0];
 G.mod=(`<h3>${end?RLI('trophy',20)+' ربح '+win.name:RLI('flame',20)+' فرشة من '+w.name}</h3>${L.map(l=>`<div>${l}</div>`).join('')}<h4>النقاط</h4>${G.P.map(p=>`<div>${p.name}: <b>${p.score}</b></div>`).join('')}${end?`<div id="rm-st" style="color:#f3d58a;font-size:13px;margin:4px 0"></div><div class="setup-actions"><button id="rm-bt" class="bt gold" onclick="rematch()">${RLI('refresh',16)} عاود مع نفس القروب</button><button class="bt g" onclick="home()">${RLI('home',16)} الرئيسية</button></div>`:`<button class="bt" onclick="act({k:'dl'})">الجولة الجاية</button>`}`);modal(G.mod);render();sync()}
 function tap(t,i){const p=me();if(G.over||G.turn!=MY)return;
-if(t=='stk'&&G.phase=='draw'){drawS(p);G.phase='play'}
-else if(t=='dsc'&&G.phase=='draw'&&G.disc.length){const c=G.disc.pop();p.hand.push(c);G.tookD=c.id;G.tkM=p.melded;G.tkBy=c.by;G.phase='play'}
+if(t=='stk'&&G.phase=='draw'){drawS(p);G.sel.clear();G.phase='play'}
+else if(t=='dsc'&&G.phase=='draw'&&G.disc.length){const c=G.disc.pop();p.hand.push(c);G.tookD=c.id;G.tkM=p.melded;G.tkBy=c.by;G.sel.clear();G.phase='play'}
 else if(t=='m'&&G.phase=='play'){const s=[...G.sel];{const c0=p.hand.find(x=>x.id==s[0]),m0=G.melds[i];if(s.length==1&&!p.melded&&c0&&m0&&ply(m0,c0)&&p.pend.reduce((a,m)=>a+m.pts,0)>=req()){commit(p);toast('منعة '+G.maxM)}}
 if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];const y=c&&m&&ply(m,c);if(y){m.cs=y.cs;p.hand=p.hand.filter(x=>x!==c);if(y.j)p.hand.push(y.j);G.sel.clear();render();if(y.j)toast('هزيت الجوكر');else if(m.cs.some(x=>!x.r)&&!pos(m.cs)&&m.cs.filter(x=>x.r).length>=2)toast('الجوكر مسكّر: كمّل كل الأنواع الناقصة (المسكر) باش تهزو');fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast(s.length==1&&!p.melded?'كمّل المنعة ('+req()+') قبل ما تبلّص':'اختار ورقة وحدة')}
 render()}
 function run(a){const m=MY,s=G.sel,own=a.seat==m,pq=TQ;TQ=[];MY=a.seat;G.sel=new Set((a.sel||[]).map(Number));const F={c:()=>tap(a.t,a.i),nz,mn,un,dis,reqF,vok,rej,fv:()=>fv(+a.t),dl:()=>G.over&&!G.pick&&deal(1)};try{if(Object.prototype.hasOwnProperty.call(F,a.k))F[a.k]()}finally{const q=TQ;TQ=pq;MY=m;if(!own)G.sel=s;if(q.length&&ONL&&HOST)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:a.seat,m:q};render()}}
-function act(a){if(!G)return;a.sel=(me().ord||[]).filter(i=>G.sel.has(i));a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}
+function act(a){if(!G)return;const ord=Array.isArray(me().ord)?me().ord:[];a.sel=[...ord.filter(i=>G.sel.has(i)),...[...G.sel].filter(i=>!ord.includes(i))].filter(Number.isInteger);a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}
 document.addEventListener('click',e=>{if(nc||!G||G.over||G.turn!=MY)return;const t=e.target.closest('[data-i],#stk,#dsc,[data-m]');if(!t)return;
 if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i,now=Date.now();if(LT.i===i&&now-LT.t<500&&!t.classList.contains('gr')){LT={};G.sel=new Set([i]);act({k:'dis'});return}LT={i,t:now};G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
-act({k:'c',t:t.id||'m',i:t.dataset.m})});
+act({k:'c',t:t.id||'m',i:t.dataset.m!=null?+t.dataset.m:t.dataset.m})});
 function nz(){const p=me();if(!G||G.turn!=MY||G.phase!='play'||G.over)return;let cs=[...G.sel].map(i=>p.hand.find(c=>c.id===i)).filter(Boolean);const t=pts(cs);if(!t)return toast('تركيبة غالطة (سلسلة ولا 3-4 نفس الرقم)');
 if(!p.melded&&G.tn<G.P.length)return toast('المنعة تبدا من الدورة الثانية');p.hand=p.hand.filter(c=>!cs.includes(c));G.sel.clear();cs=srm(cs);p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:t});render();fresh(p)}
 function mn(){const p=me();if(G.turn!=MY||!p.pend.length)return;if(commit(p))toast('منعة '+G.maxM);render();fresh(p)}
@@ -831,8 +831,8 @@ document.addEventListener('pointerdown',e=>{const el=e.target.closest('#hand .cd
 document.addEventListener('pointermove',e=>{if(!D)return;const h=$('#hand'),el=D.el;if(!el.isConnected||el.parentNode!==h){D=null;return}if(!D.on){if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)<14)return;D.on=1;el.classList.add('dg')}
 el.style.transform='';let ref=null;for(const x of [...h.children].filter(x=>x!==el)){const r=x.getBoundingClientRect();if(e.clientX-D.ox<r.left+r.width/2){ref=x;break}}
 if(ref!==el.nextSibling)h.insertBefore(el,ref);const r=el.getBoundingClientRect();el.style.transform=`translate(${e.clientX-D.ox-r.left-r.width/2}px,${e.clientY-D.sy-14}px) scale(1.1)`});
-const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){$('#hand').dataset.k='';const g=e.type=='pointerup'&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.m!=null);
-if(g&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}};
+const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){$('#hand').dataset.k='';const g=e.type=='pointerup'&&document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest&&x.closest('[data-m]')).find(Boolean);
+if(g&&Number.isInteger(id)&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:+g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}else if(RQ){RQ=0;render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>G&&render());
 home();
 </script><script src="/enhancements.js?v=19"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=11"></script><script src="/games-ui.js?v=6"></script><script>

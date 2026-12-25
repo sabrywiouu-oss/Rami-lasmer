@@ -1,6 +1,6 @@
 {
   "files": {
-    "/": 11,
+    "/": 12,
     "/manifest.json": 2,
     "/icon.png": 3,
     "/ace_of_spades.png": 1,
@@ -67,7 +67,7 @@
     "/splash.png": 2
   },
   "sizes": {
-    "/": 339302,
+    "/": 339545,
     "/games-ui.css": 16586,
     "/games-ui.js": 59328
   }
