@@ -84,6 +84,7 @@ jobs:
             <foreground android:drawable="@drawable/icon_fg"/>
           </adaptive-icon>
           X
+          echo "android.useAndroidX=true" > a/gradle.properties
           cat > a/settings.gradle <<'X'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
