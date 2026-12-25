@@ -731,11 +731,11 @@ addEventListener('load',()=>{if(!window.Android||document.querySelector('a[href$
       mkBtn('عاود التحديث','gold',()=>{minimized=false;try{window.Android.update()}catch(_){}});
       mkBtn('إغلاق','g',()=>{lastState={state:'idle'};hideAll()});
     }else if(hasNew){
-      title.textContent='تحديث جديد متوفر';
-      sub.textContent='build '+meta.build+(meta.size?' — '+fmtMB(meta.size)+' MB':'');
+      title.textContent='تحديث';
+      sub.textContent='النسخة الجديدة: build '+meta.build+(meta.size?' — '+fmtMB(meta.size)+' MB':'');
       pct.hidden=true;bar.hidden=true;stats.hidden=true;
-      note.textContent='التحديث يهبط من وسط اللعبة بلا متصفح خارجي، ويكمّل حتى كي تخرج.';
-      mkBtn('حدّث الآن','gold',()=>{minimized=false;try{window.Android.update()}catch(_){}});
+      note.textContent='التحديث يهبط ويتنصّب فوق النسخة القديمة من وسط اللعبة بلا متصفح خارجي (حسابك ونقاطك يبقاو محفوظين).';
+      mkBtn('تحديث','gold',()=>{minimized=false;try{window.Android.update()}catch(_){}});
       mkBtn('لاحقاً','g',()=>{hideAll();meta=null});
     }
   };
@@ -764,7 +764,13 @@ addEventListener('load',()=>{if(!window.Android||document.querySelector('a[href$
   };
   window.LASMER_UPD={
     check,
-    open:()=>{minimized=false;check();if(hasNative()&&meta&&meta.build>Number(window.Android.version()||0)){try{window.Android.update()}catch(_){}}}
+    open:async()=>{
+      minimized=false;
+      await check();
+      if(hasNative()&&meta&&meta.build>Number(window.Android.version()||0)){
+        try{window.Android.update()}catch(_){}
+      }
+    }
   };
   addEventListener('load',()=>setTimeout(check,1400));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hasNative())check()});
