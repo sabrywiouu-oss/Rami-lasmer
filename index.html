@@ -790,7 +790,7 @@ function fresh(p){if(!p.melded&&p.pend.length&&!p.hand.length&&!commit(p))return
 if(!h.length){endR(p,null,0);return 1}
 const o=G.P.filter(q=>q!==p);if(o.length==1||p.bot)endR(p,o[Math.random()*o.length|0],h.length);else{G.over=1;G.pick={w:G.P.indexOf(p),n:h.length};render()}return 1}
 function fv(t){const k=G.pick;if(!k||MY!=k.w||t==k.w||!G.P[t])return;G.pick=0;endR(G.P[k.w],G.P[t],k.n)}
-function endR(w,tg,nj){G.over=1;const L=[];modal('');
+function endR(w,tg,nj){if(G.mod)return;G.over=1;const L=[];modal('');
 if(S.zlaa&&G.tookD!=null&&G.tkBy&&G.tkBy!==w&&G.melds.some(m=>m.cs.some(x=>x.id==G.tookD))){G.tkBy.score+=100;L.push(`${G.tkBy.name}: +100 زلعة`)}
 const d=-20-20*nj;w.score+=d;L.push(`${w.name}: ${d} فرشة`);if(tg){tg.score+=100*nj;L.push(`${tg.name}: +${100*nj} جوكر مفضّل عليه`)}
 G.P.forEach(p=>{if(p===w)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];const h=p.melded?p.hand.reduce((a,c)=>a+(c.r?val(c.r):100),0):100;p.score+=h;L.push(`${p.name}: +${h} (${p.melded?'وراق في الكف':'ما منعش'})`)});

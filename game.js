@@ -1,10 +1,14 @@
 // اللعبة أونلاين تتسيّر هنا برك: التليفون يبعث طلبات، وكل لاعب يشوف وراقو برك
 const fs=require('fs'),path=require('path'),vm=require('vm'),crypto=require('crypto');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const rliStart=html.indexOf('window.RLI=(');
+const rliEnd=rliStart>=0?html.indexOf('</script>',rliStart):-1;
+const rliSrc=rliStart>=0&&rliEnd>rliStart?html.slice(rliStart,rliEnd):'';
+if(!rliSrc.includes('window.RLI='))throw Error('RLI helper not found');
 const src=html.slice(html.indexOf('const JI='),html.indexOf('let D=null'));
 if(!src.includes('function endTurn'))throw Error('engine not found');
 // العشوائية تكون آمنة (ما تتخمنش)
-const PRE=`Math.random=()=>rnd()/4294967296;`;
+const PRE=`Math.random=()=>rnd()/4294967296;\n${rliSrc}\nconst RLI=window.RLI;\n`;
 const ALLOWED_ACT_K=new Set(['c','nz','mn','un','dis','reqF','vok','rej','fv','dl','back']);
 const API=`render=()=>{};hideHome=()=>{};sync=()=>{};kick=()=>{};toast=(t,all)=>{if(TQ)TQ.push({t,all})};modal=h=>{if(G&&!h)G.mod=''};ONL=1;
 const _next=next,use=(p,c)=>c.r?p.hand.filter(x=>x!==c&&x.r&&((x.r==c.r&&x.s!=c.s)||(x.s==c.s&&Math.abs(x.r-c.r)<3))).length:99;
@@ -125,4 +129,4 @@ if(!R.g)return;const s=R.g.info();if(s.vote)return state(R);
 if(s.key!==R.key){R.key=s.key;R.t=now;R.deadline=now+60000;R.turnOpened=s.turnOpened}else if(!R.turnOpened&&s.turnOpened){R.turnOpened=true;R.deadline+=60000}
 const p=R.P[s.turn],offline=p&&!p.w&&now-R.t>10000,expired=p&&p.w&&now>=R.deadline;
 if((!s.over||R.g.view(0).includes('"pick":{'))&&R.P.some(p=>p.w)&&(offline||expired)){R.g.auto();R.t=now;R.key='';state(R)}}),1000).unref();
-module.exports={join,message,leave,isBanned};
+module.exports={join,message,leave,isBanned,engine};

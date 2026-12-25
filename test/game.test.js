@@ -73,3 +73,75 @@ test('an unknown client action does not cause an immediate permanent ban',()=>{
   game.leave(first);
   game.leave(second);
 });
+
+test('online engine finishes a ferich round with zlaa and leftover Joker and advances to next round',()=>{
+  const fs=require('node:fs');
+  const path=require('node:path');
+  const vm=require('node:vm');
+  const root=path.join(__dirname,'..');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const gameSrc=fs.readFileSync(path.join(root,'game.js'),'utf8');
+  const rliStart=html.indexOf('window.RLI=(');
+  const rliEnd=html.indexOf('</script>',rliStart);
+  const rliSrc=html.slice(rliStart,rliEnd);
+  assert.ok(gameSrc.includes('const RLI=window.RLI;'),'game.js must inject RLI into VM context');
+  const src=html.slice(html.indexOf('const JI='),html.indexOf('let D=null'));
+  const api=`render=()=>{};hideHome=()=>{};sync=()=>{};kick=()=>{};toast=(t,all)=>{if(TQ)TQ.push({t,all})};modal=h=>{if(G&&!h)G.mod=''};ONL=1;
+    var t={
+      setup(){
+        S={...S,n:2,target:1001,mane:71,zlaa:true,fav:true};
+        newGame([{name:'SAYKO'},{name:'Rabi3'}]);
+        G.P[0].melded=1;
+        G.P[0].hand=[{id:200,r:0,s:0}];
+        G.melds=[{o:G.P[0],cs:[{id:1,r:6,s:0},{id:2,r:6,s:1},{id:3,r:6,s:3}]}];
+        G.tookD=1;
+        G.tkBy=G.P[1];
+        G.tkM=0;
+      },
+      finish(){return fresh(G.P[0])},
+      doubleEnd(){endR(G.P[0],G.P[1],1)},
+      nextRound(){run({k:'dl',t:'',seat:0,sel:[]})},
+      reachTarget(){G.mod='';G.over=0;G.P[1].score=1001;endR(G.P[0],G.P[1],0)},
+      snap(){return{over:G.over,mod:G.mod,s0:G.P[0].score,s1:G.P[1].score,tn:G.tn,h0:G.P[0].hand.length,h1:G.P[1].hand.length}}
+    };`;
+  const ctx=vm.createContext({
+    rnd:()=>crypto.randomBytes(4).readUInt32LE(),
+    setTimeout,clearTimeout,setInterval,clearInterval,
+    localStorage:{},window:{},addEventListener(){},
+    document:{querySelector:()=>null,addEventListener(){}}
+  });
+  vm.runInContext(`Math.random=()=>rnd()/4294967296;\n${rliSrc}\nconst RLI=window.RLI;\n${src}${api}`,ctx);
+
+  ctx.t.setup();
+  assert.equal(ctx.t.finish(),1);
+  const after=ctx.t.snap();
+  assert.equal(after.over,1);
+  assert.equal(after.s0,-40);
+  assert.equal(after.s1,300);
+  assert.match(after.mod,/<svg class="lx-ico"/);
+  assert.match(after.mod,/فرشة من SAYKO/);
+  assert.match(after.mod,/زلعة/);
+  assert.match(after.mod,/جوكر مفضّل عليه/);
+  assert.match(after.mod,/الجولة الجاية/);
+
+  ctx.t.doubleEnd();
+  assert.equal(ctx.t.snap().s0,-40);
+  assert.equal(ctx.t.snap().s1,300);
+
+  ctx.t.nextRound();
+  const next=ctx.t.snap();
+  assert.equal(next.over,0);
+  assert.equal(next.mod,'');
+  assert.equal(next.tn,0);
+  assert.equal(next.s0,-40);
+  assert.equal(next.s1,300);
+  assert.ok(next.h0>=14&&next.h1>=14);
+
+  ctx.t.reachTarget();
+  const ended=ctx.t.snap();
+  assert.equal(ended.over,1);
+  assert.match(ended.mod,/<svg class="lx-ico"/);
+  assert.match(ended.mod,/ربح SAYKO/);
+  assert.match(ended.mod,/عاود مع نفس القروب/);
+});
+
