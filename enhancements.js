@@ -1,6 +1,6 @@
 // الـ APK (حتى القديم) يفتح الصفحة المخزّنة: نعدّيه لنسخة السيرفر باش يتحدّث وحدو
 if(window.Android&&!location.search&&navigator.onLine)location.replace("/?live=1");
-/* LASMER icon live-update: اللوغو يتبدّل من السيرفر بلا build جديد للـ APK */
+/* حومتنا icon live-update: اللوغو يتبدّل من السيرفر بلا build جديد للـ APK */
 (()=>{
 const K='lasmer_icv',RX=/\/icon\.png(\?.*)?$/;
 let v='';try{v=localStorage.getItem(K)||''}catch(_){}
@@ -26,7 +26,7 @@ const start=()=>{
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
-/* LASMER Community enhancements v2 - local profile, progression and cosmetics */
+/* حومتنا enhancements v2 - local profile, progression and cosmetics */
 (()=>{
 'use strict';
 const KEY='lasmer_profile_v2';
@@ -200,11 +200,11 @@ function shop(tab){
     <div class="lx-spin-emblem">
       <div class="lx-spin-ring"></div>
       <div class="lx-spin-ring r2"></div>
-      <div class="lx-spin-core"><img src="${safe(heroSrc)}" alt="LASMER" onerror="this.onerror=null;this.src='/icon.png'"></div>
+      <div class="lx-spin-core"><img src="${safe(heroSrc)}" alt="حومتنا" onerror="this.onerror=null;this.src='/icon.png'"></div>
       <span class="lx-spin-crown">${I('crown',16)}</span>
     </div>
     <div class="lx-shop-meta">
-      <div class="lx-shop-title">${I('shop',18)} <span>متجر LASMER</span></div>
+      <div class="lx-shop-title">${I('shop',18)} <span>متجر حومتنا</span></div>
       <div class="lx-shop-sub">إطارات أسطورية · كوارط فاخرة · أفاتارات ملكية</div>
       <div class="lx-shop-bal">${I('coin',16)} <b>${P.coins}</b> <small>قطعة</small></div>
     </div>
@@ -453,7 +453,7 @@ const GAME_KEYS=['rami','chkobba','uno'];
 let curGame=(()=>{try{const v=localStorage.lasmerGame;return GAME_KEYS.includes(v)?v:'rami'}catch(_){return'rami'}})();
 const GAME_META={
  rami:{
-  label:'رامي',banner:'رامي الأسمر',sub:'طاولة الرامي التونسي',
+  label:'رامي',banner:'رامي حومتنا',sub:'طاولة الرامي التونسي',
   createTitle:'أنشئ غرفة والعب ضد صحابك',createChips:()=>I('bolt',14)+' لعب سريع　'+I('users',14)+' دعوة سريعة',
   createGo:'BM=0;setup()',
   botTitle:'العب ضد بوت',botChips:()=>I('bot',15)+' تدريب سريع',botGo:'BM=1;setup()',
@@ -556,7 +556,7 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
  +el('name',156,120,240,60,`<b>${safe(curName())}</b><small>${mates?I('dotOn',11)+' أصحاب: '+onlineText():I(s.ico,13)+' '+safe(s.name)}</small>`,'LASMER.profile()')
  +el('pill',156,181,110,30,I('xp',15)+' '+P.xp,'LASMER.stats()')+el('pill',274,181,126,30,I('coin',16)+' '+P.coins+' ＋','LASMER.shop()')
  +art(52,242,52,48)+el('rank',112,240,284,46,`<span>${I(s.ico,15)} رتبة: ${s.name}</span><div class="lx-track"><i style="width:${s.pct}%"></i></div>`)
- +`<img src="/logo.png" alt="LASMER GAMING" style="position:absolute;object-fit:contain;${box(434,94,208,208)}">`+heroArt
+ +`<img src="/logo.png" alt="حومتنا" style="position:absolute;object-fit:contain;${box(434,94,208,208)}">`+heroArt
  +el('card gold',37,431,598,72)+art(52,436,66,60,'soft')+art(570,441,52,52,'round')
  +el('name sm',128,440,160,58,`<b>المكافأة اليومية</b><small>${ready?I('gift',13)+' جاهزة للاستلام':'تم الاستلام'}</small>`,'LASMER.daily()')
  +el('pill',292,452,130,32,I('clock',14)+' <span id="hv-clock"></span>','LASMER.daily()')+el('name sm',440,452,122,40,'<b>عجلة الحظ</b>','LASMER.daily()')
@@ -715,7 +715,7 @@ addEventListener('load',()=>{if(!window.Android||document.querySelector('a[href$
       title.textContent='فعّل إذن تثبيت التطبيقات';
       sub.textContent='التحديث كمّل تنزيلو وحاضر للتنصيب.';
       pct.hidden=true;bar.hidden=true;stats.hidden=true;
-      note.textContent='اسمح لـ LASMER GAMING بتثبيت التحديثات وارجع للعبة باش يكمّل وحده.';
+      note.textContent='اسمح لـ حومتنا بتثبيت التحديثات وارجع للعبة باش يكمّل وحده.';
       mkBtn('افتح الإعدادات وفعّل الإذن','gold',()=>{try{window.Android.openInstallPermission()}catch(_){}});
       mkBtn('ثبّت توّا','teal',()=>{try{window.Android.installPending()}catch(_){}});
     }else if(cur==='installed'){

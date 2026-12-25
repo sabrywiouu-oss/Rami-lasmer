@@ -58,7 +58,7 @@ test('regular browser gets the download page while Android gets the game',async(
   assert.match(await regular.text(),/متوفرة كان في تطبيق Android/);
   const android=await fetch(base,{headers:{'user-agent':'LasmerAPK'}});
   const page=await android.text();
-  assert.match(page,/<title>LASMER GAMING<\/title>/);
+  assert.match(page,/<title>حومتنا<\/title>/);
   assert.match(page,/window\.startTutorial=/);
 });
 

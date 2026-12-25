@@ -61,7 +61,7 @@ const DL=`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071a14">
-<title>LASMER GAMING — تحميل التطبيق</title>
+<title>حومتنا — تحميل التطبيق</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;min-height:100%}
@@ -152,8 +152,8 @@ const DL=`<!doctype html>
 <body>
 <div class="felt" aria-hidden="true"></div>
 <main class="card">
-  <div class="icon-wrap"><img src="/icon.png" alt="LASMER GAMING"></div>
-  <h1 class="brand">LASMER GAMING</h1>
+  <div class="icon-wrap"><img src="/icon.png" alt="حومتنا"></div>
+  <h1 class="brand">حومتنا</h1>
   <p class="sub">اللعبة متوفرة كان في تطبيق Android — العب أونلاين مع صحابك وضد البوت</p>
   <section class="games" aria-label="الألعاب">
     <div class="game">

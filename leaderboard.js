@@ -1,4 +1,4 @@
-/* LASMER — الترتيب (الأصحاب + العالمي) وحفظ النتائج في Supabase */
+/* حومتنا — الترتيب (الأصحاب + العالمي) وحفظ النتائج في Supabase */
 (()=>{
 'use strict';
 const CFG=window.RL_SUPABASE||{};
@@ -331,7 +331,7 @@ function openReport(targetId,targetName){
   repTarget={id:targetId&&/^[0-9a-f]{16}$/.test(targetId)?targetId:'',name:String(targetName||'').slice(0,20)};
   if(typeof modal!=='function')return;
   if(!ready()){show(`<div class="rl-panel"><h3>${_I('flag',18)} إبلاغ</h3><div class="rl-note">الإبلاغ يخدم وقت يتفعّل Supabase.</div><button class="bt" style="width:100%" onclick="modal('')">رجوع</button></div>`);return}
-  const head=repTarget.id?`<div class="rl-rep-to">${_I('user',14)} بلاغ ضد: <b>${safe(repTarget.name||'لاعب')}</b></div>`:`<div class="rl-rep-to">${_I('shield',14)} إبلاغ مباشر لإدارة LASMER</div>`;
+  const head=repTarget.id?`<div class="rl-rep-to">${_I('user',14)} بلاغ ضد: <b>${safe(repTarget.name||'لاعب')}</b></div>`:`<div class="rl-rep-to">${_I('shield',14)} إبلاغ مباشر لإدارة حومتنا</div>`;
   show(`<div class="rl-panel"><h3>${_I('flag',18)} إرسال ريبورد</h3>${head}
     <label class="rl-lbl">السبب</label>
     <select id="rl-rep-r" class="rl-in">
@@ -551,13 +551,13 @@ function showBannedScreen(reason,until,by){
   el.innerHTML=`<div class="rl-ban-card">
     <div class="rl-ban-ico">${_I('lock',36)}</div>
     <h2>تم حظر حسابك</h2>
-    <p class="rl-ban-sub">${isAuto?'تم إيقاف الحساب تلقائياً بواسطة نظام الحماية من الغش':'تم إيقاف هذا الحساب من طرف إدارة LASMER'}</p>
+    <p class="rl-ban-sub">${isAuto?'تم إيقاف الحساب تلقائياً بواسطة نظام الحماية من الغش':'تم إيقاف هذا الحساب من طرف إدارة حومتنا'}</p>
     <div class="rl-ban-box">
       <small>السبب</small>
       <b>${safe(reason||'مخالفة قوانين اللعب العادل')}</b>
     </div>
     <div class="rl-ban-until">${_I('clock',14)} <span>${safe(durTxt)}</span></div>
-    <div class="rl-ban-note">إذا كنت ترى أن الحظر بالخطأ، تواصل مع إدارة LASMER عبر ديسكورد أو إنستغرام مع رقم ID متاعك.</div>
+    <div class="rl-ban-note">إذا كنت ترى أن الحظر بالخطأ، تواصل مع إدارة حومتنا عبر ديسكورد أو إنستغرام مع رقم ID متاعك.</div>
   </div>`;
   document.body.appendChild(el);
   try{document.body.style.overflow='hidden'}catch(_){}

@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#0e1a30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="LASMER Admin">
+<meta name="apple-mobile-web-app-title" content="إدارة حومتنا">
 <link rel="manifest" href="/manifest-admin.json">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
-<title>LASMER Admin — لوحة الإدارة الخاصة</title>
+<title>إدارة حومتنا — لوحة الإدارة الخاصة</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -227,10 +227,10 @@ main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:14px 14px calc(86p
     <div class="crest">
       <div class="ring"></div>
       <div class="ring r2"></div>
-      <img src="/icon.png" alt="LASMER">
+      <img src="/icon.png" alt="حومتنا">
     </div>
-    <h1>LASMER Admin</h1>
-    <p>لوحة الإدارة الخاصة بلعبة LASMER GAMING.<br>أدخل كلمة السر متاعك باش تدخل.</p>
+    <h1>إدارة حومتنا</h1>
+    <p>لوحة الإدارة الخاصة بلعبة حومتنا.<br>أدخل كلمة السر متاعك باش تدخل.</p>
     <div class="pw-wrap">
       <input id="pw-in" type="password" placeholder="كلمة سر الأدمن" autocomplete="current-password" required>
       <button type="button" class="pw-eye" id="pw-eye" aria-label="إظهار أو إخفاء كلمة السر"></button>
@@ -248,10 +248,10 @@ main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:14px 14px calc(86p
       <div class="crest sm">
         <div class="ring"></div>
         <div class="ring r2"></div>
-        <img src="/icon.png" alt="LASMER">
+        <img src="/icon.png" alt="حومتنا">
       </div>
       <div class="brand-t">
-        <b>LASMER Admin</b>
+        <b>إدارة حومتنا</b>
         <small id="last-upd">جاهز</small>
       </div>
     </div>
@@ -452,9 +452,9 @@ const state = {
   giftTargetName: '',
   giftCoins: 100,
   giftItem: '',
-  giftMsg: 'هدية من إدارة LASMER',
+  giftMsg: 'هدية من إدارة حومتنا',
   bcCoins: 100,
-  bcMsg: 'هدية جماعية من إدارة LASMER',
+  bcMsg: 'هدية جماعية من إدارة حومتنا',
   loading: false
 };
 
@@ -812,7 +812,7 @@ function renderGifts() {
             </div>
             <div class="field">
               <label for="gf-msg">رسالة قصيرة مع الهدية</label>
-              <input id="gf-msg" maxlength="180" value="${safe(state.giftMsg)}" placeholder="هدية من إدارة LASMER">
+              <input id="gf-msg" maxlength="180" value="${safe(state.giftMsg)}" placeholder="هدية من إدارة حومتنا">
             </div>
             <button type="submit" class="btn-gold" id="gf-send">${ico('send', 17)}<span>ابعث الهدية توا</span></button>
           </form>
@@ -827,7 +827,7 @@ function renderGifts() {
             </div>
             <div class="field">
               <label for="bc-msg">الرسالة</label>
-              <input id="bc-msg" maxlength="180" value="${safe(state.bcMsg)}" placeholder="هدية جماعية من إدارة LASMER">
+              <input id="bc-msg" maxlength="180" value="${safe(state.bcMsg)}" placeholder="هدية جماعية من إدارة حومتنا">
             </div>
             <button type="submit" class="btn-gold">${ico('mega', 17)}<span>إرسال لكل اللاعبين (${fmt(state.overview && state.overview.total_players)})</span></button>
           </form>
@@ -869,7 +869,7 @@ function renderSettings() {
     <section class="panel">
       <div class="panel-h"><h2>${ico('settings', 18)}<span>التطبيق والحماية</span></h2></div>
       <div class="list" style="font-size:13px;color:var(--mut);line-height:1.7">
-        <div>باش تثبّت لوحة الإدارة كتطبيق وحدو في التليفون: افتح هاذ الرابط في المتصفح ثم اضغط <b>إضافة إلى الشاشة الرئيسية (Install / Add to Home screen)</b> — يظهر بأيقونة <b>LASMER Admin</b> منفصل تماماً على اللعبة.</div>
+        <div>باش تثبّت لوحة الإدارة كتطبيق وحدو في التليفون: افتح هاذ الرابط في المتصفح ثم اضغط <b>إضافة إلى الشاشة الرئيسية (Install / Add to Home screen)</b> — يظهر بأيقونة <b>إدارة حومتنا</b> منفصل تماماً على اللعبة.</div>
         <div>كلمة السر ما تتخزّنش في المتصفح أبداً وتتمسح أول ما تسكّر الصفحة أو تضغط «قفل اللوحة».</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
           <button type="button" class="btn-ghost" id="set-refresh">${ico('refresh', 16)}<span>تحديث البيانات توا</span></button>
@@ -955,7 +955,7 @@ function bindViewEvents() {
     bcForm.addEventListener('submit', e => {
       e.preventDefault();
       const coins = Math.max(1, Math.min(50000, parseInt(bcEl.value, 10) || 0));
-      const msg = bmEl.value.trim() || 'هدية جماعية من إدارة LASMER';
+      const msg = bmEl.value.trim() || 'هدية جماعية من إدارة حومتنا';
       const total = (state.overview && state.overview.total_players) || 0;
       confirmBox(
         'تأكيد الهدية الجماعية',

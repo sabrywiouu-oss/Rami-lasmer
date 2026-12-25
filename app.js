@@ -44,7 +44,7 @@ home('📊 إحصائياتي',()=>{const s=get('stats',{w:0,l:0}),d=panel(`<h3>
 
 // مشاركة كود الغرفة
 const sh=el('button','position:fixed;left:12px;right:12px;bottom:70px;z-index:20;display:none','📤 شارك كود الغرفة');sh.className='bt';
-sh.onclick=()=>A&&A.share('أيا العب معايا رامي LASMER! كود الغرفة: '+RC+'\nhttps://rami-lasmer.onrender.com');
+sh.onclick=()=>A&&A.share('أيا العب معايا رامي حومتنا! كود الغرفة: '+RC+'\nhttps://rami-lasmer.onrender.com');
 
 // دورك، الأصوات، الحركات، النتيجة
 let mine=0,sig='',seen=new Set(),counted='';
@@ -266,7 +266,7 @@ const av=$$('img','','',me);av.style.cssText='width:52px;height:52px;border-radi
 const col=$$('div','','',me);col.style.cssText='flex:1;min-width:0;text-align:center';
 const nm=$$('input','','',col);nm.style.cssText='width:100%;padding:4px;border:0;font-size:16px';const fc=$$('div','','',col);fc.style.cssText='color:#f5c451;font:700 13px sans-serif';
 const ic=$$('img','an1','',card);ic.src='/icon.png';ic.onerror=()=>{ic.onerror=null;ic.src=window.FB};ic.style.cssText='width:88px;height:88px;border-radius:50%;margin-right:12px;border:3px solid #f5c451';
-const tt=$$('div','lt2','🏆 LASMER GAMING 🏆',sx);tt.style.cssText='align-self:center;color:#f5c451;font:800 19px Orbitron,sans-serif;margin:14px 0';
+const tt=$$('div','lt2','🏆 حومتنا 🏆',sx);tt.style.cssText='align-self:center;color:#f5c451;font:800 19px Orbitron,sans-serif;margin:14px 0';
 const SPR=`<svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
 <symbol id="user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
@@ -284,7 +284,7 @@ const SPR=`<svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="insta" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></symbol>
 <symbol id="tiktok" viewBox="0 0 24 24"><path d="M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/></symbol>
 <symbol id="discord" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.74 19.74 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.041-.106 13.1 13.1 0 01-1.872-.892.077.077 0 01-.008-.128c.126-.094.252-.192.372-.292a.074.074 0 01.078-.01c3.927 1.793 8.18 1.793 12.061 0a.074.074 0 01.079.009c.12.1.245.199.372.293a.077.077 0 01-.006.127 12.3 12.3 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.84 19.84 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></symbol>
-</defs></svg>`;const sp0=document.createElement('div');sp0.innerHTML=SPR;sp0.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.appendChild(sp0);const IV=n=>'<svg class="i"><use href="#'+n+'"/></svg>';tt.innerHTML=IV('trophy')+' LASMER GAMING '+IV('trophy');const wrap=$$('div','','',sx);wrap.style.cssText='direction:ltr;width:100%;display:flex;justify-content:space-between;gap:6px';
+</defs></svg>`;const sp0=document.createElement('div');sp0.innerHTML=SPR;sp0.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.appendChild(sp0);const IV=n=>'<svg class="i"><use href="#'+n+'"/></svg>';tt.innerHTML=IV('trophy')+' حومتنا '+IV('trophy');const wrap=$$('div','','',sx);wrap.style.cssText='direction:ltr;width:100%;display:flex;justify-content:space-between;gap:6px';
 const menu=$$('div','mn','',wrap);menu.style.cssText='flex:1;display:flex;flex-direction:column;gap:9px;align-items:flex-start';
 const side=$$('div','','',wrap);side.style.cssText='display:flex;flex-direction:column;gap:8px;margin-right:8px;justify-content:flex-end';
 nm.placeholder='اكتب اسمك';nm.maxLength=20;nm.value=document.querySelector('#hn').value;
@@ -732,7 +732,7 @@ const _prepareBindFromSkey=async sk=>{
 const _showOnboarding=(initialName)=>{
   document.querySelectorAll('.rl-auth-ov').forEach(el=>el.remove());
   const _I=(n,s=16)=>window.RLI?window.RLI(n,s):'';
-  const e=box(`<img class="rl-auth-logo sm" src="/icon.png" alt="LASMER GAMING">
+  const e=box(`<img class="rl-auth-logo sm" src="/icon.png" alt="حومتنا">
     <h3>${_I('user',19)} كمّل حسابك</h3>
     <div class="rl-onb-sub">اختار اسمك وصورة دائرية (اختيارية)</div>
     ${_avatarPickerHtml('onb-av',localStorage.pic||'')}
@@ -904,7 +904,7 @@ const _showLegacyModal=(onBack)=>{
 const _showLoginScreen=()=>{
   document.querySelectorAll('.rl-auth-ov').forEach(el=>el.remove());
   const d=box(`<div class="rl-login-hero">
-      <img class="rl-auth-logo" src="/icon.png" alt="LASMER GAMING">
+      <img class="rl-auth-logo" src="/icon.png" alt="حومتنا">
       <h2>سجّل حسابك</h2>
       <p>ادخل بحساب Google باش تحفظ فلوسك ومشترياتك وتلعب من أي جهاز</p>
       <button type="button" class="rl-google-btn" id="oa-g">${_GSVG}<span>المتابعة بحساب Google</span></button>

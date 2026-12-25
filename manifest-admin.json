@@ -1,7 +1,7 @@
 {
-  "name": "LASMER Admin",
-  "short_name": "LASMER Admin",
-  "description": "لوحة التحكم الخاصة لإدارة لعبة LASMER GAMING",
+  "name": "إدارة حومتنا",
+  "short_name": "إدارة حومتنا",
+  "description": "لوحة التحكم الخاصة لإدارة لعبة حومتنا",
   "start_url": "/admin.html",
   "scope": "/admin.html",
   "display": "standalone",

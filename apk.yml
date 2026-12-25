@@ -123,7 +123,7 @@ jobs:
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
             <uses-permission android:name="android.permission.VIBRATE"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-            <application android:label="LASMER GAMING" android:icon="@mipmap/ic_launcher"
+            <application android:label="حومتنا" android:icon="@mipmap/ic_launcher"
               android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
               <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
                 android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
@@ -276,7 +276,7 @@ jobs:
                   n = new android.app.Notification.Builder(MainActivity.this, "turn");
                 } else n = new android.app.Notification.Builder(MainActivity.this);
                 Intent open = new Intent(MainActivity.this, MainActivity.class);
-                m.notify(1, n.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("LASMER GAMING").setContentText("جا دورك!").setAutoCancel(true)
+                m.notify(1, n.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("حومتنا").setContentText("جا دورك!").setAutoCancel(true)
                   .setContentIntent(android.app.PendingIntent.getActivity(MainActivity.this, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE)).build());
               }
             }
@@ -339,7 +339,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag --repo ${{ github.repository }} || true
-          gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "LASMER GAMING" --notes "build ${{ github.run_number }}"
+          gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "حومتنا" --notes "build ${{ github.run_number }}"
 
 
 

@@ -125,7 +125,7 @@ jobs:
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
             <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
-            <application android:label="LASMER GAMING" android:icon="@mipmap/ic_launcher"
+            <application android:label="حومتنا" android:icon="@mipmap/ic_launcher"
               android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
               <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
                 android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
@@ -241,7 +241,7 @@ jobs:
                 nm.notify(NOTIF_READY_ID, nb
                   .setSmallIcon(android.R.drawable.stat_sys_download_done)
                   .setContentTitle("التحديث جاهز!")
-                  .setContentText("اضغط باش تكمل تنصيب آخر نسخة من LASMER GAMING")
+                  .setContentText("اضغط باش تكمل تنصيب آخر نسخة من حومتنا")
                   .setAutoCancel(true)
                   .setContentIntent(pi)
                   .build());
@@ -291,7 +291,7 @@ jobs:
                 PendingIntent pi = PendingIntent.getActivity(ctx, NOTIF_UPDATED_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 nm.notify(NOTIF_UPDATED_ID, nb
                   .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                  .setContentTitle("تم تحديث LASMER GAMING")
+                  .setContentTitle("تم تحديث حومتنا")
                   .setContentText("النسخة الجديدة 1." + BuildConfig.VERSION_CODE + " جاهزة — اضغط باش ترجع للعبة!")
                   .setAutoCancel(true)
                   .setContentIntent(pi)
@@ -514,7 +514,7 @@ jobs:
                 File oldFile = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Rami-LASMER-update.apk");
                 if (oldFile.exists()) oldFile.delete();
                 DownloadManager.Request req = new DownloadManager.Request(Uri.parse(APK_URL));
-                req.setTitle("تحديث LASMER GAMING");
+                req.setTitle("تحديث حومتنا");
                 req.setDescription("جاري تنزيل التحديث الجديد...");
                 req.setMimeType("application/vnd.android.package-archive");
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
@@ -742,7 +742,7 @@ jobs:
                   n = new android.app.Notification.Builder(MainActivity.this, "turn");
                 } else n = new android.app.Notification.Builder(MainActivity.this);
                 Intent open = new Intent(MainActivity.this, MainActivity.class);
-                m.notify(1, n.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("LASMER GAMING").setContentText("جا دورك!").setAutoCancel(true)
+                m.notify(1, n.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("حومتنا").setContentText("جا دورك!").setAutoCancel(true)
                   .setContentIntent(android.app.PendingIntent.getActivity(MainActivity.this, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE)).build());
               }
             }
@@ -815,4 +815,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag --repo ${{ github.repository }} || true
-          gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "LASMER GAMING" --notes "build ${{ github.run_number }}"
+          gh release create latest Rami-LASMER.apk --repo ${{ github.repository }} --title "حومتنا" --notes "build ${{ github.run_number }}"

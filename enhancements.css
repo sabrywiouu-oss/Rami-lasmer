@@ -1,4 +1,4 @@
-/* LASMER Community enhancements v2 */
+/* حومتنا enhancements v2 */
 :root{--gold:#d9ab55;--gold-hi:#f3d58a;--gold-dk:#8a6320;--navy:#0e1a30;--navy-dk:#091224;--panel:#17223c;--panel-hi:#263452;--line:#7d7468;--purple:#6d2f86;--purple-dk:#3c1b63;--teal:#176273;--teal-dk:#113a55;--danger:#8c273e;--danger-dk:#4a1426;--muted:#c8bfa6;--glass:rgba(14,26,48,.92)}
 #home{gap:10px;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 #home .lg{width:76px;height:76px;border:3px solid var(--gold);box-shadow:0 0 0 4px #d9ab5533,0 8px 24px #0008}
@@ -55,7 +55,7 @@ body #sp .bt{flex:none;min-height:46px;padding:0 18px;border-radius:14px;border:
 /* نوقف الأنيميشن لي تحت الصفحات المفتوحة */
 html.cov #home .mn .si::before,html.cov #home .an1,html.cov #home .lg{animation-play-state:paused!important}
 
-/* LASMER logo square: التصميم الجديد مربّع بزوايا مدوّرة، موش دايرة */
+/* حومتنا logo square: التصميم الجديد مربّع بزوايا مدوّرة، موش دايرة */
 .lg,#spl img,img.an1{border-radius:22%!important;object-fit:contain!important;border-color:transparent!important}
 #spl img{border:0!important}
 .hd img{border-radius:22%!important;object-fit:contain!important}
@@ -314,7 +314,7 @@ body.cb-noir .cd.b{background:repeating-linear-gradient(135deg,#232329 0 .32em,#
 .hv.pill.bar{gap:10px}
 .hv.pill.bar>span{display:inline-flex;align-items:center;gap:4px}
 
-/* ===== متجر LASMER الاحترافي الفاخر (شعار دوّار + بطاقات ندرة + كوارط مصمّمة) ===== */
+/* ===== متجر حومتنا الاحترافي الفاخر (شعار دوّار + بطاقات ندرة + كوارط مصمّمة) ===== */
 @keyframes lxSpin{to{transform:rotate(360deg)}}
 @keyframes lxSpinRev{to{transform:rotate(-360deg)}}
 @keyframes lxSheen{0%{transform:translateX(-140%) skewX(-22deg)}100%{transform:translateX(220%) skewX(-22deg)}}

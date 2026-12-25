@@ -411,7 +411,7 @@ drop function if exists public.rl_admin_broadcast_coins(text, int, text);
 create or replace function public.rl_admin_broadcast_coins(
   p_key     text,
   p_coins   int,
-  p_message text default 'هدية من إدارة LASMER'
+  p_message text default 'هدية من إدارة حومتنا'
 )
 returns jsonb
 language plpgsql
@@ -421,7 +421,7 @@ as $$
 declare
   v_auth  text;
   v_coins int  := greatest(1, least(coalesce(p_coins, 0), 50000));
-  v_msg   text := left(btrim(coalesce(p_message, 'هدية من إدارة LASMER')), 180);
+  v_msg   text := left(btrim(coalesce(p_message, 'هدية من إدارة حومتنا')), 180);
   v_cnt   int  := 0;
 begin
   v_auth := public.rl_admin_auth_status(p_key);
