@@ -199,4 +199,51 @@ test('online act preserves bought card missing from ord and clears stale selecti
   assert.deepEqual(Array.from(laid.hand),[100,101]);
 });
 
+test('reconnect receives start settings, pics, and stale secret card IDs do not cause instant permanent ban',()=>{
+  const first=socket(),second=socket(),reconnected=socket();
+  const key1='sync-pic-player-key-with-at-least-thirty-two-characters';
+  const key2='second-sync-pic-player-key-with-at-least-thirty-two-chars';
+  const id1=crypto.createHash('sha256').update(key1).digest('hex').slice(0,16);
+  const code=String(1000+Math.floor(Math.random()*9000));
+  const tinyJpeg='data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 
+  game.join(first,{code,key:key1,name:'First',create:{n:2,target:501,mane:71,zlaa:true,fav:true}},'127.0.0.1');
+  game.join(second,{code,key:key2,name:'Second'},'127.0.0.1');
+  game.message(first,{t:'pic',pic:tinyJpeg});
+  game.message(first,{t:'go'});
+
+  // Grab an opponent card id not visible to seat 0 via engine check on a secret id from seat 1's view
+  const secondState=JSON.parse(second.messages.filter(x=>x.k==='d'&&x.d.t==='state').at(-1).d.st);
+  const secretCardId=secondState.P[1].hand.find(c=>c.id>=0).id;
+  game.message(first,{t:'act',a:{k:'c',t:'m',i:0,sel:[secretCardId]}});
+  assert.equal(game.isBanned(id1),false);
+
+  game.leave(first);
+  assert.equal(first.R,null);
+  const secondMsgCount=second.messages.length;
+  game.join(reconnected,{code,key:key1,name:'First'},'127.0.0.1');
+  const startMsg=reconnected.messages.find(x=>x.k==='d'&&x.d.t==='start');
+  assert.ok(startMsg&&startMsg.d.S&&startMsg.d.S.target===501&&startMsg.d.S.zlaa===true);
+  const picsMsg=reconnected.messages.find(x=>x.k==='d'&&x.d.t==='pics');
+  assert.ok(picsMsg&&picsMsg.d.pics[id1]===tinyJpeg);
+  assert.equal(second.messages.slice(secondMsgCount).some(x=>x.k==='d'&&x.d.t==='lobby'),false);
+
+  game.leave(reconnected);
+  game.leave(second);
+});
+
+test('leaving an unstarted lobby frees the room code and clears socket room reference',()=>{
+  const first=socket(),second=socket();
+  const key1='lobby-free-first-key-with-at-least-thirty-two-characters';
+  const key2='lobby-free-second-key-with-at-least-thirty-two-characters';
+  const code=String(1000+Math.floor(Math.random()*9000));
+
+  game.join(first,{code,key:key1,name:'First',create:{n:2,target:201,mane:51}},'127.0.0.1');
+  assert.ok(first.R);
+  game.leave(first);
+  assert.equal(first.R,null);
+
+  // Joining the emptied room code without create should report not found
+  game.join(second,{code,key:key2,name:'Second'},'127.0.0.1');
+  assert.ok(second.messages.some(x=>x.k==='d'&&x.d.t==='err'));
+});

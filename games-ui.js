@@ -238,13 +238,17 @@ function unoCardHtml(card) {
 }
 
 // ====== إدارة WebSocket للألعاب الإضافية (منفصل تماماً عن غرفة الرامي) ======
-let ws = null, wsReady = false, wsQueue = [], active = null;
+let ws = null, wsReady = false, wsQueue = [], active = null, rcTmr = null;
 function ensureWs() {
   if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
   const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
   ws = new WebSocket(proto + location.host);
   ws.onopen = () => {
     wsReady = true;
+    clearTimeout(rcTmr); rcTmr = null;
+    if (active && active.online && active.code && !wsQueue.some(p => p && p.d && (p.d.t === 'join' || p.d.t === 'quick'))) {
+      try { ws.send(JSON.stringify({ k: 'xgame', g: active.game, d: { t: 'join', key: getKey(), name: myName(), code: active.code } })); } catch (_) {}
+    }
     while (wsQueue.length) { try { ws.send(JSON.stringify(wsQueue.shift())); } catch (_) {} }
   };
   ws.onmessage = ev => {
@@ -253,7 +257,13 @@ function ensureWs() {
       onNet(m.g, m.d);
     }
   };
-  ws.onclose = () => { wsReady = false; };
+  ws.onclose = () => {
+    wsReady = false;
+    if (active && active.online && active.code && !rcTmr) {
+      say('انقطع الاتصال — جاري إعادة الدخول...');
+      rcTmr = setTimeout(() => { rcTmr = null; if (active && active.online && active.code) ensureWs(); }, 1500);
+    }
+  };
   ws.onerror = () => { wsReady = false; };
 }
 function sendNet(game, data) {
@@ -262,6 +272,7 @@ function sendNet(game, data) {
   if (ws && ws.readyState === 1) {
     try { ws.send(JSON.stringify(pkt)); } catch (_) {}
   } else {
+    if (wsQueue.length > 20) wsQueue.shift();
     wsQueue.push(pkt);
   }
 }
@@ -495,8 +506,10 @@ const oppPosClass = (idx, total) => {
   return idx === 0 ? 'pos-right' : idx === 1 ? 'pos-top' : 'pos-left';
 };
 const closeAll = () => {
-  clearTimers(); closeSub();
-  if (active && active.online) sendNet(active.game, { t: 'leave' });
+  clearTimers(); clearTimeout(rcTmr); rcTmr = null; wsQueue = []; closeSub();
+  if (active && active.online && ws && ws.readyState === 1) {
+    try { ws.send(JSON.stringify({ k: 'xgame', g: active.game, d: { t: 'leave' } })); } catch (_) {}
+  }
   active = null;
   setLand(false);
   if (ov) { ov.remove(); ov = null; }
@@ -687,14 +700,23 @@ function onNet(game, d) {
   if (d.t === 'banned') { say(d.reason || 'حسابك محظور'); closeAll(); return; }
   if (d.t === 'you') { active.myId = d.id; active.code = d.code; return; }
   if (d.t === 'lobby') { active.lobby = d; renderLobby(); return; }
-  if (d.t === 'start') { closeSub(); mountBoard(); return; }
+  if (d.t === 'start') { recordedSig = ''; closeSub(); mountBoard(); return; }
   if (d.t === 'state') {
+    const prev = active.st;
+    const isNewSeq = !prev || prev.seq !== d.st.seq;
     active.st = d.st; active.remMs = d.remaining || 0; active.deadline = Date.now() + active.remMs;
-    closeSub();
+    const keepModal = subOv && prev && !d.st.roundOver && !d.st.over && (
+      subOv.querySelector('#xg-rclose') ||
+      ((subOv.querySelector('#xg-cap-x') || subOv.querySelector('#xg-col-x')) && d.st.turn === prev.turn)
+    );
+    if (!keepModal) closeSub();
     if (!ov) mountBoard();
     renderBoard();
-    if (d.st.lastPlay && d.st.lastPlay.chkobba) flash('شكبة!');
-    if (d.st.lastPlay && d.st.lastPlay.action === 'uno') flash('أونو!');
+    if (isNewSeq && d.st.lastPlay) {
+      if (d.st.lastPlay.chkobba) flash('شكبة!');
+      if (d.st.lastPlay.action === 'uno') flash('أونو!');
+      if (d.st.lastPlay.action === 'catch') flash('قفشتو! +2');
+    }
     if (d.st.roundOver || d.st.over) showRoundModal();
     if (d.st.over) recordResultOnce(d.st);
     return;
@@ -857,7 +879,7 @@ function showRoundModal() {
   el.querySelector('#xg-next').onclick = () => {
     closeSub();
     if (active.online) {
-      sendNet(active.game, { t: st.over ? 'rematch' : 'next' });
+      sendNet(active.game, st.over ? { t: 'rematch' } : { t: 'next', seq: st.seq });
     } else if (st.over) {
       recordedSig = '';
       const cfg = active.game === 'chkobba'
@@ -928,7 +950,7 @@ function renderBoard() {
           return `<div class="xg-opp ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
             <div class="xg-opp-hd">
               <div class="av">${esc(p.name[0])}</div>
-              <div class="meta"><b>${esc(p.name)}</b><small>شكبة: ${st.chkobbas[p.seat]} · ${cnt} ورقة</small></div>
+              <div class="meta"><b>${esc(p.name)}</b><small>شكبة: ${st.chkobbas[p.seat]} · ${cnt} ورقة${active.online && p.online === false ? ' · منقطع' : ''}</small></div>
             </div>
             ${oppCardsHtml(cnt, 'chkobba')}
           </div>`;
@@ -972,7 +994,7 @@ function renderBoard() {
           return `<div class="xg-opp ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
             <div class="xg-opp-hd">
               <div class="av">${esc(p.name[0])}</div>
-              <div class="meta"><b>${esc(p.name)}</b><small>${cnt} ${cnt === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[p.seat] ? ' · أونو!' : ''}</small></div>
+              <div class="meta"><b>${esc(p.name)}</b><small>${cnt} ${cnt === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[p.seat] ? ' · أونو!' : ''}${active.online && p.online === false ? ' · منقطع' : ''}</small></div>
             </div>
             ${oppCardsHtml(cnt, 'uno')}
             ${canCatch ? `<button type="button" class="xg-catch" data-catch="${p.seat}">أونو!</button>` : ''}

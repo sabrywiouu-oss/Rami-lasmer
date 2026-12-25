@@ -106,3 +106,40 @@ test('uno handles stacking +2, wild color choice, UNO call, and hidden hands', (
   assert.equal(uno.catchUno(st, 0, 1).ok, true);
   assert.equal(st.hands[1].length, 3);
 });
+
+test('online extra-game server validates cardId integers and deduplicates round-next by seq', () => {
+  const gamesExtra = require('../games-extra');
+  const makeSock = () => ({
+    readyState: 1,
+    messages: [],
+    send(msg) { this.messages.push(JSON.parse(msg)); },
+    close() { this.readyState = 3; }
+  });
+  const s1 = makeSock(), s2 = makeSock();
+  const code = String(1000 + Math.floor(Math.random() * 9000));
+  const k1 = 'extra-first-key-with-at-least-thirty-two-characters-ok';
+  const k2 = 'extra-second-key-with-at-least-thirty-two-characters-ok';
+
+  gamesExtra.message(s1, 'chkobba', { t: 'join', code, key: k1, name: 'A', create: { n: 2, target: 11 } }, '127.0.0.1', () => false);
+  const assignedCode = s1.messages.find(m => m.d && m.d.t === 'you').d.code;
+  gamesExtra.message(s2, 'chkobba', { t: 'join', code: assignedCode, key: k2, name: 'B' }, '127.0.0.1', () => false);
+  gamesExtra.message(s1, 'chkobba', { t: 'go' }, '127.0.0.1', () => false);
+
+  const countBefore = s1.messages.length;
+  gamesExtra.message(s1, 'chkobba', { t: 'play', cardId: 'not-a-number' }, '127.0.0.1', () => false);
+  assert.equal(s1.messages.length, countBefore);
+
+  // Force roundOver state to verify seq dedup on next
+  const R = s1.XR;
+  R.st.roundOver = true;
+  R.st.over = false;
+  R.st.seq = 10;
+  gamesExtra.message(s1, 'chkobba', { t: 'next', seq: 9 }, '127.0.0.1', () => false);
+  assert.equal(R.st.roundOver, true);
+  gamesExtra.message(s2, 'chkobba', { t: 'next', seq: 10 }, '127.0.0.1', () => false);
+  assert.equal(R.st.roundOver, false);
+
+  gamesExtra.leave(s1);
+  gamesExtra.leave(s2);
+});
+

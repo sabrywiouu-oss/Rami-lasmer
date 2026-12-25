@@ -215,13 +215,14 @@ const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب 
 const mk=window.mkRoom, jr=window.joinRoom;
 window.mkRoom=(...a)=>net()&&mk(...a);
 window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
-const b=document.createElement('button');b.className='bt';
+if(!document.getElementById('rl-rejoin-btn')){
+const b=document.createElement('button');b.id='rl-rejoin-btn';b.className='bt';
 b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';
 document.body.appendChild(b);
 setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(e){}
-if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
-const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
-if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000);
+if(ONL&&!HOST&&RC&&l){l.c=RC;l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
+const show=l&&/^\d{4}$/.test(String(l.c||''))&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
+if(show){b.textContent='🔄 ارجع للغرفة '+l.c;b.onclick=()=>joinRoom(l.c)}},1000)}
 })();
 
 // الواجهة الجديدة والأصحاب
@@ -233,6 +234,7 @@ let friends=load('friends',{}),reqs={},on={},found=[],ws,view='';
 const name=()=>{try{const p=load('lasmer_profile_v2',{})||{};return String((document.querySelector('#hn')&&document.querySelector('#hn').value)||(typeof S!=='undefined'&&S.name)||localStorage.rnm||p.name||'').trim().slice(0,20)}catch(_){return ''}};
 const send=m=>ws&&ws.readyState==1&&ws.send(JSON.stringify(m));
 const hello=()=>{if(name()){send({k:'me',key,name:name()});send({k:'who',ids:Object.keys(friends)})}};
+let _lastHn='';setInterval(()=>{const n=name();if(n&&n!==_lastHn){_lastHn=n;hello()}},3000);
 function connect(){ws=new WebSocket(location.origin.replace('http','ws'));ws.onopen=hello;ws.onclose=()=>{on={};setTimeout(connect,4000)};
 ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
 if(m.k=='req'){if(!friends[m.id]){reqs[m.id]=m.name;toast('📩 طلب صداقة من '+m.name)}}
@@ -257,7 +259,7 @@ for(const i in reqs)row(reqs[i],[['قبول',()=>send({k:'acc',to:i})],['رفض'
 $$('h3','fr-h','',list).innerHTML=_ri('users',16)+' أصحابي';if(!Object.keys(friends).length)$$('div','fr-e','ما زلت ما زدتش حتى صاحب، لوّج على اسم صاحبك',list);
 for(const i in friends){const mt=window.RLMATES&&window.RLMATES[i],isOn=!!(on[i]||(mt&&mt.online)),rm=mt&&/^\d{4}$/.test(String(mt.room||''))?String(mt.room):'';
 row(_ri(isOn?'dotOn':'dotOff',12)+' '+String(friends[i]||'').replace(/[&<>]/g,''),[...(rm?[['ادخل لغرفتو',()=>{sp.style.display='none';view='';joinRoom(rm)}]]:[]),...(on[i]?[['استدعي',()=>invite(i)]]:[]),['',()=>{sp.style.display='none';view='';if(window.RLBOARD&&RLBOARD.openTransfer)RLBOARD.openTransfer(i,friends[i],'')},'gf'],['',()=>{delete friends[i];save('friends',friends);draw()},'dl']],1)}}
-function invite(to){if(!ONL)mkRoom();let n=0;const t=setInterval(()=>{if(ONL&&RC){clearInterval(t);send({k:'inv',to,code:RC});toast('تبعثت الدعوة، الكود '+RC);sp.style.display='none';view=''}else if(++n>40)clearInterval(t)},250)}
+function invite(to){if(!ONL)mkRoom();let n=0;const t=setInterval(()=>{if(ONL&&RC&&window.__RC_OK){clearInterval(t);send({k:'inv',to,code:RC});toast('تبعثت الدعوة، الكود '+RC);sp.style.display='none';view=''}else if(++n>40)clearInterval(t)},250)}
 function invited(m){const d=$$('div','sr','',document.body);d.style.cssText='position:fixed;top:14px;left:12px;right:12px;max-width:440px;margin:0 auto;z-index:600;display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:16px;border:2px solid #d9ab55;background:linear-gradient(160deg,#263452f7,#121b31f7);box-shadow:0 10px 28px #000a;color:#fff;direction:rtl';$$('span','',m.name+' يستدعي فيك على طرح',d).style.cssText='flex:1;font:700 14px Rubik,sans-serif';
 const ok=$$('button','','ادخل',d);ok.style.cssText='padding:8px 14px;border-radius:10px;border:1.5px solid #b877dd;background:linear-gradient(120deg,#6d2f86,#3c1b63);color:#fff;font:700 13px Rubik,sans-serif;cursor:pointer';ok.onclick=()=>{d.remove();if(G||ONL)return toast('اخرج من الطرح الحالي أول');sp.style.display='none';view='';joinRoom(m.code)};const no=$$('button','','لا',d);no.style.cssText='padding:8px 12px;border-radius:10px;border:1.5px solid #7d7468;background:#17223c;color:#fff;font:700 13px Rubik,sans-serif;cursor:pointer';no.onclick=()=>d.remove();setTimeout(()=>d.remove(),30000)}
 const card=$$('div','','',sx);card.style.cssText='direction:ltr;width:100%;display:flex;justify-content:space-between;align-items:center';

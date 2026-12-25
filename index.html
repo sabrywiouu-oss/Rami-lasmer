@@ -668,9 +668,9 @@ const cl=s=>String(s||'').replace(/[<>&"']/g,'').slice(0,12),sn=v=>{S.name=cl(v)
 const ser=()=>JSON.stringify(G,(k,v)=>{if((k=='by'||k=='o'||k=='tkBy')&&v&&v.hand)return{__p:G.P.indexOf(v)};if(k=='sel')return 0;if(k=='vote')return v?{by:v.by,ok:v.ok,s:v.s}:0;return v});
 function rev(o,P){if(o&&typeof o=='object')for(const k in o){const v=o[k];if(v&&v.__p!==undefined)o[k]=P[v.__p];else rev(v,P)}}
 function sync(){if(!ONL||!HOST||!G||!ST)return;clearTimeout(sy);sy=setTimeout(()=>bc({t:'state',st:ser()}),60)}
-function recv(j){const o=G,g=JSON.parse(j);rev(g,g.P);g.sel=o&&o.sel||new Set();if(o&&o.P[MY]&&g.P[MY])g.P[MY].ord=o.P[MY].ord;S={...g.S,name:S.name,table:S.table};if(g.tm){if(LTN<0)LTN=g.tm.n;else if(g.tm.n>LTN){LTN=g.tm.n;const mm=g.tm.m.filter(x=>x.all||g.tm.to==MY).map(x=>x.t);if(mm.length)toast(mm.join(' — '))}}else if(LTN<0)LTN=0;G=g;$('#mo').innerHTML=g.mod?`<div class="md"><div class="mc">${g.mod}</div></div>`:'';render()}
-function stopRoom(){if(!ONL)return;LTN=-1;try{if(HOST)bc({t:'end'})}catch(e){}try{HC&&HC.close()}catch(e){}try{PEER&&PEER.destroy()}catch(e){}PEER=null;CONNS=[];HC=null;PL=[];ONL=0;HOST=1;MY=0;RC=null;ST=0;G=null;$('#mo').innerHTML=''}
-function home(){stopRoom();G=null;document.body.classList.remove('ing');modal('');$('#hn').value=S.name;$('#home').style.display='flex'}
+function recv(j){const o=G,g=JSON.parse(j);rev(g,g.P);const nr=!o||o.dealer!==g.dealer||g.tn<o.tn||(o.over&&!g.over);const myH=g.P[MY]&&Array.isArray(g.P[MY].hand)?new Set(g.P[MY].hand.map(c=>c.id)):new Set();g.sel=(!nr&&!g.over&&g.phase==='play'&&o&&o.sel)?new Set([...o.sel].filter(i=>myH.has(i))):new Set();if(!nr&&o&&o.P[MY]&&g.P[MY]&&Array.isArray(o.P[MY].ord))g.P[MY].ord=o.P[MY].ord;S={...g.S,name:S.name,table:S.table};if(g.tm){if(LTN<0||g.tm.n<LTN)LTN=0;if(g.tm.n>LTN){LTN=g.tm.n;const mm=g.tm.m.filter(x=>x.all||g.tm.to==MY).map(x=>x.t);if(mm.length)toast(mm.join(' — '))}}else if(LTN<0)LTN=0;G=g;$('#mo').innerHTML=g.mod?`<div class="md"><div class="mc">${g.mod}</div></div>`:'';render()}
+function stopRoom(){if(!ONL)return;endV();LTN=-1;RM=0;QP=0;OWN='';SEATS=[];LT={};window.__RC_OK=0;try{if(HOST)bc({t:'end'})}catch(e){}try{HC&&HC.close()}catch(e){}try{PEER&&PEER.destroy()}catch(e){}PEER=null;CONNS=[];HC=null;PL=[];ONL=0;HOST=1;MY=0;RC=null;ST=0;G=null;$('#mo').innerHTML=''}
+function home(){try{localStorage.removeItem('last')}catch(_){}stopRoom();G=null;document.body.classList.remove('ing');modal('');$('#hn').value=S.name;$('#home').style.display='flex'}
 function hideHome(){$('#home').style.display='none'}
 function tbGrid(){return `<div class="tg">${T.map((x,i)=>`<div class="sw2${S.table==i?' on':''}" onclick="setTbl(${i})"><div class="pv" style="background:${x[1]};border-color:${x[2]}"><span>♠ ♥</span></div><b>${x[0]}</b></div>`).join('')}</div>`}
 function setTbl(i){S.table=i;try{localStorage.tbl=i}catch(e){}if(G){render();themes()}else setup()}
@@ -696,10 +696,10 @@ bc({t:'lobby',pl:PL,S});if(ST&&G){conn.send({t:'start',seats:SEATS});conn.send({
 else if(m.t=='act'&&conn.uid){const a=m.a||{};a.uid=conn.uid;if(G&&ST&&a.seat>0&&a.seat<G.P.length&&SEATS[a.seat]===conn.uid)run(a)}});
 conn.on('close',()=>{if(conn.uid&&CONNS.includes(conn)){CONNS=CONNS.filter(c=>c!==conn);if(!ST){PL=PL.filter(x=>x.id!=conn.uid);bc({t:'lobby',pl:PL,S});lobby()}}})}
 function guestMsg(m){if(!m||!ONL||HOST)return;
-if(m.t=='you'){UID=m.id;if(m.code)RC=m.code}
+if(m.t=='you'){UID=m.id;if(m.code)RC=m.code;window.__RC_OK=1;try{const l=JSON.parse(localStorage.getItem('last'));if(l&&RC)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))}catch(_){}}
 else if(m.t=='lobby'){OWN=m.own;QP=!!m.quick;PL=m.pl||[];S={...S,...m.S,mode:'room',name:S.name};if(!ST)lobby()}
-else if(m.t=='err'){toast(m.m);home()}
-else if(m.t=='start'){SEATS=m.seats||[];ST=1;RM=0;hideHome();$('#mo').innerHTML=''}
+else if(m.t=='err'){if(/ما لقيناهاش|بدات|مليانة/.test(String(m.m||'')))try{localStorage.removeItem('last')}catch(_){}toast(m.m);home()}
+else if(m.t=='start'){SEATS=m.seats||[];if(m.S)S={...S,...m.S,mode:'room',name:S.name};ST=1;RM=0;LTN=-1;G=null;hideHome();$('#mo').innerHTML=''}
 else if(m.t=='rematch'){const st=$('#rm-st'),bt=$('#rm-bt'),ids=Array.isArray(m.ids)?m.ids:[];if(st)st.textContent='جاهزين للإعادة: '+m.votes+'/'+m.need;if(bt&&ids.includes(UID)){bt.disabled=true;bt.innerHTML=RLI('clock',15)+' نستناو الباقي...'}}
 else if(m.t=='state'){const i=SEATS.indexOf(UID);if(i<0)return;ST=1;MY=i;recv(m.st)}
 else if(m.t=='end'){toast('الهوست خرج من الغرفة');home()}}
@@ -715,16 +715,16 @@ cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انق�
 pe.on('error',e=>console.error(e));cn.send({t:'quick',code:'0000',key:KEY(),name:S.name||'لاعب',S:{n:S.n||4,target:S.target||501,mane:S.mane||71,zlaa:!!S.zlaa,fav:!!S.fav}})}
 function rematch(){if(!ONL)return startBot();if(RM)return;RM=1;const bt=$('#rm-bt'),st=$('#rm-st');if(bt){bt.disabled=true;bt.innerHTML=RLI('clock',15)+' نستناو الباقي...'}if(st)st.textContent='بعثنا طلب إعادة اللعب...';if(HC&&HC.open)HC.send({t:'rematch'});else toast('انقطع الاتصال')}
 async function joinRoom(c){c=String(c||'').trim();if(!window.Peer)return toast('مكتبة الاتصال ما تحملتش — تأكد من الانترنت');if(!/^\d{4}$/.test(c))return toast('الكود 4 أرقام');
-toast('نتّصل...');let pe=null,cn=null;
+stopRoom();toast('نتّصل...');let pe=null,cn=null;
 try{pe=await new Promise((ok,ko)=>{let op=0;const p=new Peer(ICE);p.on('open',()=>{op=1;ok(p)});p.on('error',e=>{if(!op)ko(e)})});
 cn=await new Promise((ok,ko)=>{let d=0;const f=(fn,v)=>{if(!d){d=1;clearTimeout(t);fn(v)}},t=setTimeout(()=>f(ko,{type:'timeout'}),12000),x=pe.connect(PEERS+c,{reliable:true});x.on('open',()=>f(ok,x));x.on('error',e=>f(ko,e));pe.on('error',e=>f(ko,e))})}
 catch(e){try{pe&&pe.destroy()}catch(_){}return toast(e&&e.type=='peer-unavailable'?'الغرفة هذي ما لقيناهاش':e&&e.type=='timeout'?'ما نجمتش نتصل بالغرفة — جرّب مرة أخرى':'ما نجمتش ندخل — تأكد من الكود والانترنت')}
-PEER=pe;HC=cn;RC=c;ONL=1;HOST=0;ST=0;LTN=-1;PL=[];
-cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالهوست');home()}});
+PEER=pe;HC=cn;RC=c;ONL=1;HOST=0;ST=0;LTN=-1;PL=[];window.__RC_OK=0;
+cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالهوست');stopRoom();G=null;document.body.classList.remove('ing');modal('');$('#hn').value=S.name;$('#home').style.display='flex'}});
 pe.on('error',e=>console.error(e));cn.send({t:'join',code:c,key:KEY(),create:MK,name:S.name||'لاعب'})}
 function startOnline(){if(PL.length<2)return toast('لازمك لاعب زيادة');HC&&HC.send({t:'go'})}
 function newGame(L){hideHome();G={P:L.map(x=>({name:x.name,score:0,hand:[],pend:[],melded:0,bot:x.bot})),S:{...S},dealer:-1,vote:0,chat:[],sel:new Set()};deal(1)}
-function deal(q){const n=G.P.length;G.tn=0;G.tkM=0;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.pick=0;G.tookD=null;G.sel=new Set();
+function deal(q){endV();const n=G.P.length;G.tn=0;G.tkM=0;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.pick=0;G.tookD=null;G.sel=new Set();
 G.dealer=(G.dealer+1)%n;G.turn=G.dealer;G.phase='play';G.P.forEach(p=>{p.hand=[];p.melded=0;p.pend=[];p.ord=0});
 // توزيع بالدور: صاحب الدور 3 أوراق والباقي ورقتين ورقتين، ثم ورقتين لكل واحد حتى 14 (وصاحب الدور 15)
 for(let r=0;r<7;r++)for(let k=0;k<n;k++)G.P[(G.turn+k)%n].hand.push(...G.stock.splice(0,r==0&&k==0?3:2));
@@ -790,7 +790,7 @@ function fresh(p){if(!p.melded&&p.pend.length&&!p.hand.length&&!commit(p))return
 if(!h.length){endR(p,null,0);return 1}
 const o=G.P.filter(q=>q!==p);if(o.length==1||p.bot)endR(p,o[Math.random()*o.length|0],h.length);else{G.over=1;G.pick={w:G.P.indexOf(p),n:h.length};render()}return 1}
 function fv(t){const k=G.pick;if(!k||MY!=k.w||t==k.w||!G.P[t])return;G.pick=0;endR(G.P[k.w],G.P[t],k.n)}
-function endR(w,tg,nj){if(G.mod)return;G.over=1;const L=[];modal('');
+function endR(w,tg,nj){if(G.mod)return;endV();G.over=1;const L=[];modal('');
 if(S.zlaa&&G.tookD!=null&&G.tkBy&&G.tkBy!==w&&G.melds.some(m=>m.cs.some(x=>x.id==G.tookD))){G.tkBy.score+=100;L.push(`${G.tkBy.name}: +100 زلعة`)}
 const d=-20-20*nj;w.score+=d;L.push(`${w.name}: ${d} فرشة`);if(tg){tg.score+=100*nj;L.push(`${tg.name}: +${100*nj} جوكر مفضّل عليه`)}
 G.P.forEach(p=>{if(p===w)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];const h=p.melded?p.hand.reduce((a,c)=>a+(c.r?val(c.r):100),0):100;p.score+=h;L.push(`${p.name}: +${h} (${p.melded?'وراق في الكف':'ما منعش'})`)});
@@ -803,7 +803,7 @@ else if(t=='m'&&G.phase=='play'){const s=[...G.sel];{const c0=p.hand.find(x=>x.i
 if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];const y=c&&m&&ply(m,c);if(y){m.cs=y.cs;p.hand=p.hand.filter(x=>x!==c);if(y.j)p.hand.push(y.j);G.sel.clear();render();if(y.j)toast('هزيت الجوكر');else if(m.cs.some(x=>!x.r)&&!pos(m.cs)&&m.cs.filter(x=>x.r).length>=2)toast('الجوكر مسكّر: كمّل كل الأنواع الناقصة (المسكر) باش تهزو');fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast(s.length==1&&!p.melded?'كمّل المنعة ('+req()+') قبل ما تبلّص':'اختار ورقة وحدة')}
 render()}
 function run(a){const m=MY,s=G.sel,own=a.seat==m,pq=TQ;TQ=[];MY=a.seat;G.sel=new Set((a.sel||[]).map(Number));const F={c:()=>tap(a.t,a.i),nz,mn,un,dis,reqF,vok,rej,fv:()=>fv(+a.t),dl:()=>G.over&&!G.pick&&deal(1)};try{if(Object.prototype.hasOwnProperty.call(F,a.k))F[a.k]()}finally{const q=TQ;TQ=pq;MY=m;if(!own)G.sel=s;if(q.length&&ONL&&HOST)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:a.seat,m:q};render()}}
-function act(a){if(!G)return;const ord=Array.isArray(me().ord)?me().ord:[];a.sel=[...ord.filter(i=>G.sel.has(i)),...[...G.sel].filter(i=>!ord.includes(i))].filter(Number.isInteger);a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}
+function act(a){if(!G)return;const p=me(),ord=Array.isArray(p&&p.ord)?p.ord:[],hIds=new Set(((p&&p.hand)||[]).map(c=>c.id));a.sel=[...ord.filter(i=>G.sel.has(i)&&hIds.has(i)),...[...G.sel].filter(i=>!ord.includes(i)&&hIds.has(i))].filter(Number.isInteger);a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}
 document.addEventListener('click',e=>{if(nc||!G||G.over||G.turn!=MY)return;const t=e.target.closest('[data-i],#stk,#dsc,[data-m]');if(!t)return;
 if(t.dataset.i!=null){if(G.phase=='play'){const i=+t.dataset.i,now=Date.now();if(LT.i===i&&now-LT.t<500&&!t.classList.contains('gr')){LT={};G.sel=new Set([i]);act({k:'dis'});return}LT={i,t:now};G.sel.has(i)?G.sel.delete(i):G.sel.add(i);render()}return}
 act({k:'c',t:t.id||'m',i:t.dataset.m!=null?+t.dataset.m:t.dataset.m})});
@@ -811,7 +811,7 @@ function nz(){const p=me();if(!G||G.turn!=MY||G.phase!='play'||G.over)return;let
 if(!p.melded&&G.tn<G.P.length)return toast('المنعة تبدا من الدورة الثانية');p.hand=p.hand.filter(c=>!cs.includes(c));G.sel.clear();cs=srm(cs);p.melded?G.melds.push({cs,o:p}):p.pend.push({cs,pts:t});render();fresh(p)}
 function mn(){const p=me();if(G.turn!=MY||!p.pend.length)return;if(commit(p))toast('منعة '+G.maxM);render();fresh(p)}
 function un(){const p=me();if(G.turn!=MY)return;p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];render()}
-function dis(){const p=me();if(G.turn!=MY||G.phase!='play'||G.over)return;if(G.sel.size!=1)return toast('اختار ورقة وحدة باش تطيّشها');const c=p.hand.find(x=>G.sel.has(x.id));G.sel.clear();if(!endTurn(p,c))render()}
+function dis(){const p=me();if(G.turn!=MY||G.phase!='play'||G.over)return;if(G.sel.size!=1)return toast('اختار ورقة وحدة باش تطيّشها');const c=p.hand.find(x=>G.sel.has(x.id));if(!c){G.sel.clear();return toast('اختار ورقة وحدة باش تطيّشها')}G.sel.clear();if(!endTurn(p,c))render()}
 function endV(){const v=G.vote;if(v){clearTimeout(v.t);clearInterval(v.i)}G.vote=0}
 function reqF(){if(!G||G.over)return;if(!ONL){toast('فريش!');G.dealer=(G.dealer+G.P.length-1)%G.P.length;deal();return}if(G.vote)return toast('فما طلب فريش جاري');const v=G.vote={by:MY,ok:[MY],s:30};
 v.i=setInterval(()=>{if(G&&G.vote===v){v.s--;render()}else clearInterval(v.i)},1000);v.t=setTimeout(()=>{if(G&&G.vote===v){endV();toast('30 ثانية وفات — نكملو');render()}},30000);render()}
@@ -828,11 +828,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[onclick]');if(b
 function fs(){const d=document,e=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}const r=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>toast('الشاشة الكاملة ما خدمتش في المتصفح هذا'))}
 function srt(k){const p=me();p.ord=[...p.hand].sort(k=='s'?(a,b)=>(a.r?a.s:9)-(b.r?b.s:9)||a.r-b.r:(a,b)=>(a.r||99)-(b.r||99)||a.s-b.s).map(c=>c.id);render()}
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('#hand .cd');if(!el||!G||G.over)return;const r=el.getBoundingClientRect();D={el,sx:e.clientX,sy:e.clientY,ox:e.clientX-r.left-r.width/2,on:0}});
-document.addEventListener('pointermove',e=>{if(!D)return;const h=$('#hand'),el=D.el;if(!el.isConnected||el.parentNode!==h){D=null;return}if(!D.on){if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)<14)return;D.on=1;el.classList.add('dg')}
+document.addEventListener('pointermove',e=>{if(!D)return;if(!G||G.over){D=null;return}const h=$('#hand'),el=D.el;if(!el.isConnected||el.parentNode!==h){D=null;return}if(!D.on){if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)<14)return;D.on=1;el.classList.add('dg')}
 el.style.transform='';let ref=null;for(const x of [...h.children].filter(x=>x!==el)){const r=x.getBoundingClientRect();if(e.clientX-D.ox<r.left+r.width/2){ref=x;break}}
 if(ref!==el.nextSibling)h.insertBefore(el,ref);const r=el.getBoundingClientRect();el.style.transform=`translate(${e.clientX-D.ox-r.left-r.width/2}px,${e.clientY-D.sy-14}px) scale(1.1)`});
-const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(on){$('#hand').dataset.k='';const g=e.type=='pointerup'&&document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest&&x.closest('[data-m]')).find(Boolean);
-if(g&&Number.isInteger(id)&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:+g.dataset.m});return}me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}else if(RQ){RQ=0;render()}};
+const up=e=>{if(!D)return;const on=D.on,id=+D.el.dataset.i;D=null;if(!G){RQ=0;return}if(on){$('#hand').dataset.k='';const g=e.type=='pointerup'&&document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest&&x.closest('[data-m]')).find(Boolean);
+if(g&&Number.isInteger(id)&&!G.over&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:+g.dataset.m});return}if(me())me().ord=[...new Set([...$('#hand').children].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}else if(RQ){RQ=0;render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>G&&render());
 home();
 </script><script src="/enhancements.js?v=19"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=11"></script><script src="/games-ui.js?v=6"></script><script>

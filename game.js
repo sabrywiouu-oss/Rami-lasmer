@@ -13,7 +13,7 @@ const ALLOWED_ACT_K=new Set(['c','nz','mn','un','dis','reqF','vok','rej','fv','d
 const API=`render=()=>{};hideHome=()=>{};sync=()=>{};kick=()=>{};toast=(t,all)=>{if(TQ)TQ.push({t,all})};modal=h=>{if(G&&!h)G.mod=''};ONL=1;
 const _next=next,use=(p,c)=>c.r?p.hand.filter(x=>x!==c&&x.r&&((x.r==c.r&&x.s!=c.s)||(x.s==c.s&&Math.abs(x.r-c.r)<3))).length:99;
 const worst=(p,l)=>[...l].sort((a,b)=>use(p,a)-use(p,b))[0],unpend=p=>{p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[]};
-const toss=p=>{const f=p.hand.filter(c=>!fits(c)),c=worst(p,f.length?f:p.hand);p.hand=p.hand.filter(x=>x!==c);c.by=p;G.disc.push(c)};
+const toss=p=>{if(!p||!p.hand.length)return;const f=p.hand.filter(c=>!fits(c)),c=worst(p,f.length?f:p.hand);if(!c)return;p.hand=p.hand.filter(x=>x!==c);c.by=p;G.disc.push(c)};
 next=()=>{const p=G.P[G.turn];unpend(p);while(p.hand.length>14)toss(p);_next()};
 const _AK=new Set(['c','nz','mn','un','dis','reqF','vok','rej','fv','dl','back']);
 var api={
@@ -30,17 +30,17 @@ checkCheat(seat,a){
     if(Array.isArray(G.stock))G.stock.forEach(c=>c&&typeof c.id==='number'&&secretIds.add(c.id));
     for(const v of a.sel){
       if(typeof v!=='number'||!Number.isInteger(v))return{type:'invalid_card_id',severe:false};
-      if(secretIds.has(v))return{type:'card_reveal_hack',severe:true};
+      if(secretIds.has(v))return{type:'stale_or_secret_card',severe:false};
     }
   }
   if(k==='c'&&a.t==='stk'&&a.i!=null&&Number.isFinite(+a.i)&&+a.i>0)return{type:'stock_probe',severe:true};
   return null;
 },
 act(seat,a){if(!G||(a.k=='dl'&&G.P.some(p=>p.score>=S.target)))return;run({k:String(a.k),t:String(a.t),i:a.i,sel:Array.isArray(a.sel)?a.sel.slice(0,15):[],seat})},
-auto(){if(G.pick){const w=G.pick.w;MY=w;fv((w+1)%G.P.length);return}const p=G.P[G.turn];unpend(p);if(G.phase=='draw'){drawS(p);G.phase='play'}
-const l=p.hand.filter(c=>!fits(c)&&!(G.tkM&&c.id==G.tookD));if(l.length)endTurn(p,worst(p,l));else{toss(p);next()}},
+auto(){const pq=TQ;TQ=[];const sTurn=G.pick?G.pick.w:G.turn;try{if(G.pick){const w=G.pick.w;MY=w;fv((w+1)%G.P.length);return}const p=G.P[G.turn];if(!p)return;unpend(p);if(G.phase=='draw'){drawS(p);G.phase='play'}if(!p.hand.length){next();return}
+const l=p.hand.filter(c=>!fits(c)&&!(G.tkM&&c.id==G.tookD));if(l.length)endTurn(p,worst(p,l));else{toss(p);next()}}finally{const q=TQ;TQ=pq;if(q.length)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:sTurn,m:q}}},
 chat(line){G.chat.push(line);G.chat=G.chat.slice(-50)},
-info(){const turn=G.pick?G.pick.w:G.turn,p=G.P[turn];return{over:G.over,turn,key:[G.dealer,G.turn,G.tn,G.over,G.pick?G.pick.w:''].join(),vote:!!G.vote,turnOpened:!!(p&&(p.melded||p.pend.length))}},
+info(){const turn=G.pick?G.pick.w:G.turn,p=G.P[turn];return{over:G.over,pick:!!G.pick,turn,key:[G.dealer,G.turn,G.tn,G.over,G.pick?G.pick.w:''].join(),vote:!!G.vote,turnOpened:!!(p&&(p.melded||p.pend.length))}},
 view(seat){const hide=(a,n)=>a.map((_,i)=>({id:-1-n*200-i,r:0,s:0})),g={...G,P:G.P.map((p,i)=>i==seat?p:{...p,hand:hide(p.hand,i+1),ord:0}),stock:hide(G.stock,0)};
 const real=G.P;return JSON.stringify(g,(k,v)=>{if((k=='by'||k=='o'||k=='tkBy')&&v&&v.hand)return{__p:real.indexOf(v)};if(k=='sel')return 0;if(k=='vote')return v?{by:v.by,ok:v.ok,s:v.s}:0;return v})}};`;
 function engine(){const c=vm.createContext({rnd:()=>crypto.randomBytes(4).readUInt32LE(),setTimeout,clearTimeout,setInterval,clearInterval,localStorage:{},window:{},addEventListener(){},document:{querySelector:()=>null,addEventListener(){}}});
@@ -90,8 +90,9 @@ let p=R.P.find(x=>x.id==id);
 if(!p){if(R.g)return no('اللعبة بدات');if(R.P.length>=R.S.n)return no('الغرفة مليانة');p={id};R.P.push(p)}
 else if(p.w&&p.w!==w){p.w.R=null;p.w.close()}
 p.w=w;if(!R.g)p.name=clean(m.name,12)||'لاعب';w.R=R;w.pid=id;
-tx(w,{t:'you',id,code});lobby(R);
-if(R.g){tx(w,{t:'start',seats:R.P.map(x=>x.id)});tx(w,{t:'state',st:R.g.view(R.P.indexOf(p)),remaining:Math.max(0,(R.deadline||Date.now())-Date.now())})}}
+tx(w,{t:'you',id,code});
+if(R.g){tx(w,{t:'start',seats:R.P.map(x=>x.id),S:R.S});tx(w,{t:'state',st:R.g.view(R.P.indexOf(p)),remaining:Math.max(0,(R.deadline||Date.now())-Date.now())});if(R.rm&&R.rm.size&&R.g.info().over){const live=R.P.filter(q=>q.w),need=Math.max(2,live.length),votes=live.filter(q=>R.rm.has(q.id)).length;tx(w,{t:'rematch',votes,need,ids:[...R.rm]})}}else lobby(R);
+const pics=Object.fromEntries(R.P.filter(q=>q.pic).map(q=>[q.id,q.pic]));if(Object.keys(pics).length)tx(w,{t:'pics',pics})}
 function startMatch(R){R.rm=new Set();R.key='';R.t=Date.now();R.deadline=0;R.g=engine();R.g.start(R.S,R.P.map(x=>({name:x.name})));all(R,{t:'start',seats:R.P.map(x=>x.id),S:R.S});state(R)}
 function message(w,m){const R=w.R;if(!R||!m)return;const i=R.P.findIndex(p=>p.id==w.pid),p=R.P[i];if(!p)return;
 if(isBanned(p.id)){const b=bans.get(p.id);tx(w,{t:'banned',reason:(b&&b.reason)||'حسابك محظور',auto:true});try{w.close()}catch(_){}return}
@@ -119,8 +120,8 @@ else if(m.t=='rx'||m.t=='x'){
   else{const d={t:'x',n:p.name,xp:Number(m.xp)||0};R.P.forEach(q=>q!==p&&tx(q.w,d))}
 }
 else if(m.t=='pic'&&typeof m.pic=='string'&&m.pic.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(m.pic)){p.pic=m.pic;all(R,{t:'pics',pics:Object.fromEntries(R.P.filter(q=>q.pic).map(q=>[q.id,q.pic]))})}}
-function leave(w){const R=w.R;if(!R)return;const p=R.P.find(x=>x.w===w);if(!p)return;p.w=null;
-if(!R.g){R.P.splice(R.P.indexOf(p),1);if(R.own==p.id&&R.P[0])R.own=R.P[0].id;lobby(R)}
+function leave(w){const R=w.R;if(!R)return;w.R=null;const p=R.P.find(x=>x.w===w);if(!p)return;p.w=null;
+if(!R.g){R.P.splice(R.P.indexOf(p),1);if(!R.P.length){for(const [c,r] of rooms)if(r===R){rooms.delete(c);break}return}if(R.own==p.id&&R.P[0])R.own=R.P[0].id;lobby(R)}
 else if(R.rm&&R.rm.size){R.rm.delete(p.id);const live=R.P.filter(q=>q.w),need=Math.max(2,live.length),votes=live.filter(q=>R.rm.has(q.id)).length;if(live.length>=2&&votes>=need)startMatch(R);else all(R,{t:'rematch',votes,need,ids:[...R.rm]})}}
 // بوت يعوّض اللي قطع أكثر من 10 ثواني، و الغرف الفارغة تتفسخ
 setInterval(()=>rooms.forEach((R,code)=>{const now=Date.now();if(R.P.some(p=>p.w))R.seen=now;
@@ -128,5 +129,5 @@ else if(!R.g||now-R.seen>18e5)return rooms.delete(code);
 if(!R.g)return;const s=R.g.info();if(s.vote)return state(R);
 if(s.key!==R.key){R.key=s.key;R.t=now;R.deadline=now+60000;R.turnOpened=s.turnOpened}else if(!R.turnOpened&&s.turnOpened){R.turnOpened=true;R.deadline+=60000}
 const p=R.P[s.turn],offline=p&&!p.w&&now-R.t>10000,expired=p&&p.w&&now>=R.deadline;
-if((!s.over||R.g.view(0).includes('"pick":{'))&&R.P.some(p=>p.w)&&(offline||expired)){R.g.auto();R.t=now;R.key='';state(R)}}),1000).unref();
+if((!s.over||s.pick)&&R.P.some(p=>p.w)&&(offline||expired)){R.g.auto();R.t=now;R.key='';state(R)}}),1000).unref();
 module.exports={join,message,leave,isBanned,engine};

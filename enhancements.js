@@ -618,14 +618,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 // في الـ APK كي الصفحة تجي من السيرفر: فحص الأنترنت و زر الرجوع للغرفة
-addEventListener('load',()=>{if(!window.Android||document.querySelector('a[href$="Rami-LASMER.apk"]'))return;
+addEventListener('load',()=>{if(!window.Android||document.querySelector('a[href$="Rami-LASMER.apk"]')||document.getElementById('rl-rejoin-btn'))return;
  const net=()=>navigator.onLine||(toast('لازمك أنترنت باش تلعب مع صحابك'),false),mk=window.mkRoom,jr=window.joinRoom;
  window.mkRoom=(...a)=>net()&&mk(...a);
  window.joinRoom=async c=>{if(!net())return;await jr(c);if(ONL&&!HOST)localStorage.setItem('last',JSON.stringify({c:RC,t:Date.now()}))};
- const b=document.createElement('button');b.className='bt';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';document.body.appendChild(b);
+ const b=document.createElement('button');b.id='rl-rejoin-btn';b.className='bt';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:none';document.body.appendChild(b);
  setInterval(()=>{let l;try{l=JSON.parse(localStorage.getItem('last'))}catch(_){}
-  if(ONL&&!HOST&&l){l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
-  const show=l&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
+  if(ONL&&!HOST&&RC&&l){l.c=RC;l.t=Date.now();localStorage.setItem('last',JSON.stringify(l))}
+  const show=l&&/^\d{4}$/.test(String(l.c||''))&&!ONL&&!G&&Date.now()-l.t<1800000;b.style.display=show?'block':'none';
   if(show){b.innerHTML=(window.RLI?window.RLI('refresh',16):'')+' ارجع للغرفة '+l.c;b.onclick=()=>window.joinRoom(l.c)}},1000)});
 
 // ===== تحديث الـ APK من وسط التطبيق (DownloadManager + PackageInstaller Session) =====

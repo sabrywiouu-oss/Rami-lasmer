@@ -664,6 +664,7 @@ function message(w, g, m, ip, isBannedFn) {
       if (!R) {
         if (pool.size > 1500) return tx(w, g, { t: 'err', m: 'السيرفر معبّي' });
         code = newCode(pool);
+        if (!code) return tx(w, g, { t: 'err', m: 'السيرفر معبّي' });
         const s = m.S || {};
         R = {
           code, game: g, own: id, quick: true, rm: new Set(), P: [], st: null, key: '', t: Date.now(), seen: Date.now(),
@@ -676,6 +677,7 @@ function message(w, g, m, ip, isBannedFn) {
     } else if (m.create) {
       if (pool.size > 1500) return tx(w, g, { t: 'err', m: 'السيرفر معبّي' });
       code = newCode(pool);
+      if (!code) return tx(w, g, { t: 'err', m: 'السيرفر معبّي' });
       const s = m.create;
       R = {
         code, game: g, own: id, quick: false, rm: new Set(), P: [], st: null, key: '', t: Date.now(), seen: Date.now(),
@@ -704,12 +706,19 @@ function message(w, g, m, ip, isBannedFn) {
     w.XR = R;
     w.XPID = id;
     tx(w, g, { t: 'you', id, code });
-    sendLobby(g, R);
     if (R.st) {
       tx(w, g, { t: 'start', seats: R.P.map(x => x.id), S: R.S });
       const idx = R.P.indexOf(p);
       const view = g === 'chkobba' ? chkView(R.st, idx, R.P) : unoView(R.st, idx, R.P);
       tx(w, g, { t: 'state', st: view, remaining: Math.max(0, (R.deadline || Date.now()) - Date.now()) });
+      if (R.st.over && R.rm && R.rm.size) {
+        const live = R.P.filter(q => q.w);
+        const need = Math.max(2, live.length);
+        const votes = live.filter(q => R.rm.has(q.id)).length;
+        tx(w, g, { t: 'rematch', votes, need });
+      }
+    } else {
+      sendLobby(g, R);
     }
     return;
   }
@@ -732,6 +741,7 @@ function message(w, g, m, ip, isBannedFn) {
     return;
   }
   if (m.t === 'next' && R.st && R.st.roundOver && !R.st.over) {
+    if (m.seq != null && Number(m.seq) !== R.st.seq) return;
     if (g === 'chkobba') chkNextRound(R.st); else unoNextRound(R.st);
     sendState(g, R);
     return;
@@ -750,13 +760,18 @@ function message(w, g, m, ip, isBannedFn) {
 
   if (g === 'chkobba') {
     if (m.t === 'play') {
-      const res = chkPlay(R.st, seat, Number(m.cardId), Array.isArray(m.capIds) ? m.capIds.map(Number) : []);
+      const cardId = Number(m.cardId);
+      if (!Number.isInteger(cardId)) return;
+      const capIds = Array.isArray(m.capIds) ? m.capIds.map(Number).filter(Number.isInteger) : [];
+      const res = chkPlay(R.st, seat, cardId, capIds);
       if (!res.ok) tx(w, g, { t: 'action_err', err: res.err, options: res.options || null });
       else sendState(g, R);
     }
   } else if (g === 'uno') {
     if (m.t === 'play') {
-      const res = unoPlay(R.st, seat, Number(m.cardId), String(m.color || ''));
+      const cardId = Number(m.cardId);
+      if (!Number.isInteger(cardId)) return;
+      const res = unoPlay(R.st, seat, cardId, String(m.color || ''));
       if (!res.ok) tx(w, g, { t: 'action_err', err: res.err });
       else sendState(g, R);
     } else if (m.t === 'draw') {
@@ -770,7 +785,9 @@ function message(w, g, m, ip, isBannedFn) {
     } else if (m.t === 'uno') {
       if (unoSay(R.st, seat).ok) sendState(g, R);
     } else if (m.t === 'catch') {
-      if (unoCatch(R.st, seat, Number(m.target)).ok) sendState(g, R);
+      const target = Number(m.target);
+      if (!Number.isInteger(target)) return;
+      if (unoCatch(R.st, seat, target).ok) sendState(g, R);
     }
   }
 }
