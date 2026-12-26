@@ -284,23 +284,30 @@ test('games-ui.css and enhancements.css use real café images with zero duplicat
   assert.ok(/\.hmt-table-bg\{[\s\S]{0,200}object-fit:cover/.test(enh), '.hmt-table-bg must use object-fit:cover');
   assert.ok(/\.xg-ov > \.hmt-table-bg\{[\s\S]{0,200}object-fit:cover/.test(css), '.xg-ov > .hmt-table-bg must use object-fit:cover');
 
-  for (const cls of ['.hmt-table-bg', '.hmt-paper-bg', '.rm-sheet-in', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.rm-c-in', '.rm-c-out', '.hmt-props', '.hmt-prop-shisha', '.hmt-prop-ashtray', '.hmt-prop-pack', '.hmt-prop-tea', '.hmt-prop-mojito', '.hmt-smoke-shisha', '.hmt-smoke-cig', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', 'body.no-decor .hmt-props']) {
+  for (const cls of ['.hmt-table-bg', '.hmt-bg-scene', '.hmt-bg-clean', '.hmt-paper-bg', '.rm-sheet-in', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.rm-c-in', '.rm-c-out', '.hmt-props', '.hmt-smoke-shisha', '.hmt-smoke-cig', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', 'body.no-decor .hmt-props', '--hmt-cb-img', '--hmt-st-b', '#st.is-hidden']) {
     assert.ok(enh.includes(cls), `missing ${cls} in enhancements.css`);
   }
 
-  // Exact real prop sizes & non-blocking pointer-events
-  assert.ok(/\.hmt-prop-shisha\{[\s\S]{0,180}height:30vh/.test(enh), 'shisha must be ~30vh tall');
-  assert.ok(/\.hmt-prop-ashtray\{[\s\S]{0,180}width:9vw/.test(enh), 'ashtray must be ~9vw wide');
-  assert.ok(/\.hmt-prop-pack\{[\s\S]{0,180}height:12vh/.test(enh), 'pack must be ~12vh tall');
-  assert.ok(/\.hmt-prop-tea\{[\s\S]{0,180}height:13vh/.test(enh), 'tea must be ~13vh tall');
-  assert.ok(/\.hmt-prop-mojito\{[\s\S]{0,180}height:16vh/.test(enh), 'mojito must be ~16vh tall');
+  // Blended café background + clean fallback + top-right draw pile inside felt
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'table_scene.jpg')), 'missing blended /table_scene.jpg');
+  assert.ok(srv.includes("'/table_scene.jpg'"), 'server.js NAMES() must include /table_scene.jpg');
+  assert.ok(/\.hmt-draw-dock\{[\s\S]{0,160}top:/.test(enh) && /\.hmt-draw-dock\{[\s\S]{0,160}right:/.test(enh), 'draw dock must sit top-right');
   assert.ok(/\.hmt-props\{[\s\S]{0,120}pointer-events:none/.test(enh), '.hmt-props must have pointer-events:none');
   assert.ok(/\.hmt-table-bg\{[\s\S]{0,220}pointer-events:none/.test(enh), '.hmt-table-bg must have pointer-events:none');
+  assert.ok(/\.hmt-deck-top\{[\s\S]{0,360}var\(--hmt-cb-img/.test(enh), '.hmt-deck-top must use dynamic shop card back --hmt-cb-img');
+  assert.ok(/\.rm-circ-fan i\{[\s\S]{0,360}var\(--hmt-cb-img/.test(enh), '.rm-circ-fan i must use dynamic shop card back --hmt-cb-img');
+  assert.ok(/\.xg-opp-fan i\{[\s\S]{0,360}var\(--hmt-cb-img/.test(css), '.xg-opp-fan i must use dynamic shop card back --hmt-cb-img');
 
-  for (const tok of ['/table.jpg', '/shisha.png', '/ashtray.png', '/pack.png', '/tea.png', '/mojito.png', '/paper.png', 'hmt-smoke-shisha', 'hmt-smoke-cig', 'HMT_PROPS_HTML', 'HMT_DECK_BACK_SVG', 'HMT_TOGGLE_DECOR', 'HMT_FLY_DRAW', 'id="decb"', 'id="stk-dock"']) {
+  const enhJs = fs.readFileSync(require.resolve('../enhancements.js'), 'utf8');
+  assert.ok(enhJs.includes('const getCardBack='), 'enhancements.js must define getCardBack()');
+  assert.ok(enhJs.includes('P.owned.includes(raw)'), 'getCardBack must strictly enforce ownership');
+  assert.ok(enhJs.includes('--hmt-cb-img'), 'apply() must update --hmt-cb-img live');
+  assert.ok(enhJs.includes('window.HMT_GET_CARD_BACK=getCardBack'), 'enhancements.js must expose HMT_GET_CARD_BACK');
+
+  for (const tok of ['/table_scene.jpg', '/table.jpg', '/paper.png', 'hmt-smoke-shisha', 'hmt-smoke-cig', 'HMT_SYNC_SMOKE', 'HMT_PROPS_HTML', 'HMT_DECK_BACK_SVG', 'HMT_TOGGLE_DECOR', 'HMT_FLY_DRAW', 'HMT_FLY_DEAL', 'HMT_CARD_BACK_URL', 'id="decb"', 'id="stk-dock"', 'is-hidden']) {
     assert.ok(html.includes(tok), `missing ${tok} in index.html`);
   }
-  for (const tok of ['xg-b-decor', 'hmt-table-bg', '/table.jpg', '/paper.png', 'xg-sheet-in', 'HMT_PROPS_HTML', 'hmt-draw-dock', 'HMT_FLY_DRAW']) {
+  for (const tok of ['xg-b-decor', 'hmt-table-bg', '/table_scene.jpg', '/table.jpg', '/paper.png', 'xg-sheet-in', 'HMT_PROPS_HTML', 'HMT_SYNC_SMOKE', 'hmt-draw-dock', 'HMT_FLY_DRAW', 'HMT_CARD_BACK_URL']) {
     assert.ok(gui.includes(tok), `missing ${tok} in games-ui.js`);
   }
   // Zero real cigarette brands or external reference watermarks
@@ -403,6 +410,6 @@ test('real canvas snow physics replaces static white strips with settings toggle
   assert.ok(appJs.includes('window.RL_SNOW'), 'Settings snow toggle must call window.RL_SNOW');
 
   // Cache-busting query versions bumped
-  assert.ok(html.includes('/enhancements.css?v=24'), 'index.html must load enhancements.css?v=24');
-  assert.ok(html.includes('/enhancements.js?v=20'), 'index.html must load enhancements.js?v=20');
+  assert.ok(html.includes('/enhancements.css?v=25'), 'index.html must load enhancements.css?v=25');
+  assert.ok(html.includes('/enhancements.js?v=21'), 'index.html must load enhancements.js?v=21');
 });

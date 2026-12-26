@@ -1039,6 +1039,7 @@ function renderBoard() {
   if (bd.dataset.sk !== shellKey) {
     bd.innerHTML = `<div class="xg-arena">${window.HMT_PROPS_HTML || ''}<div class="xg-deck-slot"></div><div class="xg-opps-slot"></div><div class="xg-center"></div><div class="xg-sheet" aria-label="النقاط"></div><div class="xg-hand-wrap"><div class="xg-my-badge"></div><div class="xg-hand"></div></div><div class="xg-acts-slot"></div></div>`;
     bd.dataset.sk = shellKey;
+    if (window.HMT_SYNC_SMOKE) window.HMT_SYNC_SMOKE();
   }
   const deckSlot = bd.querySelector('.xg-deck-slot');
   const oppsSlot = bd.querySelector('.xg-opps-slot');
@@ -1130,7 +1131,7 @@ function renderBoard() {
         if (!s) return;
         const mSeat = active.online ? s.mySeat : 0;
         if (s.turn !== mSeat || s.roundOver || s.over) return;
-        if (window.HMT_FLY_DRAW) window.HMT_FLY_DRAW(dr, handEl, window.HMT_DECK_BACK_URI);
+        if (window.HMT_FLY_DRAW) window.HMT_FLY_DRAW(dr, handEl, window.HMT_CARD_BACK_URL ? window.HMT_CARD_BACK_URL() : window.HMT_DECK_BACK_URI);
         if (active.online) sendNet('uno', { t: 'draw' });
         else {
           const curTop = s.discard[s.discard.length - 1];

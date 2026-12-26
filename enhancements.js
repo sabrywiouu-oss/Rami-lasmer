@@ -89,10 +89,27 @@ const AVATARS=[
 ];
 const RARITY={common:'عادي',rare:'نادر',epic:'ملحمي',legend:'أسطوري',vip:'VIP'};
 const badgeImg=id=>{const x=AVATARS.find(a=>a.id===id);return x?x.img:''};
+const CB_BORDER={'cb-default':'#e7d8b5','cb-navy':'#f3d58a','cb-crimson':'#f3d58a','cb-emerald':'#e6bd60','cb-phoenix':'#fbbf24','cb-cosmic':'#7dd3fc','cb-noir':'#f5c451'};
+const getCardBack=()=>{
+  const raw=(P&&typeof P.cardBack==='string')?P.cardBack:'cb-default';
+  const valid=(raw!=='cb-default'&&Array.isArray(P.owned)&&P.owned.includes(raw)&&BACKS.some(b=>b.id===raw))?raw:'cb-default';
+  const item=BACKS.find(b=>b.id===valid)||BACKS[0];
+  const url=item&&item.img?item.img:(window.HMT_DECK_BACK_URI||'');
+  return{id:valid,img:(item&&item.img)||'',url,border:CB_BORDER[valid]||'#e7d8b5'};
+};
 const apply=()=>{
   document.body.classList.remove('lx-gold','lx-cyan','lx-rose','lx-emerald','lx-phoenix','lx-vip','cb-default','cb-navy','cb-crimson','cb-emerald','cb-noir','cb-phoenix','cb-cosmic');
-  if(P.frame&&P.frame!=='default')document.body.classList.add('lx-'+P.frame);
-  if(P.cardBack&&P.cardBack!=='cb-default')document.body.classList.add(P.cardBack);
+  if(P.frame&&P.frame!=='default'&&P.owned.includes(P.frame))document.body.classList.add('lx-'+P.frame);
+  const cb=getCardBack();
+  P.cardBack=cb.id;
+  if(cb.id!=='cb-default')document.body.classList.add(cb.id);
+  const rootStyle=document.documentElement&&document.documentElement.style;
+  if(rootStyle){
+    if(cb.url)rootStyle.setProperty('--hmt-cb-img',`url("${cb.url}")`);
+    else rootStyle.removeProperty('--hmt-cb-img');
+    rootStyle.setProperty('--hmt-cb-border',cb.border);
+  }
+  if(typeof window.HMT_SYNC_SMOKE==='function')window.HMT_SYNC_SMOKE();
 };
 // ترحيل الصورة القديمة (إذا كانت محفوظة في الملف الشخصي برك)
 try{if(P.avatar&&!localStorage.pic)shrinkImg(P.avatar,d=>{if(d)setPic(d)})}catch(_){}
@@ -127,6 +144,8 @@ async function pullCloud(manual){
   P.frasha=Math.max(P.frasha||0,+w.frasha||0);
   P.bestStreak=Math.max(P.bestStreak,+w.bestStreak||0);
   P.owned=owned;P.claimed=claimed;
+  if(!owned.includes(P.cardBack))P.cardBack='cb-default';
+  if(!owned.includes(P.frame))P.frame='default';
   if(Array.isArray(w.history)&&w.history.length>(P.history||[]).length)P.history=w.history.slice(0,15);
   ensurePeriods();save(true);apply();refresh();drawHome();
   if(manual)toast('تمت المزامنة مع السحابة بنجاح');
@@ -959,7 +978,8 @@ function recordExternalMatch(info){
   if(won){sfx('win');confetti('win');banner('ربحت في '+gameName+'! +'+xpGain+' XP','trophy')}
   else{toast('كمّلت طرح '+gameName+' (+'+xpGain+' XP)')}
 }
-window.LASMER={friends,transferMate,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx,recordExternalMatch,setGame};
+window.HMT_GET_CARD_BACK=getCardBack;
+window.LASMER={friends,transferMate,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx,recordExternalMatch,setGame,getCardBack};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();addXmasFX();initSnowFX();apply();startHome()});else{addHome();addExtras();addXmasFX();initSnowFX();apply();startHome()}
 })();
 
