@@ -256,14 +256,30 @@ test('uno full match simulation completes cleanly in 2p and 4p', () => {
 test('games-ui.css and enhancements.css keep 3D café table layout conflict-free', () => {
   const fs = require('node:fs');
   const css = fs.readFileSync(require.resolve('../games-ui.css'), 'utf8');
+  const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+  const gui = fs.readFileSync(require.resolve('../games-ui.js'), 'utf8');
   assert.equal(css.includes('grid-template-columns:minmax(108px'), false, 'landscape grid conflict must stay removed');
-  for (const cls of ['.xg-table-shell', '.xg-tea', '.xg-sheet', '.xg-chair', '.xg-hand', '.xg-opp-circ', '.xg-circ-av']) {
+  for (const cls of ['.xg-table-shell', '.xg-sheet', '.xg-chair', '.xg-hand', '.xg-opp-circ', '.xg-circ-av', '.xg-opp-fan', '.xg-decb']) {
     assert.ok(css.includes(cls), `missing ${cls} in games-ui.css`);
   }
   assert.ok(/\.xg-hand[\s\S]{0,200}direction:ltr/.test(css), '.xg-hand must enforce direction:ltr');
+  assert.ok(/\.xg-felt\{[\s\S]{0,700}#0d0d0e/.test(css), '.xg-felt must use black felt');
+  assert.equal(/\.xg-ov\.uno-theme \.xg-felt[\s\S]{0,220}#5c1622/.test(css), false, 'UNO must not override black felt with burgundy');
   const enh = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
-  for (const cls of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.rm-tea', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-c-in', '.rm-c-out']) {
+  for (const cls of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.rm-c-in', '.rm-c-out', '.hmt-props', '.hmt-prop-shisha', '.hmt-smoke', '.hmt-prop-tea', '.hmt-prop-ashtray', '.hmt-pack-y', '.hmt-pack-m', '.hmt-prop-mojito', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', 'body.no-decor .hmt-props']) {
     assert.ok(enh.includes(cls), `missing ${cls} in enhancements.css`);
+  }
+  // Fictional Tunisian packs + decor toggle + flying draw + bottom-right dock present
+  for (const tok of ['الياسمين', 'المدينة', 'HMT_PROPS_HTML', 'HMT_DECK_BACK_SVG', 'HMT_TOGGLE_DECOR', 'HMT_FLY_DRAW', 'id="decb"', 'id="stk-dock"']) {
+    assert.ok(html.includes(tok), `missing ${tok} in index.html`);
+  }
+  for (const tok of ['xg-b-decor', 'HMT_PROPS_HTML', 'hmt-draw-dock', 'HMT_FLY_DRAW']) {
+    assert.ok(gui.includes(tok), `missing ${tok} in games-ui.js`);
+  }
+  // Zero real cigarette brands or external reference watermarks
+  const all = (html + '\n' + gui + '\n' + enh + '\n' + css).toLowerCase();
+  for (const bad of ['kartaclub', 'kick.com', 'marlboro', 'camel', 'merit']) {
+    assert.equal(all.includes(bad), false, `forbidden brand/url found: ${bad}`);
   }
 });
 
