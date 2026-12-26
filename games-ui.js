@@ -305,12 +305,19 @@ function chkLocalDeal(st) {
 function chkLocalNew(cfg) {
   const deck = shuffle(CHK_SUITS.flatMap((s, si) => Array.from({ length: 10 }, (_, r) => ({ id: si * 10 + r + 1, s, r: r + 1 }))));
   const n = cfg.n;
-  const names = [myName(), ...['بوت 1', 'بوت 2', 'بوت 3'].slice(0, n - 1)];
+  const bots = window.HMT_PICK_BOTS ? window.HMT_PICK_BOTS(n - 1) : [];
+  const players = [
+    { name: myName(), av: '', seat: 0, team: 0, online: true },
+    ...Array.from({ length: n - 1 }, (_, i) => {
+      const b = bots[i];
+      return { name: b ? b.name : ('لاعب ' + (i + 2)), av: b ? b.src : '', seat: i + 1, team: n === 4 ? (i + 1) % 2 : i + 1, online: true };
+    })
+  ];
   const st = {
     game: 'chkobba', target: cfg.target, n, teams: n === 4 ? 2 : n, diff: cfg.diff || 'med',
     deck, table: [], hands: Array.from({ length: n }, () => []), captured: Array.from({ length: n }, () => []),
     chkobbas: Array.from({ length: n }, () => 0), scores: Array.from({ length: n === 4 ? 2 : n }, () => 0),
-    players: names.map((name, i) => ({ name, seat: i, team: n === 4 ? i % 2 : i, online: true })),
+    players,
     dealer: 0, turn: 1 % n, lastCapturer: -1, round: 1, over: false, roundOver: false, lastPlay: null, summary: null, winnerTeam: -1,
   };
   chkLocalDeal(st);
@@ -417,11 +424,18 @@ function unoLocalNew(cfg) {
   const hands = Array.from({ length: n }, () => deck.splice(0, 7));
   let idx = deck.findIndex(c => c.c !== 'wild' && !['skip', 'reverse', 'draw2'].includes(c.v));
   const [first] = deck.splice(idx >= 0 ? idx : 0, 1);
-  const names = [myName(), ...['بوت 1', 'بوت 2', 'بوت 3'].slice(0, n - 1)];
+  const bots = window.HMT_PICK_BOTS ? window.HMT_PICK_BOTS(n - 1) : [];
+  const players = [
+    { name: myName(), av: '', seat: 0, online: true },
+    ...Array.from({ length: n - 1 }, (_, i) => {
+      const b = bots[i];
+      return { name: b ? b.name : ('لاعب ' + (i + 2)), av: b ? b.src : '', seat: i + 1, online: true };
+    })
+  ];
   return {
     game: 'uno', target: cfg.target, stacking: !!cfg.stacking, n, diff: cfg.diff || 'med',
     deck, discard: [first], activeColor: first.c, hands, scores: Array.from({ length: n }, () => 0),
-    players: names.map((name, i) => ({ name, seat: i, online: true })),
+    players,
     turn: 0, dir: 1, pendingDraw: 0, drewThisTurn: null, unoSaid: Array.from({ length: n }, () => false),
     round: 1, over: false, roundOver: false, winner: -1, roundWinner: -1, summary: null, lastPlay: null,
   };
@@ -972,6 +986,49 @@ function scheduleBot() {
   }, 750);
 }
 
+function oppAvSrc(p) {
+  return (p && p.av) || (window.HMT_CHAR_BY_NAME && window.HMT_CHAR_BY_NAME(p && p.name)) || '';
+}
+function patchXgHand(handEl, cards, attrName, htmlFn, clsFn, onClick) {
+  const keep = new Set(cards.map(c => String(c.id)));
+  [...handEl.querySelectorAll('.xg-card')].forEach(el => {
+    if (el.classList.contains('xg-c-out')) return;
+    const id = el.getAttribute(attrName);
+    if (!keep.has(id)) {
+      el.classList.add('xg-c-out');
+      el.style.pointerEvents = 'none';
+      setTimeout(() => el.remove(), 210);
+    }
+  });
+  const map = new Map();
+  [...handEl.querySelectorAll('.xg-card:not(.xg-c-out)')].forEach(el => map.set(el.getAttribute(attrName), el));
+  let prev = null;
+  cards.forEach((c, i) => {
+    const k = String(c.id);
+    let el = map.get(k);
+    const stStr = arcStyle(i, cards.length);
+    const cls = clsFn(c, i);
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.setAttribute(attrName, k);
+      el.className = cls + ' xg-c-in';
+      el.setAttribute('style', stStr);
+      el.innerHTML = htmlFn(c);
+      el.onclick = () => onClick(c.id);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('xg-c-in')));
+      map.set(k, el);
+    } else {
+      el.className = cls;
+      el.setAttribute('style', stStr);
+      el.onclick = () => onClick(c.id);
+    }
+    if (prev) { if (prev.nextElementSibling !== el) prev.insertAdjacentElement('afterend', el); }
+    else if (handEl.firstElementChild !== el) handEl.insertBefore(el, handEl.firstElementChild);
+    prev = el;
+  });
+}
+
 function renderBoard() {
   if (!ov || !active || !active.st) return;
   const st = active.st;
@@ -981,174 +1038,152 @@ function renderBoard() {
   const sb = ov.querySelector('#xg-scorebar');
   const bd = ov.querySelector('#xg-board');
   const orderedOpps = Array.from({ length: st.players.length - 1 }, (_, k) => st.players[(mySeat + 1 + k) % st.players.length]);
-  const shellHtml = `<div class="xg-stage">
-    ${chairsHtml(orderedOpps.length)}
-    <div class="xg-table-shell" aria-hidden="true"><div class="xg-felt"><div class="xg-felt-brand">حومتنا</div></div></div>
-  </div>`;
+  const shellKey = active.game + ':' + orderedOpps.length;
+  if (bd.dataset.sk !== shellKey) {
+    bd.innerHTML = `<div class="xg-stage">${chairsHtml(orderedOpps.length)}<div class="xg-table-shell" aria-hidden="true"><div class="xg-felt"><div class="xg-felt-brand">حومتنا</div></div></div></div><div class="xg-arena">${TEA_SVG}<div class="xg-deck-slot"></div><div class="xg-opps-slot"></div><div class="xg-center"></div><div class="xg-sheet" aria-label="النقاط"></div><div class="xg-hand-wrap"><div class="xg-my-badge"></div><div class="xg-hand"></div></div><div class="xg-acts-slot"></div></div>`;
+    bd.dataset.sk = shellKey;
+  }
+  const deckSlot = bd.querySelector('.xg-deck-slot');
+  const oppsSlot = bd.querySelector('.xg-opps-slot');
+  const centerEl = bd.querySelector('.xg-center');
+  const sheetEl = bd.querySelector('.xg-sheet');
+  const myBadge = bd.querySelector('.xg-my-badge');
+  const handEl = bd.querySelector('.xg-hand');
+  const actsSlot = bd.querySelector('.xg-acts-slot');
 
   if (active.game === 'chkobba') {
     const labelOf = t => (st.teams === 2 && st.players.length === 4 ? (t === 0 ? 'فريق 1' : 'فريق 2') : st.players[t].name);
     const myTeam = st.teams === 2 && st.players.length === 4 ? mySeat % 2 : mySeat;
     const deckCnt = active.online ? st.deckCount : st.deck.length;
     const chkBack = window.CHK_CARD_IMG.back || '';
-    sb.innerHTML = `<span class="xg-meta ${myTurn ? 'turn-me' : ''}"><span>الجولة ${st.round}</span><span class="sep">·</span><span>الكادوس: <b>${deckCnt}</b></span><span class="sep">·</span><span>${myTurn ? '<b>دورك</b>' : 'دور ' + esc(st.players[st.turn].name)}</span></span>`
-      + (active.online ? `<span class="xg-timer" id="xg-tm"></span>` : '');
+    const sbHtml = `<span class="xg-meta ${myTurn ? 'turn-me' : ''}"><span>الجولة ${st.round}</span><span class="sep">·</span><span>الكادوس: <b>${deckCnt}</b></span><span class="sep">·</span><span>${myTurn ? '<b>دورك</b>' : 'دور ' + esc(st.players[st.turn].name)}</span></span>` + (active.online ? `<span class="xg-timer" id="xg-tm"></span>` : '');
+    if (sb.dataset.k !== sbHtml) { sb.innerHTML = sbHtml; sb.dataset.k = sbHtml; }
     const activeCaps = active.selCard ? chkCaptures(hand.find(c => c.id === active.selCard) || { r: -1 }, st.table) : [];
     const pickIds = new Set(activeCaps.flat());
-    const sheetHtml = `<div class="xg-sheet" aria-label="النقاط">
-      <div class="xg-sheet-h"><span>النقاط</span><span>/${st.target}</span></div>
-      ${st.scores.map((sc, t) => `<div class="xg-sheet-r ${t === myTeam ? 'me' : ''}"><span>${esc(labelOf(t))}</span><b>${sc}</b></div>`).join('')}
-    </div>`;
-    const deckHtml = `<div class="xg-chk-deck" aria-label="الكادوس">
-      <div class="xg-chk-deck-card">${chkBack ? `<img src="${esc(chkBack)}" alt="">` : ''}</div>
-      <small>${deckCnt} ورقة</small>
-    </div>`;
-    const ovPx = handOverlap(hand.length, false);
-    bd.innerHTML = `
-      ${shellHtml}
-      <div class="xg-arena">
-        ${deckHtml}
-        ${TEA_SVG}
-        ${orderedOpps.map((p, idx) => {
-          const cnt = active.online ? st.handCounts[p.seat] : st.hands[p.seat].length;
-          const isDlr = st.dealer === p.seat;
-          return `<div class="xg-opp ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
-            <div class="xg-opp-ban">
-              <div class="av">${esc(p.name[0])}</div>
-              <div class="meta"><b>${esc(p.name)}${isDlr ? '<span class="xg-dlr">م</span>' : ''}</b><small>شكبة ${st.chkobbas[p.seat]} · ${cnt} ورقة${active.online && p.online === false ? ' · منقطع' : ''}</small></div>
-            </div>
-            ${oppCardsHtml(cnt, 'chkobba')}
-          </div>`;
-        }).join('')}
-        <div class="xg-center">
-          <div class="xg-status">${myTurn ? 'دورك — اختار ورقة' : 'دور ' + esc(st.players[st.turn].name)}</div>
-          <div class="xg-table-row">
-            ${st.table.length ? st.table.map(c => {
-              const rot = ((c.id * 7) % 7 - 3).toFixed(1);
-              return `<div class="xg-card table-c ${pickIds.has(c.id) ? 'pick' : ''}" style="transform:rotate(${rot}deg)">${chkCardHtml(c)}</div>`;
-            }).join('') : '<div class="xg-empty-tbl">الطاولة فارغة — أول ورقة تتطيح هنا</div>'}
-          </div>
-        </div>
-        ${sheetHtml}
-        <div class="xg-hand-wrap">
-          <div class="xg-my-badge">يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.dealer === mySeat ? ' · الموزّع' : ''}</div>
-          <div class="xg-hand" style="--ov:${ovPx}px">
-            ${hand.map((c, i) => `<button type="button" class="xg-card ${myTurn && chkCaptures(c, st.table).length ? 'playable' : ''} ${!myTurn ? 'dim' : ''}" style="${arcStyle(i, hand.length)}" data-cid="${c.id}">${chkCardHtml(c)}</button>`).join('')}
-          </div>
-        </div>
-      </div>
-    `;
-    bd.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => {
-      if (!myTurn) return;
-      const cardId = +b.dataset.cid;
-      const card = hand.find(c => c.id === cardId);
-      if (!card) return;
-      const caps = chkCaptures(card, st.table);
-      if (caps.length > 1) { active.selCard = cardId; openCapturePicker(cardId, caps, active.online); return; }
-      if (active.online) sendNet('chkobba', { t: 'play', cardId, capIds: caps[0] || [] });
-      else { chkLocalPlay(st, 0, cardId, caps[0] || []); renderBoard(); if (st.roundOver || st.over) showRoundModal(); else scheduleBot(); }
-    });
+    const dkHtml = `<div class="xg-chk-deck" aria-label="الكادوس"><div class="xg-chk-deck-card">${chkBack ? `<img src="${esc(chkBack)}" alt="">` : ''}</div><small>${deckCnt} ورقة</small></div>`;
+    if (deckSlot.dataset.k !== dkHtml) { deckSlot.innerHTML = dkHtml; deckSlot.dataset.k = dkHtml; }
+    const opHtml = orderedOpps.map((p, idx) => {
+      const cnt = active.online ? st.handCounts[p.seat] : st.hands[p.seat].length;
+      const isDlr = st.dealer === p.seat;
+      const av = oppAvSrc(p);
+      return `<div class="xg-opp xg-opp-circ ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
+        <div class="xg-circ-av">${av ? `<img src="${esc(av)}" alt="${esc(p.name)}">` : esc(p.name[0])}</div>
+        <span class="xg-circ-cnt">${cnt}</span>
+        <div class="xg-circ-meta"><b>${esc(p.name)}${isDlr ? '<span class="xg-dlr">م</span>' : ''}</b><small>ش ${st.chkobbas[p.seat]}${active.online && p.online === false ? ' · منقطع' : ''}</small></div>
+      </div>`;
+    }).join('');
+    if (oppsSlot.dataset.k !== opHtml) { oppsSlot.innerHTML = opHtml; oppsSlot.dataset.k = opHtml; }
+    const cHtml = `<div class="xg-status">${myTurn ? 'دورك — اختار ورقة' : 'دور ' + esc(st.players[st.turn].name)}</div>
+      <div class="xg-table-row">${st.table.length ? st.table.map(c => {
+        const rot = ((c.id * 7) % 7 - 3).toFixed(1);
+        return `<div class="xg-card table-c ${pickIds.has(c.id) ? 'pick' : ''}" style="transform:rotate(${rot}deg)">${chkCardHtml(c)}</div>`;
+      }).join('') : '<div class="xg-empty-tbl">الطاولة فارغة — أول ورقة تتطيح هنا</div>'}</div>`;
+    if (centerEl.dataset.k !== cHtml) { centerEl.innerHTML = cHtml; centerEl.dataset.k = cHtml; }
+    const shHtml = `<div class="xg-sheet-h"><span>النقاط</span><span>/${st.target}</span></div>${st.scores.map((sc, t) => `<div class="xg-sheet-r ${t === myTeam ? 'me' : ''}"><span>${esc(labelOf(t))}</span><b>${sc}</b></div>`).join('')}`;
+    if (sheetEl.dataset.k !== shHtml) { sheetEl.innerHTML = shHtml; sheetEl.dataset.k = shHtml; }
+    myBadge.innerHTML = `يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.dealer === mySeat ? ' · الموزّع' : ''}`;
+    handEl.style.setProperty('--ov', handOverlap(hand.length, false) + 'px');
+    patchXgHand(
+      handEl, hand, 'data-cid', chkCardHtml,
+      c => `xg-card ${myTurn && chkCaptures(c, st.table).length ? 'playable' : ''} ${!myTurn ? 'dim' : ''}`,
+      cardId => {
+        if (!myTurn) return;
+        const card = hand.find(c => c.id === cardId);
+        if (!card) return;
+        const caps = chkCaptures(card, st.table);
+        if (caps.length > 1) { active.selCard = cardId; openCapturePicker(cardId, caps, active.online); return; }
+        if (active.online) sendNet('chkobba', { t: 'play', cardId, capIds: caps[0] || [] });
+        else { chkLocalPlay(st, 0, cardId, caps[0] || []); renderBoard(); if (st.roundOver || st.over) showRoundModal(); else scheduleBot(); }
+      }
+    );
+    if (actsSlot.dataset.k !== '') { actsSlot.innerHTML = ''; actsSlot.dataset.k = ''; }
   } else {
     const top = active.online ? st.top : st.discard[st.discard.length - 1];
     const deckCnt = active.online ? st.deckCount : st.deck.length;
     const canUno = hand.length <= 2 && !st.unoSaid[mySeat] && !st.over && !st.roundOver;
     const colHex = UNO_COL_HEX[st.activeColor] || '#f3d58a';
-    sb.innerHTML = `<span class="xg-meta ${myTurn ? 'turn-me' : ''}"><span>الجولة ${st.round}</span><span class="sep">·</span><span>${st.dir === 1 ? '↻' : '↺'}</span><span class="sep">·</span><span>${myTurn ? '<b>دورك</b>' : 'دور ' + esc(st.players[st.turn].name)}</span></span>`
-      + (active.online ? `<span class="xg-timer" id="xg-tm"></span>` : '');
-    const sheetHtml = `<div class="xg-sheet" aria-label="النقاط">
-      <div class="xg-sheet-h"><span>النقاط</span><span>${st.target === 1 ? 'طرح' : '/' + st.target}</span></div>
-      ${st.players.map((p, i) => `<div class="xg-sheet-r ${i === mySeat ? 'me' : ''}"><span>${esc(p.name)}</span><b>${st.scores[i]}</b></div>`).join('')}
-    </div>`;
-    const ovPx = handOverlap(hand.length, true);
-    bd.innerHTML = `
-      ${shellHtml}
-      <div class="xg-arena">
-        ${TEA_SVG}
-        ${orderedOpps.map((p, idx) => {
-          const cnt = active.online ? st.handCounts[p.seat] : st.hands[p.seat].length;
-          const canCatch = cnt === 1 && !st.unoSaid[p.seat];
-          return `<div class="xg-opp ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
-            <div class="xg-opp-ban">
-              <div class="av">${esc(p.name[0])}</div>
-              <div class="meta"><b>${esc(p.name)}</b><small>${cnt} ${cnt === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[p.seat] ? ' · أونو!' : ''}${active.online && p.online === false ? ' · منقطع' : ''}</small></div>
-            </div>
-            ${oppCardsHtml(cnt, 'uno')}
-            ${canCatch ? `<button type="button" class="xg-catch" data-catch="${p.seat}">أونو! +2</button>` : ''}
-          </div>`;
-        }).join('')}
-        <div class="xg-center">
-          <div class="xg-status ${st.pendingDraw > 0 ? 'warn' : ''}">${st.pendingDraw > 0 ? `عقوبة +${st.pendingDraw} ${myTurn ? '— اسحب أو زيد +2/+4' : ''}` : (myTurn ? 'دورك' : 'دور ' + esc(st.players[st.turn].name))}</div>
-          <div class="xg-piles">
-            <div class="xg-pile-col">
-              <button type="button" class="xg-deck-btn" id="xg-draw" ${myTurn ? '' : 'disabled'}>
-                <div class="xg-card uno-c">${unoCardHtml(null)}</div>
-                <div class="xg-pile-lbl">${st.pendingDraw > 0 ? 'اسحب +' + st.pendingDraw : 'اسحب (' + deckCnt + ')'}</div>
-              </button>
-            </div>
-            <div class="xg-dir-ind" aria-label="الاتجاه">${st.dir === 1 ? '↻' : '↺'}</div>
-            <div class="xg-pile-col">
-              <div class="xg-uno-top-wrap" style="--uc:${colHex}">
-                <div class="xg-color-ring"></div>
-                <div class="xg-card uno-c table-c">${unoCardHtml(top)}</div>
-              </div>
-              <div class="xg-pile-lbl"><span class="xg-color-lbl"><i style="background:${colHex}"></i>${UNO_COL_LBL[st.activeColor] || ''}</span></div>
-            </div>
-          </div>
-        </div>
-        ${sheetHtml}
-        <div class="xg-hand-wrap">
-          <div class="xg-my-badge">يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[mySeat] ? ' · أونو!' : ''}</div>
-          <div class="xg-hand" style="--ov:${ovPx}px">
-            ${hand.map((c, i) => {
-              const ok = myTurn && unoCan(c, top, st.activeColor, st.pendingDraw, st.stacking);
-              return `<button type="button" class="xg-card uno-c ${ok ? 'playable' : 'dim'}" style="${arcStyle(i, hand.length)}" data-uid="${c.id}">${unoCardHtml(c)}</button>`;
-            }).join('')}
-          </div>
-        </div>
-        ${(canUno || (myTurn && st.drewThisTurn != null)) ? `<div class="xg-hand-acts">
-          ${canUno ? `<button type="button" class="xg-act-btn uno-call" id="xg-uno-btn">أونو!</button>` : ''}
-          ${myTurn && st.drewThisTurn != null ? `<button type="button" class="xg-act-btn" id="xg-pass-btn">تعدّى الدور</button>` : ''}
-        </div>` : ''}
-      </div>
-    `;
-    bd.querySelectorAll('[data-catch]').forEach(b => b.onclick = () => {
-      const target = +b.dataset.catch;
-      if (active.online) sendNet('uno', { t: 'catch', target });
-      else if (st.hands[target].length === 1 && !st.unoSaid[target]) {
-        unoDrawN(st, target, 2); flash('قفشتو! +2'); renderBoard();
-      }
-    });
-    const ub = bd.querySelector('#xg-uno-btn');
-    if (ub) ub.onclick = () => {
-      if (active.online) sendNet('uno', { t: 'uno' });
-      else { st.unoSaid[0] = true; flash('أونو!'); renderBoard(); }
-    };
-    const pb = bd.querySelector('#xg-pass-btn');
-    if (pb) pb.onclick = () => {
-      if (active.online) sendNet('uno', { t: 'pass' });
-      else { st.drewThisTurn = null; st.turn = unoNext(st, 0); renderBoard(); scheduleBot(); }
-    };
-    bd.querySelector('#xg-draw').onclick = () => {
-      if (!myTurn) return;
-      if (active.online) sendNet('uno', { t: 'draw' });
-      else {
-        if (st.pendingDraw > 0) { const k = st.pendingDraw; st.pendingDraw = 0; unoDrawN(st, 0, k); st.turn = unoNext(st, 0); }
-        else if (st.drewThisTurn == null) {
-          const card = unoDrawN(st, 0, 1);
-          if (card && unoCan(card, top, st.activeColor, 0, st.stacking)) { st.drewThisTurn = card.id; say('تنجم ترمي الورقة اللي سحبتها أو تعدّى الدور'); }
-          else st.turn = unoNext(st, 0);
+    const sbHtml = `<span class="xg-meta ${myTurn ? 'turn-me' : ''}"><span>الجولة ${st.round}</span><span class="sep">·</span><span>${st.dir === 1 ? '↻' : '↺'}</span><span class="sep">·</span><span>${myTurn ? '<b>دورك</b>' : 'دور ' + esc(st.players[st.turn].name)}</span></span>` + (active.online ? `<span class="xg-timer" id="xg-tm"></span>` : '');
+    if (sb.dataset.k !== sbHtml) { sb.innerHTML = sbHtml; sb.dataset.k = sbHtml; }
+    if (deckSlot.dataset.k !== '') { deckSlot.innerHTML = ''; deckSlot.dataset.k = ''; }
+    const opHtml = orderedOpps.map((p, idx) => {
+      const cnt = active.online ? st.handCounts[p.seat] : st.hands[p.seat].length;
+      const canCatch = cnt === 1 && !st.unoSaid[p.seat];
+      const av = oppAvSrc(p);
+      return `<div class="xg-opp xg-opp-circ ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
+        <div class="xg-circ-av">${av ? `<img src="${esc(av)}" alt="${esc(p.name)}">` : esc(p.name[0])}</div>
+        <span class="xg-circ-cnt">${cnt}</span>
+        <div class="xg-circ-meta"><b>${esc(p.name)}</b>${st.unoSaid[p.seat] ? '<small>أونو!</small>' : ''}${active.online && p.online === false ? '<small>منقطع</small>' : ''}</div>
+        ${canCatch ? `<button type="button" class="xg-catch" data-catch="${p.seat}">أونو! +2</button>` : ''}
+      </div>`;
+    }).join('');
+    if (oppsSlot.dataset.k !== opHtml) {
+      oppsSlot.innerHTML = opHtml; oppsSlot.dataset.k = opHtml;
+      oppsSlot.querySelectorAll('[data-catch]').forEach(b => b.onclick = () => {
+        const target = +b.dataset.catch;
+        if (active.online) sendNet('uno', { t: 'catch', target });
+        else if (st.hands[target].length === 1 && !st.unoSaid[target]) {
+          unoDrawN(st, target, 2); flash('قفشتو! +2'); renderBoard();
         }
-        renderBoard(); scheduleBot();
+      });
+    }
+    const cHtml = `<div class="xg-status ${st.pendingDraw > 0 ? 'warn' : ''}">${st.pendingDraw > 0 ? `عقوبة +${st.pendingDraw} ${myTurn ? '— اسحب أو زيد +2/+4' : ''}` : (myTurn ? 'دورك' : 'دور ' + esc(st.players[st.turn].name))}</div>
+      <div class="xg-piles">
+        <div class="xg-pile-col"><button type="button" class="xg-deck-btn" id="xg-draw" ${myTurn ? '' : 'disabled'}><div class="xg-card uno-c">${unoCardHtml(null)}</div><div class="xg-pile-lbl">${st.pendingDraw > 0 ? 'اسحب +' + st.pendingDraw : 'اسحب (' + deckCnt + ')'}</div></button></div>
+        <div class="xg-dir-ind" aria-label="الاتجاه">${st.dir === 1 ? '↻' : '↺'}</div>
+        <div class="xg-pile-col"><div class="xg-uno-top-wrap" style="--uc:${colHex}"><div class="xg-color-ring"></div><div class="xg-card uno-c table-c">${unoCardHtml(top)}</div></div><div class="xg-pile-lbl"><span class="xg-color-lbl"><i style="background:${colHex}"></i>${UNO_COL_LBL[st.activeColor] || ''}</span></div></div>
+      </div>`;
+    if (centerEl.dataset.k !== cHtml) {
+      centerEl.innerHTML = cHtml; centerEl.dataset.k = cHtml;
+      const dr = centerEl.querySelector('#xg-draw');
+      if (dr) dr.onclick = () => {
+        if (!myTurn) return;
+        if (active.online) sendNet('uno', { t: 'draw' });
+        else {
+          if (st.pendingDraw > 0) { const k = st.pendingDraw; st.pendingDraw = 0; unoDrawN(st, 0, k); st.turn = unoNext(st, 0); }
+          else if (st.drewThisTurn == null) {
+            const card = unoDrawN(st, 0, 1);
+            if (card && unoCan(card, top, st.activeColor, 0, st.stacking)) { st.drewThisTurn = card.id; say('تنجم ترمي الورقة اللي سحبتها أو تعدّى الدور'); }
+            else st.turn = unoNext(st, 0);
+          }
+          renderBoard(); scheduleBot();
+        }
+      };
+    } else {
+      const dr = centerEl.querySelector('#xg-draw');
+      if (dr) dr.disabled = !myTurn;
+    }
+    const shHtml = `<div class="xg-sheet-h"><span>النقاط</span><span>${st.target === 1 ? 'طرح' : '/' + st.target}</span></div>${st.players.map((p, i) => `<div class="xg-sheet-r ${i === mySeat ? 'me' : ''}"><span>${esc(p.name)}</span><b>${st.scores[i]}</b></div>`).join('')}`;
+    if (sheetEl.dataset.k !== shHtml) { sheetEl.innerHTML = shHtml; sheetEl.dataset.k = shHtml; }
+    myBadge.innerHTML = `يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[mySeat] ? ' · أونو!' : ''}`;
+    handEl.style.setProperty('--ov', handOverlap(hand.length, true) + 'px');
+    patchXgHand(
+      handEl, hand, 'data-uid', unoCardHtml,
+      c => `xg-card uno-c ${myTurn && unoCan(c, top, st.activeColor, st.pendingDraw, st.stacking) ? 'playable' : 'dim'}`,
+      cid => {
+        if (!myTurn) return;
+        const card = hand.find(c => c.id === cid);
+        if (!card || !unoCan(card, top, st.activeColor, st.pendingDraw, st.stacking)) return;
+        if (card.c === 'wild') { openColorPicker(cid); return; }
+        if (active.online) sendNet('uno', { t: 'play', cardId: cid });
+        else { unoLocalPlay(st, 0, cid, card.c); renderBoard(); if (st.roundOver || st.over) showRoundModal(); else scheduleBot(); }
       }
-    };
-    bd.querySelectorAll('[data-uid]').forEach(b => b.onclick = () => {
-      if (!myTurn) return;
-      const cid = +b.dataset.uid, card = hand.find(c => c.id === cid);
-      if (!card || !unoCan(card, top, st.activeColor, st.pendingDraw, st.stacking)) return;
-      if (card.c === 'wild') { openColorPicker(cid); return; }
-      if (active.online) sendNet('uno', { t: 'play', cardId: cid });
-      else { unoLocalPlay(st, 0, cid, card.c); renderBoard(); if (st.roundOver || st.over) showRoundModal(); else scheduleBot(); }
-    });
+    );
+    const acHtml = (canUno || (myTurn && st.drewThisTurn != null))
+      ? `<div class="xg-hand-acts">${canUno ? `<button type="button" class="xg-act-btn uno-call" id="xg-uno-btn">أونو!</button>` : ''}${myTurn && st.drewThisTurn != null ? `<button type="button" class="xg-act-btn" id="xg-pass-btn">تعدّى الدور</button>` : ''}</div>`
+      : '';
+    if (actsSlot.dataset.k !== acHtml) {
+      actsSlot.innerHTML = acHtml; actsSlot.dataset.k = acHtml;
+      const ub = actsSlot.querySelector('#xg-uno-btn');
+      if (ub) ub.onclick = () => {
+        if (active.online) sendNet('uno', { t: 'uno' });
+        else { st.unoSaid[0] = true; flash('أونو!'); renderBoard(); }
+      };
+      const pb = actsSlot.querySelector('#xg-pass-btn');
+      if (pb) pb.onclick = () => {
+        if (active.online) sendNet('uno', { t: 'pass' });
+        else { st.drewThisTurn = null; st.turn = unoNext(st, 0); renderBoard(); scheduleBot(); }
+      };
+    }
   }
 }
 

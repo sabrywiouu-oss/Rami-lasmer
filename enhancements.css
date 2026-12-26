@@ -1511,11 +1511,23 @@ body.ing .inf{
   color:#ffe7a8!important;border-radius:10px!important;
   padding:.25em .65em!important;font:700 clamp(9px,2.3vh,12px) Rubik,sans-serif!important;
 }
+/* إبعاد رسالة الدور عن أوراق اليد السفلية تماماً */
+body.ing #st{
+  position:fixed!important;
+  top:calc(1.4vh + 27px)!important;left:58px!important;right:auto!important;bottom:auto!important;
+  max-width:29vw;text-align:right!important;
+  padding:2px 8px!important;border-radius:8px;
+  background:rgba(12,8,5,.62);border:1px solid rgba(217,171,85,.28);
+  color:#f6ead2!important;font:700 clamp(9px,2.1vh,11.5px)/1.3 Rubik,sans-serif!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  pointer-events:none;z-index:6;
+}
+body.ing #st:empty{display:none!important}
 
-/* الكادوس والورقة المطيشة في وسط الطاولة */
+/* الكادوس والورقة المطيشة في وسط الطاولة بوضوح دون تراكب */
 body.ing .dk2{
   position:absolute!important;direction:ltr!important;
-  top:47%!important;left:50%!important;right:auto!important;
+  top:49%!important;left:50%!important;right:auto!important;
   transform:translate(-50%,-50%)!important;
   display:flex!important;flex-direction:row!important;
   gap:clamp(10px,2.6vh,20px)!important;align-items:center!important;
@@ -1523,27 +1535,27 @@ body.ing .dk2{
 }
 body.ing #stk{
   position:relative;
-  width:clamp(42px,10.5vh,62px)!important;
-  height:clamp(60px,15vh,88px)!important;
-  font-size:clamp(12px,2.8vh,18px)!important;
+  width:clamp(38px,9.6vh,56px)!important;
+  height:clamp(54px,13.6vh,80px)!important;
+  font-size:clamp(11px,2.5vh,16px)!important;
   color:transparent;
-  box-shadow:.45vh .45vh 0 #d8ccb4,.9vh .9vh 0 #9f8c6c,0 1.4vh 2.2vh rgba(0,0,0,.72)!important;
+  box-shadow:.4vh .4vh 0 #d8ccb4,.8vh .8vh 0 #9f8c6c,0 1.2vh 2vh rgba(0,0,0,.72)!important;
   cursor:pointer;border-radius:8px!important;
 }
 body.ing #stk::after{
   content:attr(data-n);position:absolute;right:-8px;bottom:-8px;min-width:22px;
   padding:1px 6px;background:#140e08;border:1.5px solid #f3d58a;border-radius:99px;
-  color:#ffe7a8;font:800 clamp(10px,2.3vh,13px)/1.3 Rubik,sans-serif;text-align:center;
+  color:#ffe7a8;font:800 clamp(9.5px,2.1vh,12px)/1.3 Rubik,sans-serif;text-align:center;
   font-variant-numeric:tabular-nums;
 }
 body.ing #dsc{
   position:relative;
-  width:clamp(42px,10.5vh,62px)!important;
-  height:clamp(60px,15vh,88px)!important;
+  width:clamp(38px,9.6vh,56px)!important;
+  height:clamp(54px,13.6vh,80px)!important;
   cursor:pointer;
 }
 body.ing #dsc .cd{
-  font-size:clamp(8.4px,2.1vh,12.4px)!important;
+  font-size:clamp(7.6px,1.9vh,11.2px)!important;
   box-shadow:0 6px 14px rgba(0,0,0,.55)!important;
 }
 body.ing #dsc .slot{
@@ -1551,70 +1563,106 @@ body.ing #dsc .slot{
   border:2px dashed rgba(243,213,138,.45);border-radius:8px;
 }
 
-/* خانات الخصوم فوق الكراسي مع قوس الأوراق المقلوبة */
-body.ing .topg{top:1.2vh!important;left:50%!important;transform:translateX(-50%)!important;z-index:5!important}
-body.ing .sideg{top:38vh!important;transform:translateY(-50%)!important;z-index:5!important}
+/* بانر دائري صغير فوق كرسي كل خصم (لا يغطي المجموعات النازلة) */
+body.ing .topg{top:1vh!important;left:50%!important;transform:translateX(-50%)!important;z-index:7!important}
+body.ing .sideg{top:42vh!important;transform:translateY(-50%)!important;z-index:7!important}
 body.ing .sg-l{left:clamp(6px,1.2vw,16px)!important}
 body.ing .sg-r{right:clamp(6px,1.2vw,16px)!important}
-body.ing #tb .pn2{
-  min-width:clamp(94px,13vw,138px);max-width:154px;
-  padding:4px 8px!important;gap:6px!important;flex-wrap:wrap;
-  background:linear-gradient(160deg,rgba(24,18,12,.94),rgba(10,10,8,.92))!important;
-  border:1.5px solid rgba(217,171,85,.62)!important;border-radius:12px!important;
-  box-shadow:0 6px 16px rgba(0,0,0,.62)!important;
+
+body.ing #tb .pn2.rm-circ{
+  position:relative!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  gap:2px!important;padding:0!important;min-width:0!important;max-width:none!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  overflow:visible!important;
 }
-body.ing #tb .pn2.on{
-  border-color:#ffe7a8!important;
-  box-shadow:0 0 0 2px rgba(255,231,168,.35),0 0 18px rgba(243,213,138,.55)!important;
+.rm-circ-av{
+  position:relative;width:clamp(34px,9.5vh,46px);height:clamp(34px,9.5vh,46px);
+  border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;
+  background:linear-gradient(145deg,#3b2316,#1b0e08);
+  border:2.5px solid rgba(217,171,85,.82);
+  box-shadow:0 5px 14px rgba(0,0,0,.68);
+  color:#fff8eb;font:800 14px Rubik,sans-serif;
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
 }
-.rm-opp-fan{
-  width:100%;display:flex;align-items:center;justify-content:center;
-  direction:ltr;padding-top:2px;position:relative;gap:0;
+.rm-circ-av img{width:100%;height:100%;object-fit:cover;display:block}
+body.ing #tb .pn2.rm-circ.on .rm-circ-av{
+  border-color:#7ef5b7!important;transform:scale(1.07);
+  box-shadow:0 0 0 3px rgba(126,245,183,.34),0 0 18px rgba(255,231,168,.78),0 6px 16px rgba(0,0,0,.72)!important;
 }
-.rm-opp-fan>i{
-  display:inline-block;width:13px;height:19px;margin-left:-7px;border-radius:2.5px;
-  background:linear-gradient(145deg,#7a1d2d,#3e0a14);
-  border:1px solid #f3d58a;box-shadow:0 2px 4px rgba(0,0,0,.55);
+.rm-circ-cnt{
+  position:absolute;top:-3px;left:-6px;min-width:19px;height:19px;padding:0 4px;
+  border-radius:99px;background:#8c1b2d;border:1.5px solid #ffe7a8;
+  color:#fff8eb;font:800 10px/16px Rubik,sans-serif;text-align:center;
+  font-variant-numeric:tabular-nums;box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:2;
 }
-.rm-opp-fan>i:first-child{margin-left:0}
-.rm-opp-fan>span{
-  margin-left:6px;padding:0 5px;border-radius:99px;
-  background:#1c1208;border:1px solid rgba(243,213,138,.6);
-  color:#ffe7a8;font:800 9px/1.4 Rubik,sans-serif;font-variant-numeric:tabular-nums;
+.rm-circ-meta{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:1px 7px;border-radius:99px;
+  background:rgba(14,9,5,.9);border:1px solid rgba(217,171,85,.56);
+  box-shadow:0 3px 8px rgba(0,0,0,.55);white-space:nowrap;
+}
+.rm-circ-nm{
+  font:700 clamp(9px,2.1vh,11px) Rubik,sans-serif;color:#fff8eb;
+  max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.rm-circ-sc{
+  font:800 clamp(9px,2vh,10.5px) Rubik,sans-serif;color:#ffe7a8;
+  font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:2px;
 }
 
-/* مناطق المجموعات النازلة (مرتبة حول الوسط دون أي تراكب) */
+/* مناطق المجموعات النازلة (كل مجموعة منفصلة وواضحة دون تراكب مع البانر أو الوسط) */
 body.ing .mq{
-  z-index:3!important;padding:2px!important;gap:4px 8px!important;
+  z-index:3!important;padding:2px!important;gap:6px 10px!important;
   align-content:center!important;justify-content:center!important;
 }
-body.ing .mq .mg{--u:clamp(5.6px,1.7vh,9.4px)!important;padding:2px!important}
-body.ing .n4 .mq .mg{--u:clamp(5px,1.55vh,8.4px)!important}
-body.ing .n2 .mq-t{top:15vh!important;left:18vw!important;right:18vw!important;height:21vh!important}
-body.ing .n2 .mq-me{bottom:20vh!important;left:18vw!important;right:18vw!important;height:20vh!important;top:auto!important}
-body.ing .n3 .mq-l{top:17vh!important;left:18vw!important;width:24vw!important;height:38vh!important}
-body.ing .n3 .mq-r{top:17vh!important;right:18vw!important;width:24vw!important;height:38vh!important}
-body.ing .n3 .mq-me{bottom:19vh!important;left:18vw!important;right:18vw!important;height:18vh!important;top:auto!important}
-body.ing .n4 .mq-t{top:14vh!important;left:22vw!important;right:22vw!important;height:19vh!important}
-body.ing .n4 .mq-l{top:34vh!important;left:17vw!important;width:22vw!important;height:28vh!important}
-body.ing .n4 .mq-r{top:34vh!important;right:17vw!important;width:22vw!important;height:28vh!important}
-body.ing .n4 .mq-me{bottom:18vh!important;left:20vw!important;right:20vw!important;height:18vh!important;top:auto!important}
+body.ing .mq .mg{
+  --u:clamp(5.2px,1.55vh,8.8px)!important;
+  padding:2px 5px 2px 2px!important;border-radius:7px!important;
+  background:rgba(5,18,12,.48)!important;
+  border:1px solid rgba(243,213,138,.32)!important;
+  box-shadow:0 3px 9px rgba(0,0,0,.45)!important;
+}
+body.ing .mq .mg.ok{
+  border-color:#7ef5b7!important;box-shadow:0 0 0 2px rgba(126,245,183,.35),0 0 12px rgba(126,245,183,.5)!important;
+}
+body.ing .n4 .mq .mg{--u:clamp(4.8px,1.4vh,7.8px)!important}
+body.ing .n2 .mq-t{top:18.5vh!important;left:16vw!important;right:16vw!important;height:18vh!important}
+body.ing .n2 .mq-me{top:60vh!important;bottom:auto!important;left:16vw!important;right:16vw!important;height:15vh!important}
+body.ing .n3 .mq-l{top:18vh!important;left:14vw!important;width:27vw!important;height:38vh!important}
+body.ing .n3 .mq-r{top:18vh!important;right:14vw!important;width:27vw!important;height:38vh!important}
+body.ing .n3 .mq-me{top:60vh!important;bottom:auto!important;left:16vw!important;right:16vw!important;height:15vh!important}
+body.ing .n4 .mq-t{top:18.5vh!important;left:20vw!important;right:20vw!important;height:17vh!important}
+body.ing .n4 .mq-l{top:35vh!important;left:13vw!important;width:24vw!important;height:25vh!important}
+body.ing .n4 .mq-r{top:35vh!important;right:13vw!important;width:24vw!important;height:25vh!important}
+body.ing .n4 .mq-me{top:60vh!important;bottom:auto!important;left:18vw!important;right:18vw!important;height:15vh!important}
 
-/* يد اللاعب منحنية على شكل قوس واقعي في الأسفل */
+/* يد اللاعب منحنية على شكل قوس واقعي مع حركات transform و opacity ناعمة دون لاغ */
 body.ing #hand{
-  background:linear-gradient(180deg,transparent,rgba(12,7,3,.58) 52%,rgba(8,4,2,.9))!important;
-  padding-top:24px!important;padding-bottom:8px!important;
+  background:linear-gradient(180deg,transparent,rgba(12,7,3,.54) 52%,rgba(8,4,2,.9))!important;
+  padding-top:20px!important;padding-bottom:6px!important;
   align-items:flex-end!important;justify-content:center!important;
   overflow-x:auto!important;overflow-y:visible!important;
 }
 body.ing #hand .cd{
   transform-origin:50% 108%!important;
   transform:translateY(var(--dy,0px)) rotate(var(--ang,0deg))!important;
+  opacity:1;
   box-shadow:0 6px 14px rgba(0,0,0,.62)!important;
-  transition:transform .14s ease,box-shadow .14s ease!important;
+  transition:transform 240ms cubic-bezier(.22,.9,.3,1),opacity 220ms ease,margin-left 220ms cubic-bezier(.22,.9,.3,1),box-shadow 180ms ease!important;
+  will-change:transform,opacity;
+}
+body.ing #hand .cd.rm-c-in{
+  opacity:0!important;
+  transform:translateY(calc(var(--dy,0px) + 22px)) rotate(var(--ang,0deg)) scale(.92)!important;
+}
+body.ing #hand .cd.rm-c-out{
+  opacity:0!important;
+  transform:translateY(calc(var(--dy,0px) - 22px)) rotate(var(--ang,0deg)) scale(.88)!important;
+  pointer-events:none!important;
 }
 body.ing #hand .cd.s{
-  transform:translateY(calc(var(--dy,0px) - 18px)) rotate(var(--ang,0deg)) scale(1.04)!important;
+  transform:translateY(calc(var(--dy,0px) - 16px)) rotate(var(--ang,0deg)) scale(1.04)!important;
   box-shadow:0 0 0 2.5px #ffe7a8,0 14px 26px rgba(0,0,0,.78)!important;
   z-index:20!important;
 }
@@ -1626,17 +1674,19 @@ body.ing #hand .cd.dg{
 @media (orientation:landscape) and (max-height:430px){
   .rm-shell{width:92vw;height:82vh;padding:8px;border-radius:20px}
   .rm-felt{border-radius:14px}
-  body.ing #tb .pn2{min-width:86px;max-width:128px;padding:3px 6px!important}
-  body.ing .dk2{top:46%!important;gap:10px!important}
-  body.ing #stk,body.ing #dsc{width:38px!important;height:54px!important}
-  body.ing #dsc .cd{font-size:7.6px!important}
-  .rm-tea{width:28px;bottom:14px;right:10px}
-  .rm-sheet{min-width:88px;padding:4px 6px;bottom:8px;left:8px}
-  body.ing #hand{padding-top:18px!important;padding-bottom:4px!important}
+  .rm-circ-av{width:34px;height:34px}
+  .rm-circ-meta{padding:1px 6px}
+  body.ing #st{top:calc(1.2vh + 24px)!important;left:54px!important;max-width:31vw}
+  body.ing .dk2{top:48.5%!important;gap:10px!important}
+  body.ing #stk,body.ing #dsc{width:36px!important;height:50px!important}
+  body.ing #dsc .cd{font-size:7.2px!important}
+  .rm-tea{width:26px;bottom:14px;right:10px}
+  .rm-sheet{min-width:86px;padding:4px 6px;bottom:8px;left:8px}
+  body.ing #hand{padding-top:16px!important;padding-bottom:4px!important}
 }
 
 @media (prefers-reduced-motion:reduce){
-  body.ing #hand .cd,.rm-shell{transition:none!important}
+  body.ing #hand .cd,.rm-shell,.rm-circ-av{transition:none!important}
 }
 
 

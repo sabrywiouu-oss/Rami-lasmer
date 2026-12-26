@@ -257,14 +257,29 @@ test('games-ui.css and enhancements.css keep 3D café table layout conflict-free
   const fs = require('node:fs');
   const css = fs.readFileSync(require.resolve('../games-ui.css'), 'utf8');
   assert.equal(css.includes('grid-template-columns:minmax(108px'), false, 'landscape grid conflict must stay removed');
-  for (const cls of ['.xg-table-shell', '.xg-tea', '.xg-sheet', '.xg-chair', '.xg-hand']) {
+  for (const cls of ['.xg-table-shell', '.xg-tea', '.xg-sheet', '.xg-chair', '.xg-hand', '.xg-opp-circ', '.xg-circ-av']) {
     assert.ok(css.includes(cls), `missing ${cls} in games-ui.css`);
   }
   assert.ok(/\.xg-hand[\s\S]{0,200}direction:ltr/.test(css), '.xg-hand must enforce direction:ltr');
   const enh = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
-  for (const cls of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.rm-tea', '.rm-sheet', '.rm-opp-fan']) {
+  for (const cls of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.rm-tea', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-c-in', '.rm-c-out']) {
     assert.ok(enh.includes(cls), `missing ${cls} in enhancements.css`);
   }
+});
+
+test('4 fixed characters replace generic bot labels and keyed hand reconcilers are active', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+  const gui = fs.readFileSync(require.resolve('../games-ui.js'), 'utf8');
+  for (const nm of ['ياسمين', 'آمنة', 'حمزة', 'أيوب']) {
+    assert.ok(html.includes(`name:'${nm}'`), `missing character ${nm}`);
+  }
+  assert.ok(html.includes('window.HMT_PICK_BOTS'));
+  assert.ok(html.includes('window.HMT_PRELOAD'));
+  assert.ok(html.includes('function patchHand('));
+  assert.ok(gui.includes('function patchXgHand('));
+  assert.equal(html.includes("'بوت '"), false, 'Rummy should not generate generic بوت names');
+  assert.equal(gui.includes("'بوت 1'"), false, 'Chkobba/UNO should not generate generic بوت 1 names');
 });
 
 
