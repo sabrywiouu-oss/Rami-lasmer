@@ -510,25 +510,6 @@ const setLand = on => {
     else if (!on && screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
   } catch (_) {}
 };
-const TEA_SVG = `<svg class="xg-tea" viewBox="0 0 64 84" aria-hidden="true">
-  <defs>
-    <radialGradient id="xgTeaSh" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#000" stop-opacity=".55"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
-    <linearGradient id="xgTeaLiq" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8b4208"/><stop offset="35%" stop-color="#d98218"/><stop offset="68%" stop-color="#c46b10"/><stop offset="100%" stop-color="#703206"/></linearGradient>
-    <linearGradient id="xgTeaGl" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fff" stop-opacity=".42"/><stop offset="22%" stop-color="#fff" stop-opacity=".1"/><stop offset="78%" stop-color="#fff" stop-opacity=".06"/><stop offset="100%" stop-color="#fff" stop-opacity=".35"/></linearGradient>
-  </defs>
-  <ellipse cx="32" cy="74" rx="22" ry="6" fill="url(#xgTeaSh)"/>
-  <ellipse cx="32" cy="71" rx="19" ry="5" fill="#d9ab55" fill-opacity=".28" stroke="#f3d58a" stroke-opacity=".45" stroke-width="1"/>
-  <path d="M13 18 L51 18 L45 70 C44 73 20 73 19 70 Z" fill="rgba(255,248,235,.16)" stroke="rgba(255,248,235,.58)" stroke-width="1.4"/>
-  <path d="M15.5 29 L48.5 29 L43.5 68.5 C42.8 70.6 21.2 70.6 20.5 68.5 Z" fill="url(#xgTeaLiq)"/>
-  <ellipse cx="32" cy="29" rx="16.5" ry="3.8" fill="#f6c76d" fill-opacity=".75"/>
-  <path d="M24 28 C21 20 27 16 32 23 C36 15 44 19 39 28 C34 31 28 31 24 28 Z" fill="#1e8a4c" stroke="#0d4a26" stroke-width="1"/>
-  <path d="M29 24 C30 20 33 20 34 25" fill="none" stroke="#8df0b4" stroke-width=".9" stroke-opacity=".7"/>
-  <ellipse cx="38" cy="26" rx="4.5" ry="2.2" transform="rotate(-18 38 26)" fill="#fde047" stroke="#ca8a04" stroke-width=".8"/>
-  <path d="M18 22 L23 22 L24 65 L20 65 Z" fill="#fff" fill-opacity=".24"/>
-  <path d="M13 18 L51 18 L45 70 C44 73 20 73 19 70 Z" fill="url(#xgTeaGl)"/>
-  <ellipse cx="32" cy="18" rx="19" ry="4.4" fill="none" stroke="rgba(255,248,235,.82)" stroke-width="1.5"/>
-  <ellipse cx="32" cy="18" rx="17" ry="3.2" fill="none" stroke="#d9ab55" stroke-opacity=".55" stroke-width=".8"/>
-</svg>`;
 const arcStyle = (i, n, maxDeg = 18, maxDrop = 14) => {
   if (n <= 1) return '--ang:0deg;--dy:0px';
   const t = (i / (n - 1)) * 2 - 1;
@@ -560,10 +541,6 @@ const oppPosClass = (idx, total) => {
   if (total === 1) return 'pos-top';
   if (total === 2) return idx === 0 ? 'pos-right' : 'pos-left';
   return idx === 0 ? 'pos-right' : idx === 1 ? 'pos-top' : 'pos-left';
-};
-const chairsHtml = total => {
-  const list = total === 1 ? ['pos-top'] : total === 2 ? ['pos-right', 'pos-left'] : ['pos-right', 'pos-top', 'pos-left'];
-  return list.map(c => `<div class="xg-chair ${c}" aria-hidden="true"></div>`).join('');
 };
 const closeAll = () => {
   clearTimers(); clearTimeout(rcTmr); rcTmr = null; wsQueue = []; closeSub();
@@ -825,6 +802,7 @@ function mountBoard() {
   ov = document.createElement('div');
   ov.className = 'xg-ov' + (active.game === 'uno' ? ' uno-theme' : '');
   ov.innerHTML = `
+    <img class="hmt-table-bg" src="/table.jpg" alt="" aria-hidden="true" draggable="false">
     <div class="xg-rot" id="xg-rot">
       <div class="xg-rot-ico">${I('refresh', 38)}</div>
       <b>دوّر التليفون بالعرض باش تلعب</b>
@@ -1059,7 +1037,7 @@ function renderBoard() {
   const orderedOpps = Array.from({ length: st.players.length - 1 }, (_, k) => st.players[(mySeat + 1 + k) % st.players.length]);
   const shellKey = active.game + ':' + orderedOpps.length;
   if (bd.dataset.sk !== shellKey) {
-    bd.innerHTML = `<div class="xg-stage">${chairsHtml(orderedOpps.length)}<div class="xg-table-shell" aria-hidden="true"><div class="xg-felt"><div class="xg-felt-brand">حومتنا</div></div></div></div><div class="xg-arena">${window.HMT_PROPS_HTML || TEA_SVG}<div class="xg-deck-slot"></div><div class="xg-opps-slot"></div><div class="xg-center"></div><div class="xg-sheet" aria-label="النقاط"></div><div class="xg-hand-wrap"><div class="xg-my-badge"></div><div class="xg-hand"></div></div><div class="xg-acts-slot"></div></div>`;
+    bd.innerHTML = `<div class="xg-arena">${window.HMT_PROPS_HTML || ''}<div class="xg-deck-slot"></div><div class="xg-opps-slot"></div><div class="xg-center"></div><div class="xg-sheet" aria-label="النقاط"></div><div class="xg-hand-wrap"><div class="xg-my-badge"></div><div class="xg-hand"></div></div><div class="xg-acts-slot"></div></div>`;
     bd.dataset.sk = shellKey;
   }
   const deckSlot = bd.querySelector('.xg-deck-slot');
@@ -1117,7 +1095,7 @@ function renderBoard() {
       const p = st.players[t], av = oppAvSrc(p);
       return av ? `<img class="xg-mini-av" src="${esc(av)}" alt="" style="--bot-ring:${oppRing(p)}">` : '';
     };
-    const shHtml = `<div class="xg-sheet-h"><span>النقاط</span><span>/${st.target}</span></div>${st.scores.map((sc, t) => `<div class="xg-sheet-r ${t === myTeam ? 'me' : ''}"><span class="xg-sheet-p">${chkMiniAv(t)}<i>${esc(labelOf(t))}</i></span><b>${sc}</b></div>`).join('')}`;
+    const shHtml = `<img class="hmt-paper-bg" src="/paper.png" alt="" aria-hidden="true" draggable="false"><div class="xg-sheet-in"><div class="xg-sheet-h"><span>النقاط</span><span>/${st.target}</span></div>${st.scores.map((sc, t) => `<div class="xg-sheet-r ${t === myTeam ? 'me' : ''}"><span class="xg-sheet-p">${chkMiniAv(t)}<i>${esc(labelOf(t))}</i></span><b>${sc}</b></div>`).join('')}</div>`;
     if (sheetEl.dataset.k !== shHtml) { sheetEl.innerHTML = shHtml; sheetEl.dataset.k = shHtml; }
     myBadge.innerHTML = `يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.dealer === mySeat ? ' · الموزّع' : ''}`;
     handEl.style.setProperty('--ov', handOverlap(hand.length, false) + 'px');
@@ -1202,10 +1180,10 @@ function renderBoard() {
         <div class="xg-pile-col"><div class="xg-uno-top-wrap" style="--uc:${colHex}"><div class="xg-color-ring"></div><div class="xg-card uno-c table-c">${unoCardHtml(top)}</div></div><div class="xg-pile-lbl"><span class="xg-color-lbl"><i style="background:${colHex}"></i>${UNO_COL_LBL[st.activeColor] || ''}</span></div></div>
       </div>`;
     if (centerEl.dataset.k !== cHtml) { centerEl.innerHTML = cHtml; centerEl.dataset.k = cHtml; }
-    const shHtml = `<div class="xg-sheet-h"><span>النقاط</span><span>${st.target === 1 ? 'طرح' : '/' + st.target}</span></div>${st.players.map((p, i) => {
+    const shHtml = `<img class="hmt-paper-bg" src="/paper.png" alt="" aria-hidden="true" draggable="false"><div class="xg-sheet-in"><div class="xg-sheet-h"><span>النقاط</span><span>${st.target === 1 ? 'طرح' : '/' + st.target}</span></div>${st.players.map((p, i) => {
       const av = oppAvSrc(p);
       return `<div class="xg-sheet-r ${i === mySeat ? 'me' : ''}"><span class="xg-sheet-p">${av ? `<img class="xg-mini-av" src="${esc(av)}" alt="" style="--bot-ring:${oppRing(p)}">` : ''}<i>${esc(p.name)}</i></span><b>${st.scores[i]}</b></div>`;
-    }).join('')}`;
+    }).join('')}</div>`;
     if (sheetEl.dataset.k !== shHtml) { sheetEl.innerHTML = shHtml; sheetEl.dataset.k = shHtml; }
     myBadge.innerHTML = `يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[mySeat] ? ' · أونو!' : ''}`;
     handEl.style.setProperty('--ov', handOverlap(hand.length, true) + 'px');

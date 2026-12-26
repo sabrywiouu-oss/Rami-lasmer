@@ -15,18 +15,12 @@
   color:var(--cafe-cream);font-family:Rubik,sans-serif;direction:rtl;
   display:flex;flex-direction:column;overflow:hidden;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
-  /* Warmer brown square café floor tiles with warm overhead lamp falloff */
-  background:
-    radial-gradient(ellipse 68% 54% at 50% 42%,rgba(255,212,138,.16) 0%,rgba(52,28,14,.12) 56%,rgba(8,4,2,.82) 100%),
-    radial-gradient(ellipse 100% 100% at 50% 50%,transparent 46%,rgba(0,0,0,.64) 100%),
-    repeating-linear-gradient(90deg,rgba(14,8,4,.58) 0 2px,transparent 2px 58px),
-    repeating-linear-gradient(0deg,rgba(14,8,4,.58) 0 2px,transparent 2px 58px),
-    repeating-conic-gradient(#4a3020 0 25%,#3b2517 0 50%) 0 0/116px 116px;
+  background:#180c06;
 }
-
-.xg-ov::before{
-  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(ellipse 66% 56% at 50% 40%,rgba(255,226,170,.09) 0%,transparent 64%,rgba(0,0,0,.62) 100%);
+.xg-ov > .hmt-table-bg{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center;
+  z-index:0;pointer-events:none;user-select:none;
 }
 
 /* ===== Subtle Translucent Top Chrome ===== */
@@ -34,8 +28,8 @@
   position:relative;z-index:25;flex:none;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   min-height:34px;padding:3px 10px;
-  background:linear-gradient(180deg,rgba(14,8,4,.72),rgba(10,6,3,.36));
-  border-bottom:1px solid rgba(217,171,85,.24);
+  background:linear-gradient(180deg,rgba(14,8,4,.62),rgba(10,6,3,.26));
+  border-bottom:1px solid rgba(217,171,85,.22);
   backdrop-filter:blur(4px);
 }
 .xg-title{
@@ -74,119 +68,18 @@
 .xg-ibtn:hover{border-color:var(--cafe-brass-lt)}
 .xg-ibtn:active{transform:scale(.95)}
 
-/* ===== Stage (Pure Block/Relative — No Conflicting Grid!) ===== */
+/* ===== Board Container Over Real table.jpg Photo ===== */
 .xg-board{
   position:relative;flex:1;min-height:0;width:100%;overflow:hidden;
   display:block;z-index:2;
 }
-.xg-stage{
-  position:absolute;inset:0;overflow:hidden;
-  perspective:1150px;perspective-origin:50% 42%;
-}
 
-/* Decorative 3D Wooden Chair Backs clearly visible behind each side of the table */
-.xg-chair{
-  position:absolute;pointer-events:none;z-index:1;
-  background:
-    linear-gradient(180deg,rgba(255,226,182,.22),transparent 34%),
-    repeating-linear-gradient(90deg,rgba(255,204,148,.09) 0 3px,rgba(0,0,0,.18) 3px 10px),
-    linear-gradient(180deg,#6c3218 0%,#421c0c 58%,#210c04 100%);
-  border:2px solid #160702;
-  box-shadow:inset 0 2px 4px rgba(255,224,180,.32),0 12px 26px rgba(0,0,0,.8);
-}
-.xg-chair.pos-top{
-  width:clamp(124px,21vw,210px);height:clamp(30px,9.5vh,52px);
-  top:1px;left:50%;transform:translateX(-50%);
-  border-radius:42px 42px 10px 10px;
-}
-.xg-chair.pos-top::after{
-  content:"";position:absolute;left:18%;right:18%;top:11px;height:7px;border-radius:99px;
-  background:rgba(0,0,0,.32);box-shadow:inset 0 1px 2px rgba(0,0,0,.6);
-}
-.xg-chair.pos-left{
-  width:clamp(30px,4.8vw,48px);height:clamp(94px,28vh,166px);
-  left:1vw;top:43%;transform:translateY(-50%);
-  border-radius:36px 10px 10px 36px;
-}
-.xg-chair.pos-left::after{
-  content:"";position:absolute;top:18%;bottom:18%;left:9px;width:7px;border-radius:99px;background:rgba(0,0,0,.32);
-}
-.xg-chair.pos-right{
-  width:clamp(30px,4.8vw,48px);height:clamp(94px,28vh,166px);
-  right:1vw;top:43%;transform:translateY(-50%);
-  border-radius:10px 36px 36px 10px;
-}
-.xg-chair.pos-right::after{
-  content:"";position:absolute;top:18%;bottom:18%;right:9px;width:7px;border-radius:99px;background:rgba(0,0,0,.32);
-}
-
-/* Pure Decorative 3D Glossy Mahogany Table Shell + Black Rectangular Felt (slightly shrunk to show 3 chairs clearly) */
-.xg-table-shell{
-  position:absolute;z-index:2;pointer-events:none;
-  left:50%;top:50%;
-  width:min(82vw,1140px);
-  height:74%;
-  transform:translate(-50%,-50%) rotateX(6.5deg);
-  transform-origin:50% 58%;
-  border-radius:26px;
-  padding:clamp(16px,4.4vh,30px) clamp(24px,4vw,44px);
-  box-sizing:border-box;
-  background:
-    linear-gradient(122deg,rgba(255,228,186,.22) 0%,transparent 22%,rgba(0,0,0,.22) 48%,rgba(255,216,162,.14) 72%,transparent 92%),
-    linear-gradient(180deg,rgba(255,232,190,.16) 0%,transparent 16%,transparent 84%,rgba(0,0,0,.38) 100%),
-    repeating-linear-gradient(92deg,rgba(255,204,142,.085) 0 1px,rgba(0,0,0,.18) 1px 4px,transparent 4px 12px),
-    repeating-linear-gradient(87deg,rgba(128,48,18,.32) 0 7px,transparent 7px 21px),
-    linear-gradient(180deg,#7a391b 0%,#572510 34%,#3a1609 70%,#220c04 100%);
-  border:2px solid #160702;
-  box-shadow:
-    inset 0 2px 1px rgba(255,230,188,.48),
-    inset 0 -5px 12px rgba(0,0,0,.78),
-    inset 0 0 0 1px rgba(217,171,85,.24),
-    0 24px 54px rgba(0,0,0,.9),
-    0 10px 0 #180903;
-}
-.xg-felt{
-  position:relative;width:100%;height:100%;border-radius:14px;overflow:hidden;
-  background:
-    radial-gradient(ellipse 68% 58% at 50% 44%,rgba(255,226,170,.055) 0%,transparent 62%),
-    radial-gradient(ellipse 100% 100% at 50% 50%,transparent 52%,rgba(0,0,0,.74) 100%),
-    repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.014) 0 1px,transparent 1px 3px),
-    repeating-linear-gradient(45deg,rgba(255,255,255,.009) 0 1px,transparent 1px 5px),
-    radial-gradient(ellipse at 50% 46%,#181818 0%,#0d0d0e 58%,#050506 100%);
-  border:1.5px solid rgba(217,171,85,.24);
-  box-shadow:
-    inset 0 14px 38px rgba(0,0,0,.84),
-    inset 0 0 0 1px rgba(255,232,175,.1),
-    0 1px 0 rgba(255,212,155,.18);
-}
-/* Black rectangular felt across ALL games including UNO */
-.xg-ov.uno-theme .xg-felt{
-  border-color:rgba(243,213,138,.28);
-}
-.xg-felt::before{
-  content:"";position:absolute;inset:8px;border-radius:10px;
-  border:1px solid rgba(243,213,138,.12);pointer-events:none;
-}
-.xg-felt-brand{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  font:800 clamp(18px,3.2vw,30px) Rubik,sans-serif;letter-spacing:.08em;
-  color:rgba(255,232,178,.055);pointer-events:none;user-select:none;white-space:nowrap;
-}
-
-/* Flat Sharp Interactive Arena Sitting Cleanly Over the Felt */
+/* Flat Sharp Interactive Arena Sitting Cleanly Over table.jpg */
 .xg-arena{
   position:absolute;inset:0;z-index:5;pointer-events:none;
 }
 .xg-arena button,.xg-arena [data-cid],.xg-arena [data-uid],.xg-arena [data-catch],.xg-arena #xg-draw{
   pointer-events:auto;
-}
-
-/* ===== Mint Tea Glass Decoration (كأس شاي بالنعناع) ===== */
-.xg-tea{
-  position:absolute;z-index:6;pointer-events:none;
-  width:clamp(34px,5.2vw,48px);height:clamp(46px,7vw,64px);
-  right:clamp(14px,3.2vw,38px);bottom:clamp(18%,24vh,28%);
-  filter:drop-shadow(4px 8px 9px rgba(0,0,0,.62));
 }
 
 /* ===== Opponent Seats (Banners + Curved Face-Down Card Arcs) ===== */
@@ -448,32 +341,34 @@
 .xg-act-btn:active{transform:scale(.95)}
 .xg-act-btn:disabled{opacity:.45;cursor:not-allowed}
 
-/* ===== Bottom-Left Aged Parchment Café Scoresheet ===== */
+/* ===== Bottom-Left Real Paper Café Scoresheet (/paper.png) ===== */
 .xg-sheet{
   position:absolute;z-index:14;left:clamp(6px,1.2vw,14px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
-  min-width:clamp(94px,14vw,136px);max-width:152px;padding:5px 8px;
-  background:
-    radial-gradient(circle at 20% 20%,rgba(255,252,240,.65),transparent 65%),
-    linear-gradient(166deg,#ede0c2 0%,#d7c39a 58%,#c7b082 100%);
-  color:var(--cafe-ink);border:1px solid rgba(92,64,34,.55);border-radius:2px 6px 4px 5px;
-  box-shadow:0 8px 20px rgba(0,0,0,.74),inset 0 0 14px rgba(120,82,36,.24);
+  width:clamp(74px,9.5vw,108px);aspect-ratio:288 / 420;
+  padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;
+  color:var(--cafe-ink);filter:drop-shadow(0 6px 12px rgba(0,0,0,.72));
   transform:rotate(-2deg);pointer-events:none;direction:rtl;
   font-variant-numeric:tabular-nums;
 }
+.xg-sheet-in{
+  position:relative;z-index:1;width:100%;height:100%;box-sizing:border-box;
+  padding:12% 11% 10%;display:flex;flex-direction:column;justify-content:flex-start;
+  overflow:hidden;
+}
 .xg-sheet-h{
-  font:800 clamp(8.5px,2vh,10.5px) Rubik,sans-serif;letter-spacing:.03em;color:#543618;
+  font:800 clamp(7.5px,1.8vh,10px) Rubik,sans-serif;letter-spacing:.02em;color:#543618;
   border-bottom:1.5px solid rgba(84,54,24,.38);padding-bottom:2px;margin-bottom:2px;
   display:flex;justify-content:space-between;align-items:center;
 }
 .xg-sheet-r{
-  display:flex;justify-content:space-between;align-items:center;gap:5px;
-  font:700 clamp(8.5px,2vh,10.5px)/1.32 Rubik,sans-serif;color:#2b1e11;
+  display:flex;justify-content:space-between;align-items:center;gap:3px;
+  font:700 clamp(7.2px,1.75vh,9.5px)/1.25 Rubik,sans-serif;color:#2b1e11;
   border-bottom:1px dashed rgba(84,54,24,.24);padding:1.5px 0;
 }
 .xg-sheet-r:last-child{border-bottom:0}
 .xg-sheet-r.me b{color:#8c1b2d}
-.xg-sheet-p{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
-.xg-sheet-p i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:72px}
+.xg-sheet-p{display:inline-flex;align-items:center;gap:3px;min-width:0;overflow:hidden}
+.xg-sheet-p i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52px}
 .xg-sheet-r b{color:#351a08;font-weight:900;flex:none}
 .xg-mini-av{
   width:17px;height:17px;border-radius:50%;object-fit:cover;object-position:50% 25%;
@@ -601,17 +496,9 @@
   .xg-title{font-size:12.5px}
   .xg-ibtn{min-height:26px;padding:0 9px;font-size:11px}
   .xg-meta{font-size:11px}
-  .xg-table-shell{
-    width:84vw;
-    height:75%;
-    padding:clamp(13px,4vh,22px) clamp(20px,3.6vw,34px);border-radius:20px;
-  }
-  .xg-felt{border-radius:12px}
-  .xg-chair.pos-top{height:clamp(26px,8.5vh,40px);width:clamp(112px,19vw,176px)}
-  .xg-chair.pos-left,.xg-chair.pos-right{width:clamp(26px,4.2vw,38px);height:clamp(84px,25vh,126px)}
   .xg-opp.pos-top{top:2px;gap:4px}
-  .xg-opp.pos-left{left:6px;top:41%}
-  .xg-opp.pos-right{right:6px;top:41%}
+  .xg-opp.pos-left{left:6px;top:40%}
+  .xg-opp.pos-right{right:6px;top:38%}
   .xg-opp-ban{padding:3px 8px;gap:5px;min-width:86px;max-width:136px}
   .xg-opp .av{width:24px;height:24px;font-size:11px}
   .xg-opp .meta b{font-size:10.5px;max-width:72px}
@@ -628,19 +515,18 @@
   .xg-hand{padding:10px 10px 3px;min-height:72px}
   .xg-hand-wrap{max-width:calc(100% - 200px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
   .xg-my-badge{font-size:9.5px;padding:1px 7px}
-  .xg-sheet{min-width:86px;max-width:118px;padding:4px 6px;left:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
-  .xg-sheet-r{font-size:9px}
-  .xg-mini-av{width:15px;height:15px}
-  .xg-tea{width:30px;height:40px;right:12px;bottom:26%}
+  .xg-sheet{width:clamp(72px,9.4vw,86px);left:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+  .xg-mini-av{width:13px;height:13px}
   .xg-hand-acts{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);gap:4px}
   .xg-act-btn{min-height:26px;padding:0 10px;font-size:10.5px}
   .xg-chk-deck{right:12px;top:6px}
   .xg-chk-deck-card{width:30px;height:42px}
 }
 
-/* Props positioning inside #xg-board (below header bar) */
-.xg-ov .hmt-prop-ashtray{top:8px}
-.xg-ov .hmt-pack-y{top:8px}
+/* Props positioning inside #xg-board (below 34px header bar) */
+.xg-ov .hmt-prop-ashtray{top:6px}
+.xg-ov .hmt-prop-pack{top:10px}
+.xg-ov .hmt-prop-mojito{top:6px}
 .xg-ov .hmt-draw-dock{z-index:16;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 
 /* ===== Compact Circular Opponent Banners + Fanned Face-Down Cards Beside Portrait ===== */
@@ -716,12 +602,11 @@
   .xg-opp-fan{height:26px}
   .xg-opp-fan i{width:16px;height:23px;margin-left:-10px}
   .xg-circ-meta b{font-size:9.5px;max-width:58px}
-  .xg-ov .hmt-prop-ashtray{top:6px;width:34px;left:8px}
-  .xg-ov .hmt-pack-y{top:6px;width:28px;right:8px}
-  .xg-ov .hmt-prop-shisha{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);height:25vh;width:auto;left:4px}
-  .xg-ov .hmt-prop-tea{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:30px;left:48px}
-  .xg-ov .hmt-pack-m{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:27px;right:48px}
-  .xg-ov .hmt-prop-mojito{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:32px;right:8px}
+  .xg-ov .hmt-prop-ashtray{top:6px;width:9vw;min-width:52px;max-width:86px;left:8px}
+  .xg-ov .hmt-prop-pack{top:10px;height:12vh;width:auto;left:calc(8px + clamp(52px,9vw,86px) + 4px)}
+  .xg-ov .hmt-prop-shisha{bottom:calc(env(safe-area-inset-bottom,0px) + 74px);height:30vh;width:auto;right:4px;left:auto}
+  .xg-ov .hmt-prop-tea{bottom:calc(env(safe-area-inset-bottom,0px) + 136px);height:13vh;width:auto;left:10px}
+  .xg-ov .hmt-prop-mojito{top:6px;bottom:auto;height:16vh;width:auto;right:10px}
 }
 @media (prefers-reduced-motion:reduce){
   .xg-hand .xg-card,.xg-circ-av{transition:none!important}

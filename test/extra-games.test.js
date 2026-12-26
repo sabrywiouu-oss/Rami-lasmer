@@ -253,27 +253,54 @@ test('uno full match simulation completes cleanly in 2p and 4p', () => {
   }
 });
 
-test('games-ui.css and enhancements.css keep 3D café table layout conflict-free', () => {
+test('games-ui.css and enhancements.css use real café images with zero duplicate CSS/SVG decor', () => {
   const fs = require('node:fs');
+  const path = require('node:path');
   const css = fs.readFileSync(require.resolve('../games-ui.css'), 'utf8');
   const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
   const gui = fs.readFileSync(require.resolve('../games-ui.js'), 'utf8');
+  const enh = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
+  const srv = fs.readFileSync(require.resolve('../server.js'), 'utf8');
+
   assert.equal(css.includes('grid-template-columns:minmax(108px'), false, 'landscape grid conflict must stay removed');
-  for (const cls of ['.xg-table-shell', '.xg-sheet', '.xg-chair', '.xg-hand', '.xg-opp-circ', '.xg-circ-av', '.xg-opp-fan', '.xg-decb']) {
+  for (const img of ['table.jpg', 'shisha.png', 'ashtray.png', 'pack.png', 'tea.png', 'mojito.png', 'paper.png']) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', img)), `missing café image /${img}`);
+  }
+  assert.ok(srv.includes("'/table.jpg'"), 'server.js NAMES() must include /table.jpg');
+
+  // CSS-drawn table, chairs, floor, felt, and old SVG tea/packs must be completely removed
+  for (const old of ['.xg-table-shell', '.xg-chair', '.xg-felt', '.xg-stage', '.xg-tea']) {
+    assert.equal(css.includes(old), false, `old CSS decor must be removed from games-ui.css: ${old}`);
+  }
+  for (const old of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.hmt-pack-y', '.hmt-pack-m']) {
+    assert.equal(enh.includes(old), false, `old CSS decor must be removed from enhancements.css: ${old}`);
+  }
+  assert.equal(gui.includes('TEA_SVG') || gui.includes('chairsHtml'), false, 'old SVG tea/chairs helpers must be removed from games-ui.js');
+
+  for (const cls of ['.xg-ov > .hmt-table-bg', '.xg-sheet', '.xg-sheet-in', '.xg-hand', '.xg-opp-circ', '.xg-circ-av', '.xg-opp-fan', '.xg-decb']) {
     assert.ok(css.includes(cls), `missing ${cls} in games-ui.css`);
   }
   assert.ok(/\.xg-hand[\s\S]{0,200}direction:ltr/.test(css), '.xg-hand must enforce direction:ltr');
-  assert.ok(/\.xg-felt\{[\s\S]{0,700}#0d0d0e/.test(css), '.xg-felt must use black felt');
-  assert.equal(/\.xg-ov\.uno-theme \.xg-felt[\s\S]{0,220}#5c1622/.test(css), false, 'UNO must not override black felt with burgundy');
-  const enh = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
-  for (const cls of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.rm-c-in', '.rm-c-out', '.hmt-props', '.hmt-prop-shisha', '.hmt-smoke', '.hmt-prop-tea', '.hmt-prop-ashtray', '.hmt-pack-y', '.hmt-pack-m', '.hmt-prop-mojito', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', 'body.no-decor .hmt-props']) {
+  assert.ok(/\.hmt-table-bg\{[\s\S]{0,200}object-fit:cover/.test(enh), '.hmt-table-bg must use object-fit:cover');
+  assert.ok(/\.xg-ov > \.hmt-table-bg\{[\s\S]{0,200}object-fit:cover/.test(css), '.xg-ov > .hmt-table-bg must use object-fit:cover');
+
+  for (const cls of ['.hmt-table-bg', '.hmt-paper-bg', '.rm-sheet-in', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.rm-c-in', '.rm-c-out', '.hmt-props', '.hmt-prop-shisha', '.hmt-prop-ashtray', '.hmt-prop-pack', '.hmt-prop-tea', '.hmt-prop-mojito', '.hmt-smoke-shisha', '.hmt-smoke-cig', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', 'body.no-decor .hmt-props']) {
     assert.ok(enh.includes(cls), `missing ${cls} in enhancements.css`);
   }
-  // Fictional Tunisian packs + decor toggle + flying draw + bottom-right dock present
-  for (const tok of ['الياسمين', 'المدينة', 'HMT_PROPS_HTML', 'HMT_DECK_BACK_SVG', 'HMT_TOGGLE_DECOR', 'HMT_FLY_DRAW', 'id="decb"', 'id="stk-dock"']) {
+
+  // Exact real prop sizes & non-blocking pointer-events
+  assert.ok(/\.hmt-prop-shisha\{[\s\S]{0,180}height:30vh/.test(enh), 'shisha must be ~30vh tall');
+  assert.ok(/\.hmt-prop-ashtray\{[\s\S]{0,180}width:9vw/.test(enh), 'ashtray must be ~9vw wide');
+  assert.ok(/\.hmt-prop-pack\{[\s\S]{0,180}height:12vh/.test(enh), 'pack must be ~12vh tall');
+  assert.ok(/\.hmt-prop-tea\{[\s\S]{0,180}height:13vh/.test(enh), 'tea must be ~13vh tall');
+  assert.ok(/\.hmt-prop-mojito\{[\s\S]{0,180}height:16vh/.test(enh), 'mojito must be ~16vh tall');
+  assert.ok(/\.hmt-props\{[\s\S]{0,120}pointer-events:none/.test(enh), '.hmt-props must have pointer-events:none');
+  assert.ok(/\.hmt-table-bg\{[\s\S]{0,220}pointer-events:none/.test(enh), '.hmt-table-bg must have pointer-events:none');
+
+  for (const tok of ['/table.jpg', '/shisha.png', '/ashtray.png', '/pack.png', '/tea.png', '/mojito.png', '/paper.png', 'hmt-smoke-shisha', 'hmt-smoke-cig', 'HMT_PROPS_HTML', 'HMT_DECK_BACK_SVG', 'HMT_TOGGLE_DECOR', 'HMT_FLY_DRAW', 'id="decb"', 'id="stk-dock"']) {
     assert.ok(html.includes(tok), `missing ${tok} in index.html`);
   }
-  for (const tok of ['xg-b-decor', 'HMT_PROPS_HTML', 'hmt-draw-dock', 'HMT_FLY_DRAW']) {
+  for (const tok of ['xg-b-decor', 'hmt-table-bg', '/table.jpg', '/paper.png', 'xg-sheet-in', 'HMT_PROPS_HTML', 'hmt-draw-dock', 'HMT_FLY_DRAW']) {
     assert.ok(gui.includes(tok), `missing ${tok} in games-ui.js`);
   }
   // Zero real cigarette brands or external reference watermarks
@@ -298,7 +325,7 @@ test('4 fixed characters replace generic bot labels and keyed hand reconcilers a
   assert.equal(gui.includes("'بوت 1'"), false, 'Chkobba/UNO should not generate generic بوت 1 names');
 });
 
-test('bot WebP portraits, ring colors, brown floor, single draw count, safe-area lift, and 25vh shisha are wired', () => {
+test('bot WebP portraits, ring colors, dark fallback, single draw count, and safe-area lift are wired', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
@@ -321,14 +348,13 @@ test('bot WebP portraits, ring colors, brown floor, single draw count, safe-area
   assert.ok(srv.includes("'.webp':'image/webp'"), 'server.js must serve .webp with image/webp MIME');
   assert.ok(srv.includes('bot_[a-z]+\\.webp'), 'server.js NAMES() must include bot_*.webp');
 
-  // Brown square tiles override dark green on html body.ing
+  // Plain dark fallback behind table.jpg (no old green or CSS tile floor)
   assert.equal(enh.includes('#164d43'), false, 'dark green html body.ing floor must be removed');
-  assert.ok(/html body\.ing\{[\s\S]{0,400}#4a3020/.test(enh), 'html body.ing must use brown square café tiles');
+  assert.ok(/html body\.ing\{[\s\S]{0,80}#180c06/.test(enh), 'html body.ing must use plain dark fallback behind table.jpg');
 
-  // Duplicate draw pile count killed, empty meld box hidden, #lx-rx tucked top-left, 25vh shisha, safe-area lift
+  // Duplicate draw pile count killed, empty meld box hidden, safe-area lift
   assert.ok(enh.includes('html body.ing #stk::after{display:none!important;content:none!important}'));
   assert.ok(enh.includes('body.ing .mq:empty{display:none!important}'));
-  assert.ok(/\.hmt-prop-shisha\{[\s\S]{0,160}height:25vh/.test(enh), 'shisha must be ~25vh tall');
   assert.ok(/body\.ing #hand\{[\s\S]{0,220}safe-area-inset-bottom/.test(enh), '#hand must respect safe-area-inset-bottom');
   assert.ok(/body\.ing #st\{[\s\S]{0,220}bottom:calc\(env\(safe-area-inset-bottom/.test(enh), '#st must sit above action buttons');
   assert.ok(/\.xg-hand-wrap\{[\s\S]{0,180}safe-area-inset-bottom/.test(css), '.xg-hand-wrap must respect safe-area-inset-bottom');
