@@ -375,13 +375,17 @@ addEventListener('load',music);setInterval(music,1000);document.addEventListener
 const box=h=>{const d=document.createElement('div');d.className='ov';d.innerHTML='<div class="bx">'+h+'</div>';document.body.appendChild(d);return d};
 window.openSettings=()=>{
 const _I=(n,s=15)=>window.RLI?window.RLI(n,s):'';
+const _snowSvg='<svg class="lx-ico" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#dbeafe" stroke-width="1.9" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/><path d="M12 2l-2 2.4M12 2l2 2.4M12 22l-2-2.4M12 22l2-2.4M2 12l2.4-2M2 12l2.4 2M22 12l-2.4-2M22 12l-2.4 2"/></svg>';
 const mute=()=>{try{return JSON.parse(localStorage.mute||0)}catch(e){return 0}},en=localStorage.lang=='en';
-const d=box(`<h3>${_I('settings',20)} الإعدادات</h3><label>${_I('music',15)} صوت الموسيقى</label><input id="sv" type="range" min="0" max="1" step="0.05"><button class="bt g" id="sm"></button><button class="bt g" id="sl"></button><button class="bt" id="sa">${_I('user',16)} إعدادات الحساب</button>`);
+const snowOn=()=>window.RL_SNOW&&typeof window.RL_SNOW.isEnabled==='function'?window.RL_SNOW.isEnabled():localStorage.getItem('snow')!=='0';
+const d=box(`<h3>${_I('settings',20)} الإعدادات</h3><label>${_I('music',15)} صوت الموسيقى</label><input id="sv" type="range" min="0" max="1" step="0.05"><button class="bt g" id="sm"></button><button class="bt g" id="ssnow"></button><button class="bt g" id="sl"></button><button class="bt" id="sa">${_I('user',16)} إعدادات الحساب</button>`);
 d.onclick=e=>{if(e.target===d)d.remove()};
-const q=s=>d.querySelector(s),r=q('#sv'),sm=q('#sm'),sl=q('#sl');
+const q=s=>d.querySelector(s),r=q('#sv'),sm=q('#sm'),ss=q('#ssnow'),sl=q('#sl');
 r.value=vol();r.oninput=()=>{localStorage.vol=r.value;touched=true;music()};
 const fm=()=>sm.innerHTML=mute()?_I('mute',16)+' صوت اللعبة: مغلق':_I('volume',16)+' صوت اللعبة: مفتوح';fm();
 sm.onclick=()=>{localStorage.mute=mute()?0:1;fm()};
+const fs=()=>ss.innerHTML=_snowSvg+(snowOn()?(en?' Snow: On':' الثلج: مفعّل'):(en?' Snow: Off':' الثلج: مغلق'));fs();
+ss.onclick=()=>{const next=!snowOn();try{localStorage.setItem('snow',next?'1':'0')}catch(e){}if(window.RL_SNOW&&typeof window.RL_SNOW.setEnabled==='function')window.RL_SNOW.setEnabled(next);fs()};
 sl.innerHTML=_I('globe',16)+(en?' Language: English':' اللغة: العربية');
 sl.onclick=()=>{localStorage.lang=en?'ar':'en';location.reload()};
 q('#sa').onclick=()=>{d.remove();account()}};

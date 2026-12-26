@@ -1,6 +1,6 @@
 {
   "files": {
-    "/": 18,
+    "/": 19,
     "/manifest.json": 2,
     "/icon.png": 3,
     "/ace_of_spades.png": 1,
@@ -57,8 +57,8 @@
     "/king_of_clubs2.png": 1,
     "/red_joker.png": 1,
     "/black_joker.png": 1,
-    "/enhancements.css": 16,
-    "/enhancements.js": 11,
+    "/enhancements.css": 17,
+    "/enhancements.js": 12,
     "/games-ui.css": 8,
     "/games-ui.js": 13,
     "/avatar_default.jpg": 1,
@@ -78,8 +78,9 @@
     "/splash.png": 2
   },
   "sizes": {
-    "/": 350112,
-    "/enhancements.css": 126528,
+    "/": 350993,
+    "/enhancements.css": 125177,
+    "/enhancements.js": 76024,
     "/games-ui.css": 26281,
     "/games-ui.js": 70471,
     "/bot_ayoub.webp": 13830,

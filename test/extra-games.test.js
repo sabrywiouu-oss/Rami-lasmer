@@ -362,3 +362,47 @@ test('bot WebP portraits, ring colors, dark fallback, single draw count, and saf
   assert.ok(gui.includes('xg-mini-av') && gui.includes('xg-win-av'), 'Chkobba/UNO scoresheet & win modal must render bot portraits');
 });
 
+test('real canvas snow physics replaces static white strips with settings toggle', () => {
+  const fs = require('node:fs');
+  const enhCss = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
+  const enhJs = fs.readFileSync(require.resolve('../enhancements.js'), 'utf8');
+  const appJs = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+  const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+
+  // Static snow strips and old CSS falling snow removed
+  assert.equal(enhCss.includes('#home .card:not(.red)::before'), false, 'static snow strip on cards must be removed');
+  assert.equal(enhCss.includes('#home .card.tab::before'), false, 'static snow strip on tabs must be removed');
+  assert.equal(enhCss.includes('.xm-snow'), false, 'old CSS .xm-snow must be removed');
+  assert.equal(enhCss.includes('.xm-f'), false, 'old CSS .xm-f must be removed');
+  assert.equal(enhJs.includes('xm-snow'), false, 'addXmasFX must not inject old .xm-snow');
+
+  // Single non-blocking canvas rule
+  assert.ok(/#rl-snow-cv\{[\s\S]{0,180}pointer-events:none/.test(enhCss), '#rl-snow-cv must have pointer-events:none');
+
+  // Physics engine constraints and targets
+  for (const tok of [
+    'function initSnowFX()',
+    'const MAX_FLAKES=80',
+    'const MAX_H=12',
+    'new Float32Array(cols)',
+    'requestAnimationFrame',
+    'visibilitychange',
+    'getBoundingClientRect()',
+    'window.RL_SNOW',
+    '.card:not(.red)',
+    '.setup-sec',
+    '.xg-sec',
+    "input:not([type=range])"
+  ]) {
+    assert.ok(enhJs.includes(tok), `missing ${tok} in enhancements.js`);
+  }
+
+  // Settings toggle wired to localStorage.snow and RL_SNOW
+  assert.ok(appJs.includes('id="ssnow"'), 'Settings must include #ssnow toggle button');
+  assert.ok(appJs.includes("localStorage.setItem('snow'"), 'Settings snow toggle must persist localStorage.snow');
+  assert.ok(appJs.includes('window.RL_SNOW'), 'Settings snow toggle must call window.RL_SNOW');
+
+  // Cache-busting query versions bumped
+  assert.ok(html.includes('/enhancements.css?v=24'), 'index.html must load enhancements.css?v=24');
+  assert.ok(html.includes('/enhancements.js?v=20'), 'index.html must load enhancements.js?v=20');
+});

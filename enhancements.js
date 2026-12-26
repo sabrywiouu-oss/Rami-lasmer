@@ -587,12 +587,358 @@ function addXmasFX(){
   fx.setAttribute('aria-hidden','true');
   const cols=['gold','red','green','warm'];
   const lights=Array.from({length:11},(_,i)=>`<i class="xm-b ${cols[i%4]}" style="--i:${i}"></i>`).join('');
-  const flakes=[
-    [6,14,0,1],[14,18,-4,2],[23,13,-9,1],[32,20,-2,3],[41,15,-7,1],[50,17,-11,2],
-    [59,13,-3,1],[68,19,-8,3],[76,14,-5,2],[84,18,-1,1],[91,16,-10,2],[96,21,-6,3]
-  ].map(([x,d,dl,s],i)=>`<i class="xm-f s${s}" style="left:${x}%;--d:${d}s;--dl:${dl}s;--dx:${(i%2?1:-1)*(10+i%5*4)}px"></i>`).join('');
-  fx.innerHTML=`<div class="xm-wire">${lights}</div><div class="xm-snow">${flakes}</div>`;
+  fx.innerHTML=`<div class="xm-wire">${lights}</div>`;
   document.body.appendChild(fx);
+}
+function initSnowFX(){
+  if(document.getElementById('rl-snow-cv'))return;
+  const STORE_K='snow';
+  const MAX_FLAKES=80;
+  const MAX_H=12;
+  const BIN_W=4;
+  const prefersReduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
+  const readEnabled=()=>{try{const v=localStorage.getItem(STORE_K);if(v==='0')return false;if(v==='1')return true}catch(_){}return!prefersReduced()};
+  let enabled=readEnabled();
+  const cv=document.createElement('canvas');
+  cv.id='rl-snow-cv';
+  cv.setAttribute('aria-hidden','true');
+  document.body.appendChild(cv);
+  const ctx=cv.getContext('2d');
+  if(!ctx)return;
+  let vw=0,vh=0,dpr=1,raf=0,lastTs=0,mode='';
+  const flakes=[];
+  const banks=new Map();
+  let activeSurfaces=[];
+  let activeKey='';
+  const resize=()=>{
+    vw=Math.max(1,window.innerWidth||document.documentElement.clientWidth||360);
+    vh=Math.max(1,window.innerHeight||document.documentElement.clientHeight||640);
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=Math.round(vw*dpr);
+    cv.height=Math.round(vh*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  };
+  const hash01=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+  const makeBank=(key,w)=>{
+    const cols=Math.max(10,Math.min(180,Math.round(w/BIN_W)));
+    const h=new Float32Array(cols);
+    const cap=new Float32Array(cols);
+    const seed=key.split('').reduce((a,c)=>((a*31+c.charCodeAt(0))|0),7);
+    const p1=hash01(seed+1)*Math.PI*2;
+    const p2=hash01(seed+2)*Math.PI*2;
+    const f1=2.2+hash01(seed+3)*2.2;
+    const f2=5.0+hash01(seed+4)*3.5;
+    for(let i=0;i<cols;i++){
+      const u=cols>1?i/(cols-1):0.5;
+      // Organic rolling hills capped strictly at MAX_H (12px) with soft rounded edge taper
+      const wave=0.72+0.18*Math.sin(u*Math.PI*f1+p1)+0.1*Math.sin(u*Math.PI*f2+p2);
+      const edgePx=Math.min(12,w*0.09);
+      const dist=Math.min(u*w,(1-u)*w);
+      const taper=dist>=edgePx?1:Math.sin((dist/Math.max(1,edgePx))*Math.PI*0.5);
+      cap[i]=Math.min(MAX_H,MAX_H*wave*taper);
+    }
+    const b={h,cap,cols,w};
+    banks.set(key,b);
+    return b;
+  };
+  const getBank=(key,w)=>{
+    const prev=banks.get(key);
+    if(prev&&Math.abs(prev.w-w)<18)return prev;
+    return makeBank(key,w);
+  };
+  const isVis=el=>{
+    if(!el||!el.isConnected)return false;
+    const r=el.getBoundingClientRect();
+    if(r.width<24||r.height<14)return false;
+    return r.bottom>0&&r.top<vh&&r.right>0&&r.left<vw;
+  };
+  const isRoomModal=(root)=>{
+    if(!root)return false;
+    if(root.querySelector('.setup-sec,.xg-sec,.room-code,.xg-code-big,#lx-code,#xg-jcode'))return true;
+    const hd=root.querySelector('h3');
+    const txt=hd?(hd.textContent||''):'';
+    return/إنشاء غرفة|ادخل بالكود|ادخل لغرفة|العب ضد بوت|ضد البوت|الغرفة|طاولة عامّة/.test(txt);
+  };
+  const detectScene=()=>{
+    if(!enabled||document.hidden)return{mode:'',items:[]};
+    // Chkobba/UNO setup or join-code modal
+    const xgSub=document.querySelector('.xg-sub-ov .xg-box');
+    if(xgSub&&isRoomModal(xgSub)){
+      const clip=xgSub.getBoundingClientRect();
+      const out=[{el:xgSub,key:'xgbox',clip:null,pad:4,rTop:16}];
+      xgSub.querySelectorAll('.xg-sec,.xg-code-big,input:not([type=range]):not([type=checkbox]):not([type=file])').forEach((el,i)=>{
+        out.push({el,key:'xg:'+i,clip,pad:2,rTop:10});
+      });
+      return{mode:'xg',items:out};
+    }
+    // Active gameplay (no snow on game table)
+    if(document.body.classList.contains('ing')||document.querySelector('.xg-ov'))return{mode:'',items:[]};
+    // Settings / Profile / Shop overlays over home
+    if(document.querySelector('.ov:not(.rl-auth-ov)'))return{mode:'',items:[]};
+    // Rummy #mo modal
+    const moMc=document.querySelector('#mo .mc');
+    if(moMc){
+      if(!isRoomModal(moMc))return{mode:'',items:[]};
+      const clip=moMc.getBoundingClientRect();
+      const out=[{el:moMc,key:'rmbox',clip:null,pad:4,rTop:16}];
+      moMc.querySelectorAll('.setup-sec,.room-code,input:not([type=range]):not([type=checkbox]):not([type=file])').forEach((el,i)=>{
+        out.push({el,key:'rm:'+i,clip,pad:2,rTop:10});
+      });
+      return{mode:'rm',items:out};
+    }
+    // Home screen
+    const home=document.getElementById('home');
+    if(home&&home.style.display!=='none'){
+      const out=[];
+      home.querySelectorAll('.card:not(.red)').forEach((el,i)=>{
+        out.push({el,key:'hc:'+i,clip:null,pad:3,rTop:10});
+      });
+      home.querySelectorAll('input:not([type=range]):not([type=checkbox]):not([type=file])').forEach((el,i)=>{
+        out.push({el,key:'hi:'+i,clip:null,pad:2,rTop:8});
+      });
+      return{mode:'home',items:out};
+    }
+    return{mode:'',items:[]};
+  };
+  const deposit=(bank,u,amt)=>{
+    const cols=bank.cols,h=bank.h,cap=bank.cap;
+    const center=Math.max(0,Math.min(cols-1,Math.round(u*(cols-1))));
+    const rad=Math.max(3,Math.min(7,Math.round(cols*0.09)));
+    const sigma=rad*0.58;
+    for(let d=-rad;d<=rad;d++){
+      const idx=center+d;
+      if(idx<0||idx>=cols)continue;
+      const w=Math.exp(-(d*d)/(2*sigma*sigma));
+      const room=Math.max(0,cap[idx]-h[idx]);
+      if(room>0){
+        h[idx]=Math.min(cap[idx],h[idx]+amt*w);
+      }else if(amt*w>0.2){
+        // Gently spill snow toward lower neighboring point
+        const L=idx>0?cap[idx-1]-h[idx-1]:0;
+        const R=idx<cols-1?cap[idx+1]-h[idx+1]:0;
+        if(L>0.1||R>0.1){
+          const j=L>=R?idx-1:idx+1;
+          h[j]=Math.min(cap[j],h[j]+amt*w*0.55);
+        }
+      }
+    }
+    // Mild relaxation pass to keep drifts soft and natural
+    for(let i=Math.max(1,center-rad-1);i<Math.min(cols-1,center+rad+1);i++){
+      const avg=(h[i-1]+h[i]*2+h[i+1])*0.25;
+      if(avg>h[i]||h[i]-avg>0.8)h[i]=Math.min(cap[i],h[i]+(avg-h[i])*0.28);
+    }
+  };
+  const pickTarget=surfaces=>{
+    if(!surfaces.length)return null;
+    if(Math.random()<0.14)return null;
+    let sum=0;
+    for(let i=0;i<surfaces.length;i++)sum+=Math.pow(surfaces[i].r.width,0.62);
+    let pick=Math.random()*sum;
+    for(let i=0;i<surfaces.length;i++){
+      pick-=Math.pow(surfaces[i].r.width,0.62);
+      if(pick<=0)return surfaces[i].key;
+    }
+    return surfaces[surfaces.length-1].key;
+  };
+  const spawnFlake=(randomY,surfaces)=>{
+    const s=surfaces&&surfaces.length?surfaces:activeSurfaces;
+    const tKey=pickTarget(s);
+    const tSurf=tKey?s.find(x=>x.key===tKey):null;
+    const r=1.15+Math.random()*2.05;
+    let x=Math.random()*vw;
+    if(tSurf&&Math.random()<0.88){
+      x=tSurf.r.left+4+Math.random()*Math.max(8,tSurf.r.width-8);
+    }
+    return{
+      x,
+      y:randomY?Math.random()*vh:(-6-Math.random()*28),
+      r,
+      vy:32+Math.random()*46+(r-1.15)*10,
+      amp:5+Math.random()*14,
+      freq:0.7+Math.random()*1.1,
+      phase:Math.random()*Math.PI*2,
+      alpha:0.55+Math.random()*0.4,
+      target:tKey,
+      age:Math.random()*10
+    };
+  };
+  const ensureFlakes=(surfaces)=>{
+    while(flakes.length<MAX_FLAKES)flakes.push(spawnFlake(true,surfaces));
+  };
+  const drawBank=(sf)=>{
+    const r=sf.r,b=sf.bank,h=b.h,cols=b.cols;
+    let maxVal=0;
+    for(let i=0;i<cols;i++)if(h[i]>maxVal)maxVal=h[i];
+    if(maxVal<0.25)return;
+    const baseLeft=r.left+sf.pad;
+    const baseRight=r.right-sf.pad;
+    const span=baseRight-baseLeft;
+    if(span<12)return;
+    const baseY=r.top+1.8;
+    const step=span/(cols-1);
+    ctx.save();
+    if(sf.clip){
+      ctx.beginPath();
+      ctx.rect(sf.clip.left,Math.max(0,sf.clip.top-MAX_H-2),sf.clip.width,sf.clip.height+MAX_H+4);
+      ctx.clip();
+    }
+    ctx.beginPath();
+    ctx.moveTo(baseLeft,baseY);
+    for(let i=0;i<cols;i++){
+      const px=baseLeft+i*step;
+      const py=baseY-Math.min(MAX_H,h[i]);
+      if(i===0){
+        ctx.lineTo(px,py);
+      }else{
+        const ppx=baseLeft+(i-1)*step;
+        const ppy=baseY-Math.min(MAX_H,h[i-1]);
+        const mx=(ppx+px)*0.5;
+        const my=(ppy+py)*0.5;
+        ctx.quadraticCurveTo(ppx,ppy,mx,my);
+      }
+    }
+    ctx.lineTo(baseRight,baseY-Math.min(MAX_H,h[cols-1]));
+    ctx.lineTo(baseRight,baseY+1.5);
+    // Slightly curved soft underside hugging card border
+    ctx.quadraticCurveTo(baseLeft+span*0.5,baseY+2.6,baseLeft,baseY+1.5);
+    ctx.closePath();
+    const grad=ctx.createLinearGradient(0,baseY-Math.min(MAX_H,maxVal),0,baseY+2);
+    grad.addColorStop(0,'rgba(255,255,255,0.97)');
+    grad.addColorStop(0.62,'rgba(235,244,250,0.94)');
+    grad.addColorStop(1,'rgba(205,222,235,0.88)');
+    ctx.shadowColor='rgba(0,0,0,0.22)';
+    ctx.shadowBlur=3;
+    ctx.shadowOffsetY=1.5;
+    ctx.fillStyle=grad;
+    ctx.fill();
+    ctx.restore();
+  };
+  const step=(ts)=>{
+    raf=0;
+    if(!enabled||document.hidden){ctx.clearRect(0,0,vw,vh);return}
+    const dt=lastTs?Math.min(0.05,Math.max(0.004,(ts-lastTs)/1000)):0.016;
+    lastTs=ts;
+    const sc=detectScene();
+    if(!sc.mode){
+      ctx.clearRect(0,0,vw,vh);
+      cv.style.display='none';
+      activeSurfaces=[];
+      mode='';
+      return;
+    }
+    cv.style.display='block';
+    const nextKey=sc.mode+':'+sc.items.length;
+    if(sc.mode!==mode){
+      mode=sc.mode;
+      activeKey=nextKey;
+      flakes.length=0;
+    }else if(nextKey!==activeKey){
+      activeKey=nextKey;
+    }
+    // Live bounding rects guarantee snow moves 1:1 with cards on scroll
+    const surfaces=[];
+    const byKey=new Map();
+    for(let i=0;i<sc.items.length;i++){
+      const it=sc.items[i];
+      if(!isVis(it.el))continue;
+      const r=it.el.getBoundingClientRect();
+      const clipRect=it.clip&&it.el.parentElement?it.clip:null;
+      if(clipRect&&(r.top<clipRect.top-2||r.top>clipRect.bottom+2))continue;
+      const sf={key:it.key,r,bank:getBank(it.key,r.width),clip:clipRect,pad:it.pad};
+      surfaces.push(sf);
+      byKey.set(it.key,sf);
+    }
+    activeSurfaces=surfaces;
+    ensureFlakes(surfaces);
+    ctx.clearRect(0,0,vw,vh);
+    // Draw accumulated snow banks on cards
+    for(let i=0;i<surfaces.length;i++)drawBank(surfaces[i]);
+    // Update & draw falling snowflakes
+    for(let i=0;i<flakes.length;i++){
+      const f=flakes[i];
+      const prevY=f.y;
+      f.age+=dt;
+      f.y+=f.vy*dt;
+      const swayX=f.x+Math.sin(f.age*f.freq+f.phase)*f.amp;
+      let landed=false;
+      if(f.target){
+        const sf=byKey.get(f.target);
+        if(sf&&swayX>=sf.r.left+sf.pad&&swayX<=sf.r.right-sf.pad){
+          const u=(swayX-(sf.r.left+sf.pad))/Math.max(1,sf.r.width-sf.pad*2);
+          const idx=Math.max(0,Math.min(sf.bank.cols-1,Math.round(u*(sf.bank.cols-1))));
+          const surfY=sf.r.top+1.5-sf.bank.h[idx];
+          if(prevY<=surfY+8&&f.y>=surfY){
+            const countScale=surfaces.length<=5?0.62:1.0;
+            const depositAmt=(1.45+f.r*0.58)*countScale;
+            deposit(sf.bank,u,depositAmt);
+            flakes[i]=spawnFlake(false,surfaces);
+            landed=true;
+          }
+        }else if(!sf&&f.y>vh+10){
+          flakes[i]=spawnFlake(false,surfaces);
+          landed=true;
+        }
+      }
+      if(!landed){
+        if(f.y>vh+12){
+          flakes[i]=spawnFlake(false,surfaces);
+          continue;
+        }
+        ctx.beginPath();
+        ctx.arc(swayX,f.y,f.r,0,Math.PI*2);
+        ctx.fillStyle=`rgba(255,252,248,${f.alpha.toFixed(2)})`;
+        ctx.fill();
+      }
+    }
+    raf=requestAnimationFrame(step);
+  };
+  const kick=()=>{
+    if(!enabled||document.hidden){
+      if(raf){cancelAnimationFrame(raf);raf=0}
+      ctx.clearRect(0,0,vw,vh);
+      cv.style.display='none';
+      return;
+    }
+    const sc=detectScene();
+    if(!sc.mode){
+      if(raf){cancelAnimationFrame(raf);raf=0}
+      ctx.clearRect(0,0,vw,vh);
+      cv.style.display='none';
+      return;
+    }
+    cv.style.display='block';
+    if(!raf){lastTs=0;raf=requestAnimationFrame(step)}
+  };
+  resize();
+  window.addEventListener('resize',resize,{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=0}}
+    else kick();
+  });
+  new MutationObserver(()=>kick()).observe(document.body,{attributes:true,attributeFilter:['class']});
+  const watchTarget=(id)=>{
+    const el=document.getElementById(id);
+    if(el)new MutationObserver(()=>kick()).observe(el,{childList:true,subtree:false,attributes:true,attributeFilter:['style']});
+  };
+  watchTarget('mo');
+  watchTarget('home');
+  new MutationObserver(()=>kick()).observe(document.body,{childList:true,subtree:false});
+  window.RL_SNOW={
+    isEnabled:()=>enabled,
+    setEnabled:(on)=>{
+      enabled=!!on;
+      try{localStorage.setItem(STORE_K,enabled?'1':'0')}catch(_){}
+      if(!enabled){
+        if(raf){cancelAnimationFrame(raf);raf=0}
+        ctx.clearRect(0,0,vw,vh);
+        cv.style.display='none';
+      }else{
+        kick();
+      }
+    },
+    reset:()=>{banks.clear();flakes.length=0;ctx.clearRect(0,0,vw,vh)}
+  };
+  kick();
 }
 function recordExternalMatch(info){
   if(!info)return;
@@ -614,7 +960,7 @@ function recordExternalMatch(info){
   else{toast('كمّلت طرح '+gameName+' (+'+xpGain+' XP)')}
 }
 window.LASMER={friends,transferMate,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx,recordExternalMatch,setGame};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();addXmasFX();apply();startHome()});else{addHome();addExtras();addXmasFX();apply();startHome()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();addXmasFX();initSnowFX();apply();startHome()});else{addHome();addExtras();addXmasFX();initSnowFX();apply();startHome()}
 })();
 
 // في الـ APK كي الصفحة تجي من السيرفر: فحص الأنترنت و زر الرجوع للغرفة
