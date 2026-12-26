@@ -74,19 +74,27 @@ function chkCaptures(card, table) {
   return out;
 }
 
+function chkDealHands(st) {
+  for (let k = 0; k < 3; k++) {
+    for (let i = 0; i < st.n; i++) {
+      if (st.deck.length > 0) {
+        st.hands[i].push(st.deck.shift());
+      }
+    }
+  }
+}
+
 function chkCreateMatch(S, players) {
   const deck = chkDeck();
-  const table = deck.splice(0, 4);
   const n = players.length;
-  const hands = Array.from({ length: n }, () => deck.splice(0, 3));
-  return {
+  const st = {
     game: 'chkobba',
     target: S.target,
     n,
     teams: n === 4 ? 2 : n,
     deck,
-    table,
-    hands,
+    table: [],
+    hands: Array.from({ length: n }, () => []),
     captured: Array.from({ length: n }, () => []),
     chkobbas: Array.from({ length: n }, () => 0),
     scores: Array.from({ length: n === 4 ? 2 : n }, () => 0),
@@ -100,12 +108,8 @@ function chkCreateMatch(S, players) {
     summary: null,
     seq: 1,
   };
-}
-
-function chkDealHands(st) {
-  for (let i = 0; i < st.n; i++) {
-    st.hands[i] = st.deck.splice(0, 3);
-  }
+  chkDealHands(st);
+  return st;
 }
 
 function chkScoreRound(st) {
@@ -169,7 +173,8 @@ function chkScoreRound(st) {
 function chkNextRound(st) {
   if (st.over) return;
   st.deck = chkDeck();
-  st.table = st.deck.splice(0, 4);
+  st.table = [];
+  st.hands = Array.from({ length: st.n }, () => []);
   st.captured = Array.from({ length: st.n }, () => []);
   st.chkobbas = Array.from({ length: st.n }, () => 0);
   st.dealer = (st.dealer + 1) % st.n;
@@ -267,6 +272,7 @@ function chkView(st, seat, players) {
     seq: st.seq,
     target: st.target,
     round: st.round,
+    dealer: st.dealer,
     turn: st.turn,
     mySeat: seat,
     deckCount: st.deck.length,

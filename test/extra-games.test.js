@@ -143,3 +143,128 @@ test('online extra-game server validates cardId integers and deduplicates round-
   gamesExtra.leave(s2);
 });
 
+test('chkobba starts with empty table, dealer=0, opponent plays first, and deals all 40 cards evenly in 2p & 4p', () => {
+  for (const n of [2, 4]) {
+    const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, w: 1 }));
+    const st = chk.createMatch({ n, target: 21 }, players);
+    assert.equal(st.table.length, 0, `expected empty table for ${n}p`);
+    assert.equal(st.dealer, 0);
+    assert.equal(st.turn, 1 % n);
+    assert.ok(st.hands.every(h => h.length === 3));
+    assert.equal(st.deck.length, 40 - 3 * n);
+
+    const v0 = chk.view(st, 0, players);
+    assert.equal(v0.dealer, 0);
+    assert.equal(v0.table.length, 0);
+
+    // Track total dealt cards per seat through a full round
+    const dealt = Array(n).fill(3);
+    let safety = 0;
+    while (!st.roundOver && safety < 200) {
+      safety++;
+      const actor = st.turn;
+      const beforeLens = st.hands.map(h => h.length);
+      chk.auto(st);
+      if (!st.roundOver) {
+        for (let i = 0; i < n; i++) {
+          const played = i === actor ? 1 : 0;
+          const diff = st.hands[i].length - (beforeLens[i] - played);
+          if (diff > 0) dealt[i] += diff;
+        }
+      }
+    }
+    assert.equal(st.roundOver, true);
+    assert.ok(dealt.every(d => d === 40 / n), `expected even ${40 / n} cards per player in ${n}p, got ${dealt}`);
+    assert.equal(st.captured.reduce((a, c) => a + c.length, 0), 40);
+
+    // Next round also starts with empty table and rotated dealer
+    if (!st.over) {
+      chk.nextRound(st);
+      assert.equal(st.table.length, 0);
+      assert.equal(st.dealer, 1 % n);
+      assert.equal(st.turn, (st.dealer + 1) % n);
+    }
+  }
+});
+
+test('chkobba full match simulation completes cleanly in 2p and 4p', () => {
+  for (const n of [2, 4]) {
+    const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, w: 1 }));
+    const st = chk.createMatch({ n, target: 11 }, players);
+    let steps = 0;
+    while (!st.over && steps < 3000) {
+      chk.auto(st);
+      steps++;
+    }
+    assert.equal(st.over, true, `chkobba ${n}p match should finish`);
+    assert.ok(steps < 3000);
+    assert.ok(st.winnerTeam === 0 || st.winnerTeam === 1);
+  }
+});
+
+test('uno handles skip, reverse (2p & 4p), wild color requirement, and deck refill', () => {
+  const p2 = [{ id: 'a', name: 'A', w: 1 }, { id: 'b', name: 'B', w: 1 }];
+  const s2 = uno.createMatch({ n: 2, target: 200, stacking: false }, p2);
+  s2.turn = 0;
+  s2.discard = [{ id: 1, c: 'red', v: '3' }];
+  s2.activeColor = 'red';
+  s2.hands[0] = [
+    { id: 2, c: 'red', v: 'reverse' },
+    { id: 3, c: 'red', v: 'skip' },
+    { id: 4, c: 'wild', v: 'wild' },
+    { id: 5, c: 'blue', v: '1' }
+  ];
+  s2.hands[1] = [{ id: 6, c: 'green', v: '7' }, { id: 7, c: 'yellow', v: '8' }];
+  // In 2p, reverse acts like skip -> turn stays on 0
+  assert.equal(uno.play(s2, 0, 2, '').ok, true);
+  assert.equal(s2.turn, 0);
+  // Skip also keeps turn on 0
+  assert.equal(uno.play(s2, 0, 3, '').ok, true);
+  assert.equal(s2.turn, 0);
+  // Wild requires valid color choice
+  assert.equal(uno.play(s2, 0, 4, '').ok, false);
+  assert.equal(uno.play(s2, 0, 4, 'yellow').ok, true);
+  assert.equal(s2.activeColor, 'yellow');
+  assert.equal(s2.turn, 1);
+
+  // 4p reverse flips direction
+  const p4 = Array.from({ length: 4 }, (_, i) => ({ id: 'u' + i, name: 'U' + i, w: 1 }));
+  const s4 = uno.createMatch({ n: 4, target: 200, stacking: false }, p4);
+  s4.turn = 0; s4.dir = 1;
+  s4.discard = [{ id: 1, c: 'blue', v: '4' }]; s4.activeColor = 'blue';
+  s4.hands[0] = [{ id: 2, c: 'blue', v: 'reverse' }, { id: 3, c: 'red', v: '1' }];
+  assert.equal(uno.play(s4, 0, 2, '').ok, true);
+  assert.equal(s4.dir, -1);
+  assert.equal(s4.turn, 3);
+});
+
+test('uno full match simulation completes cleanly in 2p and 4p', () => {
+  for (const n of [2, 4]) {
+    const players = Array.from({ length: n }, (_, i) => ({ id: 'u' + i, name: 'U' + i, w: 1 }));
+    const st = uno.createMatch({ n, target: 150, stacking: true }, players);
+    let steps = 0;
+    while (!st.over && steps < 5000) {
+      uno.auto(st);
+      steps++;
+    }
+    assert.equal(st.over, true, `uno ${n}p match should finish`);
+    assert.ok(steps < 5000);
+    assert.ok(st.winner >= 0 && st.winner < n);
+  }
+});
+
+test('games-ui.css and enhancements.css keep 3D café table layout conflict-free', () => {
+  const fs = require('node:fs');
+  const css = fs.readFileSync(require.resolve('../games-ui.css'), 'utf8');
+  assert.equal(css.includes('grid-template-columns:minmax(108px'), false, 'landscape grid conflict must stay removed');
+  for (const cls of ['.xg-table-shell', '.xg-tea', '.xg-sheet', '.xg-chair', '.xg-hand']) {
+    assert.ok(css.includes(cls), `missing ${cls} in games-ui.css`);
+  }
+  assert.ok(/\.xg-hand[\s\S]{0,200}direction:ltr/.test(css), '.xg-hand must enforce direction:ltr');
+  const enh = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
+  for (const cls of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.rm-tea', '.rm-sheet', '.rm-opp-fan']) {
+    assert.ok(enh.includes(cls), `missing ${cls} in enhancements.css`);
+  }
+});
+
+
