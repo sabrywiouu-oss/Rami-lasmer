@@ -1,12 +1,12 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws'),crypto=require('crypto'),game=require('./game'),gamesExtra=require('./games-extra');
-const root=__dirname,MT={'.html':'text/html; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
+const root=__dirname,MT={'.html':'text/html; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg'};
 const EX={'enhancements.js':'text/javascript; charset=utf-8','leaderboard.js':'text/javascript; charset=utf-8','supabase-config.js':'text/javascript; charset=utf-8','enhancements.css':'text/css; charset=utf-8','games-ui.js':'text/javascript; charset=utf-8','games-ui.css':'text/css; charset=utf-8','update.js':'text/javascript; charset=utf-8','sw.js':'text/javascript; charset=utf-8','files.json':'application/json; charset=utf-8','manifest.json':'application/manifest+json; charset=utf-8','admin.html':'text/html; charset=utf-8','manifest-admin.json':'application/manifest+json; charset=utf-8'};
 // index.html ما يتبدلش: السيرفر يركّب update.js في بلاصة الميزاجور القديم وقت البعثان
 const page=()=>{const h=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script>\s*if\('serviceWorker' in navigator[\s\S]*?<\/script>/,'<script src="/update.js"></script>'),k=h.lastIndexOf('</body>');
 return Buffer.from(h.slice(0,k)+'<script>'+fs.readFileSync(path.join(root,'app.js'),'utf8')+'</script>'+h.slice(k))};
 const UNUSED=/^((jack|queen|king)_of_[a-z]+|ace_of_spades2)\.png$/;
 const read=n=>n=='/'?page():fs.readFileSync(path.join(root,n));
-const NAMES=()=>['/','/update.js','/manifest.json','/enhancements.js','/enhancements.css','/games-ui.js','/games-ui.css','/leaderboard.js','/supabase-config.js',...['/bg.jpg','/xmas_bg.jpg','/xmas_login.jpg','/uno_back.jpg','/music.mp3'].filter(f=>fs.existsSync(path.join(root,f.slice(1)))),...fs.readdirSync(root).filter(f=>(f.endsWith('.png')&&!UNUSED.test(f))||/^(avatar|cardback)_[a-z]+\.jpg$|^((dinari|coeur|spada|trifla)_([1-9]|10)|chk_back)\.jpg$/.test(f)).map(f=>'/'+f)];
+const NAMES=()=>['/','/update.js','/manifest.json','/enhancements.js','/enhancements.css','/games-ui.js','/games-ui.css','/leaderboard.js','/supabase-config.js',...['/bg.jpg','/xmas_bg.jpg','/xmas_login.jpg','/uno_back.jpg','/music.mp3'].filter(f=>fs.existsSync(path.join(root,f.slice(1)))),...fs.readdirSync(root).filter(f=>(f.endsWith('.png')&&!UNUSED.test(f))||/^(avatar|cardback)_[a-z]+\.jpg$|^bot_[a-z]+\.webp$|^((dinari|coeur|spada|trifla)_([1-9]|10)|chk_back)\.jpg$/.test(f)).map(f=>'/'+f)];
 function list(){const files={},sizes={};
 for(const n of NAMES()){const b=read(n);files[n]=crypto.createHash('md5').update(b).digest('hex');sizes[n]=b.length}
 return JSON.stringify({files,sizes})}

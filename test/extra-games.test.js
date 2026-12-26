@@ -298,4 +298,41 @@ test('4 fixed characters replace generic bot labels and keyed hand reconcilers a
   assert.equal(gui.includes("'بوت 1'"), false, 'Chkobba/UNO should not generate generic بوت 1 names');
 });
 
+test('bot WebP portraits, ring colors, brown floor, single draw count, safe-area lift, and 25vh shisha are wired', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+  const enh = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
+  const css = fs.readFileSync(require.resolve('../games-ui.css'), 'utf8');
+  const gui = fs.readFileSync(require.resolve('../games-ui.js'), 'utf8');
+  const srv = fs.readFileSync(require.resolve('../server.js'), 'utf8');
+
+  // Exact bot WebP assets exist and are mapped to exact ring colors
+  const bots = [
+    ['ayoub', 'أيوب', '/bot_ayoub.webp', '#f97316'],
+    ['amna', 'آمنة', '/bot_amna.webp', '#a855f7'],
+    ['yasmine', 'ياسمين', '/bot_yasmine.webp', '#2dd4bf'],
+    ['hamza', 'حمزة', '/bot_hamza.webp', '#3b82f6'],
+  ];
+  for (const [, nm, src, ring] of bots) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', src.slice(1))), `missing ${src}`);
+    assert.ok(html.includes(`name:'${nm}',src:'${src}',ring:'${ring}'`), `bad mapping for ${nm}`);
+  }
+  assert.ok(srv.includes("'.webp':'image/webp'"), 'server.js must serve .webp with image/webp MIME');
+  assert.ok(srv.includes('bot_[a-z]+\\.webp'), 'server.js NAMES() must include bot_*.webp');
+
+  // Brown square tiles override dark green on html body.ing
+  assert.equal(enh.includes('#164d43'), false, 'dark green html body.ing floor must be removed');
+  assert.ok(/html body\.ing\{[\s\S]{0,400}#4a3020/.test(enh), 'html body.ing must use brown square café tiles');
+
+  // Duplicate draw pile count killed, empty meld box hidden, #lx-rx tucked top-left, 25vh shisha, safe-area lift
+  assert.ok(enh.includes('html body.ing #stk::after{display:none!important;content:none!important}'));
+  assert.ok(enh.includes('body.ing .mq:empty{display:none!important}'));
+  assert.ok(/\.hmt-prop-shisha\{[\s\S]{0,160}height:25vh/.test(enh), 'shisha must be ~25vh tall');
+  assert.ok(/body\.ing #hand\{[\s\S]{0,220}safe-area-inset-bottom/.test(enh), '#hand must respect safe-area-inset-bottom');
+  assert.ok(/body\.ing #st\{[\s\S]{0,220}bottom:calc\(env\(safe-area-inset-bottom/.test(enh), '#st must sit above action buttons');
+  assert.ok(/\.xg-hand-wrap\{[\s\S]{0,180}safe-area-inset-bottom/.test(css), '.xg-hand-wrap must respect safe-area-inset-bottom');
+  assert.ok(html.includes('rm-mini-av') && html.includes('rm-win-av'), 'Rummy scoresheet & win modal must render bot portraits');
+  assert.ok(gui.includes('xg-mini-av') && gui.includes('xg-win-av'), 'Chkobba/UNO scoresheet & win modal must render bot portraits');
+});
 

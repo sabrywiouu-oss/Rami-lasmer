@@ -907,9 +907,13 @@ function showRoundModal() {
     const labelOf = t => (st.n === 4 || st.teams === 2 && st.players.length === 4 ? (t === 0 ? 'فريق 1' : 'فريق 2') : st.players[t].name);
     title = st.over ? (st.winnerTeam === myTeam ? 'مبروك! ربحت الشكبة' : 'هاردلك — خسرنا الطرح') : `نهاية الجولة ${st.round}`;
     const d = st.summary || {};
+    const teamAvs = t => st.players.filter((_, i) => (st.teams === 2 && st.players.length === 4 ? i % 2 : i) === t).map(p => {
+      const av = oppAvSrc(p);
+      return av ? `<img class="xg-mini-av lg" src="${esc(av)}" alt="" style="--bot-ring:${oppRing(p)}">` : '';
+    }).join('');
     rows = `<div class="xg-score-tbl">${st.scores.map((sc, t) => `
       <div class="xg-score-row ${st.over && st.winnerTeam === t ? 'win' : ''}">
-        <b>${esc(labelOf(t))}</b>
+        <span class="xg-win-p">${teamAvs(t)}<b>${esc(labelOf(t))}</b></span>
         <span>${d.delta ? '+' + d.delta[t] + ' | ' : ''}المجموع: <b>${sc}</b> / ${st.target}</span>
       </div>`).join('')}</div>
       ${d.awards ? `<div style="font-size:12px;color:#f3e8d2;text-align:center;line-height:1.8">
@@ -919,15 +923,24 @@ function showRoundModal() {
         ${d.awards.bermila >= 0 ? `البرميلة: ${esc(labelOf(d.awards.bermila))}` : ''}
       </div>` : ''}`;
   } else {
+    const heroIdx = st.over ? st.winner : st.roundWinner;
+    const heroP = heroIdx >= 0 ? st.players[heroIdx] : null;
+    const heroAv = heroP ? oppAvSrc(heroP) : '';
     title = st.over ? (st.winner === mySeat ? 'مبروك! ربحت الأونو' : 'فاز ' + st.players[st.winner].name) : `فاز بالجولة: ${st.players[st.roundWinner].name}`;
-    rows = `<div class="xg-score-tbl">${st.players.map((p, i) => `
-      <div class="xg-score-row ${st.over && st.winner === i ? 'win' : ''}">
-        <b>${esc(p.name)}</b>
+    rows = `<div class="xg-score-tbl">${st.players.map((p, i) => {
+      const av = oppAvSrc(p);
+      return `<div class="xg-score-row ${st.over && st.winner === i ? 'win' : ''}">
+        <span class="xg-win-p">${av ? `<img class="xg-mini-av lg" src="${esc(av)}" alt="" style="--bot-ring:${oppRing(p)}">` : ''}<b>${esc(p.name)}</b></span>
         <span><b>${st.scores[i]}</b> ${st.target === 1 ? 'نقطة' : '/ ' + st.target}</span>
-      </div>`).join('')}</div>`;
+      </div>`;
+    }).join('')}</div>`;
+    if (heroAv) title = `__AV__${heroAv}__RG__${oppRing(heroP)}__T__${title}`;
   }
+  const titleHtml = title.startsWith('__AV__')
+    ? (() => { const m = title.match(/^__AV__(.*?)__RG__(.*?)__T__(.*)$/); return m ? `<h3 class="xg-win-hd"><img class="xg-win-av" src="${esc(m[1])}" alt="" style="--bot-ring:${esc(m[2])}"><span>${esc(m[3])}</span></h3>` : `<h3>${esc(title)}</h3>`; })()
+    : `<h3>${esc(title)}</h3>`;
   const el = openSub(`
-    <h3>${esc(title)}</h3>
+    ${titleHtml}
     ${rows}
     ${st.over ? `<div id="xg-rm-st" style="text-align:center;color:#f3d58a;font-size:12.5px"></div>` : ''}
     <div class="xg-row c2">
@@ -991,6 +1004,9 @@ function scheduleBot() {
 
 function oppAvSrc(p) {
   return (p && p.av) || (window.HMT_CHAR_BY_NAME && window.HMT_CHAR_BY_NAME(p && p.name)) || '';
+}
+function oppRing(p) {
+  return (window.HMT_CHAR_RING && window.HMT_CHAR_RING(p && p.name)) || '#d9ab55';
 }
 function patchXgHand(handEl, cards, attrName, htmlFn, clsFn, onClick) {
   const keep = new Set(cards.map(c => String(c.id)));
@@ -1079,9 +1095,10 @@ function renderBoard() {
       const cnt = active.online ? st.handCounts[p.seat] : st.hands[p.seat].length;
       const isDlr = st.dealer === p.seat;
       const av = oppAvSrc(p);
-      return `<div class="xg-opp xg-opp-circ ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
+      const rg = oppRing(p);
+      return `<div class="xg-opp xg-opp-circ ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}" style="--bot-ring:${rg}">
         <div class="xg-opp-core">
-          <div class="xg-circ-av">${av ? `<img src="${esc(av)}" alt="${esc(p.name)}">` : esc(p.name[0])}</div>
+          <div class="xg-circ-av" style="--bot-ring:${rg}">${av ? `<img src="${esc(av)}" alt="${esc(p.name)}">` : esc(p.name[0])}</div>
           <span class="xg-circ-cnt">${cnt}</span>
           <div class="xg-circ-meta"><b>${esc(p.name)}${isDlr ? '<span class="xg-dlr">م</span>' : ''}</b><small>ش ${st.chkobbas[p.seat]}${active.online && p.online === false ? ' · منقطع' : ''}</small></div>
         </div>
@@ -1095,7 +1112,12 @@ function renderBoard() {
         return `<div class="xg-card table-c ${pickIds.has(c.id) ? 'pick' : ''}" style="transform:rotate(${rot}deg)">${chkCardHtml(c)}</div>`;
       }).join('') : '<div class="xg-empty-tbl">الطاولة فارغة — أول ورقة تتطيح هنا</div>'}</div>`;
     if (centerEl.dataset.k !== cHtml) { centerEl.innerHTML = cHtml; centerEl.dataset.k = cHtml; }
-    const shHtml = `<div class="xg-sheet-h"><span>النقاط</span><span>/${st.target}</span></div>${st.scores.map((sc, t) => `<div class="xg-sheet-r ${t === myTeam ? 'me' : ''}"><span>${esc(labelOf(t))}</span><b>${sc}</b></div>`).join('')}`;
+    const chkMiniAv = t => {
+      if (st.teams === 2 && st.players.length === 4) return '';
+      const p = st.players[t], av = oppAvSrc(p);
+      return av ? `<img class="xg-mini-av" src="${esc(av)}" alt="" style="--bot-ring:${oppRing(p)}">` : '';
+    };
+    const shHtml = `<div class="xg-sheet-h"><span>النقاط</span><span>/${st.target}</span></div>${st.scores.map((sc, t) => `<div class="xg-sheet-r ${t === myTeam ? 'me' : ''}"><span class="xg-sheet-p">${chkMiniAv(t)}<i>${esc(labelOf(t))}</i></span><b>${sc}</b></div>`).join('')}`;
     if (sheetEl.dataset.k !== shHtml) { sheetEl.innerHTML = shHtml; sheetEl.dataset.k = shHtml; }
     myBadge.innerHTML = `يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.dealer === mySeat ? ' · الموزّع' : ''}`;
     handEl.style.setProperty('--ov', handOverlap(hand.length, false) + 'px');
@@ -1153,9 +1175,10 @@ function renderBoard() {
       const cnt = active.online ? st.handCounts[p.seat] : st.hands[p.seat].length;
       const canCatch = cnt === 1 && !st.unoSaid[p.seat];
       const av = oppAvSrc(p);
-      return `<div class="xg-opp xg-opp-circ ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}">
+      const rg = oppRing(p);
+      return `<div class="xg-opp xg-opp-circ ${oppPosClass(idx, orderedOpps.length)} ${st.turn === p.seat ? 'turn' : ''}" style="--bot-ring:${rg}">
         <div class="xg-opp-core">
-          <div class="xg-circ-av">${av ? `<img src="${esc(av)}" alt="${esc(p.name)}">` : esc(p.name[0])}</div>
+          <div class="xg-circ-av" style="--bot-ring:${rg}">${av ? `<img src="${esc(av)}" alt="${esc(p.name)}">` : esc(p.name[0])}</div>
           <span class="xg-circ-cnt">${cnt}</span>
           <div class="xg-circ-meta"><b>${esc(p.name)}</b>${st.unoSaid[p.seat] ? '<small>أونو!</small>' : ''}${active.online && p.online === false ? '<small>منقطع</small>' : ''}</div>
           ${canCatch ? `<button type="button" class="xg-catch" data-catch="${p.seat}">أونو! +2</button>` : ''}
@@ -1179,7 +1202,10 @@ function renderBoard() {
         <div class="xg-pile-col"><div class="xg-uno-top-wrap" style="--uc:${colHex}"><div class="xg-color-ring"></div><div class="xg-card uno-c table-c">${unoCardHtml(top)}</div></div><div class="xg-pile-lbl"><span class="xg-color-lbl"><i style="background:${colHex}"></i>${UNO_COL_LBL[st.activeColor] || ''}</span></div></div>
       </div>`;
     if (centerEl.dataset.k !== cHtml) { centerEl.innerHTML = cHtml; centerEl.dataset.k = cHtml; }
-    const shHtml = `<div class="xg-sheet-h"><span>النقاط</span><span>${st.target === 1 ? 'طرح' : '/' + st.target}</span></div>${st.players.map((p, i) => `<div class="xg-sheet-r ${i === mySeat ? 'me' : ''}"><span>${esc(p.name)}</span><b>${st.scores[i]}</b></div>`).join('')}`;
+    const shHtml = `<div class="xg-sheet-h"><span>النقاط</span><span>${st.target === 1 ? 'طرح' : '/' + st.target}</span></div>${st.players.map((p, i) => {
+      const av = oppAvSrc(p);
+      return `<div class="xg-sheet-r ${i === mySeat ? 'me' : ''}"><span class="xg-sheet-p">${av ? `<img class="xg-mini-av" src="${esc(av)}" alt="" style="--bot-ring:${oppRing(p)}">` : ''}<i>${esc(p.name)}</i></span><b>${st.scores[i]}</b></div>`;
+    }).join('')}`;
     if (sheetEl.dataset.k !== shHtml) { sheetEl.innerHTML = shHtml; sheetEl.dataset.k = shHtml; }
     myBadge.innerHTML = `يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[mySeat] ? ' · أونو!' : ''}`;
     handEl.style.setProperty('--ov', handOverlap(hand.length, true) + 'px');

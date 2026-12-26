@@ -1,6 +1,6 @@
 {
   "files": {
-    "/": 16,
+    "/": 17,
     "/manifest.json": 2,
     "/icon.png": 3,
     "/ace_of_spades.png": 1,
@@ -57,18 +57,27 @@
     "/king_of_clubs2.png": 1,
     "/red_joker.png": 1,
     "/black_joker.png": 1,
-    "/enhancements.css": 14,
+    "/enhancements.css": 15,
     "/enhancements.js": 11,
-    "/games-ui.css": 6,
-    "/games-ui.js": 11,
+    "/games-ui.css": 7,
+    "/games-ui.js": 12,
     "/avatar_default.jpg": 1,
+    "/bot_ayoub.webp": 1,
+    "/bot_amna.webp": 1,
+    "/bot_yasmine.webp": 1,
+    "/bot_hamza.webp": 1,
     "/logo.png": 1,
     "/home-art.png": 2,
     "/splash.png": 2
   },
   "sizes": {
-    "/": 362308,
-    "/games-ui.css": 29745,
-    "/games-ui.js": 70863
+    "/": 357630,
+    "/enhancements.css": 131282,
+    "/games-ui.css": 31556,
+    "/games-ui.js": 72673,
+    "/bot_ayoub.webp": 13830,
+    "/bot_amna.webp": 17382,
+    "/bot_yasmine.webp": 13174,
+    "/bot_hamza.webp": 12738
   }
 }
