@@ -6,7 +6,7 @@
 <title>حومتنا</title>
 <meta name="claude:search" content="لعبة رامي تونسي (Rummy) بتصميم كريسماس فاخر (أحمر غامق، أخضر صنوبر، ذهبي) لحومتنا. تتلعب في غرفة بكود 4 أرقام مع صحابك. منعة، فرشة، زلعة، تفضيل جوكر، تتلعب بالطول والعرض.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Orbitron:wght@800&family=Cinzel:wght@800&family=Pacifico&family=Bungee&family=Righteous&display=swap">
-<link rel="stylesheet" href="/enhancements.css?v=25">
+<link rel="stylesheet" href="/enhancements.css?v=30">
 <link rel="stylesheet" href="/games-ui.css?v=9">
 <script>
 window.RLI=((n,s=18)=>{const P={
@@ -907,7 +907,7 @@ const up=e=>{if(dragRaf){cancelAnimationFrame(dragRaf);dragRaf=0}if(!D)return;co
 if(g&&Number.isInteger(id)&&!G.over&&G.turn==MY&&G.phase=='play'){nc=1;setTimeout(()=>nc=0,60);G.sel=new Set([id]);act({k:'c',t:'m',i:+g.dataset.m});return}if(me())me().ord=[...new Set([...h.querySelectorAll('.cd')].map(x=>+x.dataset.i).filter(i=>i===i))];nc=1;setTimeout(()=>nc=0,60);render()}else if(RQ){RQ=0;render()}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>{if(G){fitKey='';fit();fitMq()}});
 home();
-</script><script src="/enhancements.js?v=22"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=11"></script><script src="/games-ui.js?v=12"></script><script>
+</script><script src="/enhancements.js?v=30"></script><script src="/supabase-config.js?v=1"></script><script src="/leaderboard.js?v=11"></script><script src="/games-ui.js?v=30"></script><script>
 if('serviceWorker' in navigator&&'caches' in window){
 navigator.serviceWorker.register('/sw.js').catch(()=>{});
 let busy=0;
@@ -939,5 +939,22 @@ if(d)d.remove();busy=0;
 update();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
 }
+</script>
+<style>
+body.ing #tb .mq{display:flex!important;flex-wrap:wrap!important;gap:4px!important;justify-content:center!important;align-content:flex-start!important;overflow:visible!important;height:auto!important;width:auto!important;bottom:auto!important}
+body.ing #tb .mq:empty{display:none!important}
+body.ing #tb .mq-l{left:76px!important;right:auto!important;top:96px!important;width:180px!important;height:150px!important}
+body.ing #tb .mq-t{left:calc(50% - 148px)!important;right:auto!important;top:66px!important;width:190px!important;height:80px!important}
+body.ing #tb .mq-r{left:calc(50% + 48px)!important;right:auto!important;top:46px!important;width:176px!important;height:100px!important}
+body.ing #tb .mq-me{left:calc(50% + 48px)!important;right:136px!important;top:150px!important;height:88px!important}
+body.ing #tb .mq .mg{position:static!important;display:flex!important;flex-direction:row!important;transform:none!important;padding:0!important}
+body.ing #tb .mq .mg .cd{margin:0!important;transform:none!important}
+body.ing #tb .mq .mg .cd+.cd{margin-left:-3.25em!important}
+body.ing #tb .dk2{top:50%!important}
+</style>
+<script>
+/* كل منطقة تصغّر وراقها لين يدخلو الكل، بلا ما يركبو على بعضهم */
+function fitMq(){document.querySelectorAll('.mq').forEach(q=>{const gs=[...q.querySelectorAll('.mg')];if(!gs.length||!q.clientHeight)return;for(let u=8.2;u>=3;u-=.2){gs.forEach(g=>g.style.setProperty('--u',u.toFixed(1)+'px','important'));if(q.scrollHeight<=q.clientHeight+1&&gs.every(g=>g.offsetWidth<=q.clientWidth))break}})}
+addEventListener('resize',()=>requestAnimationFrame(fitMq));
 </script>
 </body></html>
