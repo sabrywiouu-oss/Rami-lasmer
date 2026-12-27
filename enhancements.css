@@ -1686,24 +1686,38 @@ body.ing #tb .pn2.rm-circ.on .rm-circ-av{
 }
 .rm-circ-fan i:first-child{margin-left:0}
 
-/* مناطق المجموعات النازلة (كل مجموعة مروحة أفقية يظهر فيها >=47% من عرض كل ورقة، بمسافة واضحة والتفاف لسطر ثانٍ) */
+/* مناطق المجموعات النازلة (تداخل ~60% وميلان واقعي ثابت لكل ورقة ومجموعة) */
 body.ing .mq{
   z-index:5!important;padding:3px!important;display:flex!important;flex-wrap:wrap!important;
-  gap:7px 10px!important;align-content:center!important;justify-content:center!important;
+  gap:8px 11px!important;align-content:center!important;justify-content:center!important;
 }
 body.ing .mq .mg{
-  --u:clamp(6px,1.8vh,9.2px)!important;
+  --u:clamp(5.8px,1.72vh,8.8px)!important;
   flex:none!important;display:inline-flex!important;flex-wrap:nowrap!important;width:auto!important;
   padding:2px 5px 2px 2px!important;border-radius:6px!important;
-  background:rgba(255,255,255,.05)!important;
-  border:1px solid rgba(243,213,138,.3)!important;
-  box-shadow:0 2px 5px rgba(0,0,0,.38)!important;
+  background:rgba(255,255,255,.04)!important;
+  border:1px solid rgba(243,213,138,.28)!important;
+  box-shadow:0 2px 6px rgba(0,0,0,.4)!important;
+  transform:rotate(var(--mr,0deg));
+  transition:transform 140ms ease,border-color 140ms ease,box-shadow 140ms ease;
 }
-body.ing .mq .sm .cd+.cd{margin-left:-2.65em!important}
+body.ing .mq .mg .cd{
+  transform:translate(var(--cx,0px),var(--cy,0px)) rotate(var(--cr,0deg));
+  box-shadow:0 2px 5px rgba(0,0,0,.42)!important;
+}
+body.ing .mq .sm .cd+.cd{margin-left:-3em!important}
 body.ing .mq .mg.ok{
   border-color:#7ef5b7!important;box-shadow:0 0 0 2px rgba(126,245,183,.45)!important;
 }
-body.ing .n4 .mq .mg{--u:clamp(5.8px,1.65vh,8.4px)!important}
+body.ing .mq .mg.drop-hi{
+  border-color:#7ef5b7!important;
+  box-shadow:0 0 0 3px rgba(126,245,183,.6),0 6px 16px rgba(0,0,0,.5)!important;
+  transform:rotate(var(--mr,0deg)) scale(1.08)!important;
+  z-index:20!important;
+}
+body.ing .mq-l{transform:rotate(6deg);transform-origin:left center}
+body.ing .mq-r{transform:rotate(-6deg);transform-origin:right center}
+body.ing .n4 .mq .mg{--u:clamp(5.4px,1.58vh,8px)!important}
 body.ing .n2 .mq-t{top:18vh!important;left:16vw!important;right:16vw!important;height:22vh!important}
 body.ing .n2 .mq-me{top:50vh!important;bottom:auto!important;left:17vw!important;right:17vw!important;height:15vh!important}
 body.ing .n3 .mq-l{top:18vh!important;left:14vw!important;width:28vw!important;height:33vh!important}
@@ -1713,6 +1727,9 @@ body.ing .n4 .mq-t{top:17vh!important;left:16vw!important;right:16vw!important;h
 body.ing .n4 .mq-l{top:34vh!important;left:13vw!important;width:28vw!important;height:24vh!important}
 body.ing .n4 .mq-r{top:34vh!important;right:13vw!important;width:28vw!important;height:24vh!important}
 body.ing .n4 .mq-me{top:52vh!important;bottom:auto!important;left:17vw!important;right:17vw!important;height:14vh!important}
+/* كومة الرمي في الوسط: آخر 6 أوراق مبعثرة بوضوح والورقة العليا بارزة */
+body.ing #dsc .dp{box-shadow:0 2px 6px rgba(0,0,0,.46)!important;transition:transform 140ms ease}
+body.ing #dsc .dp.top{box-shadow:0 4px 12px rgba(0,0,0,.58),0 0 0 1px rgba(243,213,138,.45)!important}
 
 /* شريط أوامر رامي المصغّر والمرفوع فوق الأوراق مع safe area للهاتف وبعيد عن الفناجين وورقة النقاط */
 @media (orientation:landscape){
@@ -1805,8 +1822,33 @@ body.ing #hand .cd.dg{
   body.ing #hand{left:clamp(96px,16vw,175px)!important;right:clamp(120px,28vw,285px)!important;bottom:var(--hmt-hand-b)!important;padding:10px 6px 8px!important}
 }
 
+/* تخطيط عمودي للهاتف: فصل مناطق المجموعات عن اليد والأزرار */
+@media (orientation:portrait){
+  body.ing .mq-t{top:14vh!important;left:6vw!important;right:6vw!important;height:18vh!important}
+  body.ing .mq-l{top:30vh!important;left:3vw!important;width:42vw!important;height:20vh!important;transform:rotate(4deg)}
+  body.ing .mq-r{top:30vh!important;right:3vw!important;width:42vw!important;height:20vh!important;transform:rotate(-4deg)}
+  body.ing .mq-me{top:auto!important;bottom:22vh!important;left:5vw!important;right:5vw!important;height:14vh!important}
+  body.ing .dk2{top:44%!important}
+}
+
+/* أنيميشن التوزيع: زر التخطّي، إخفاء مؤقت للأوراق، وقلب الأوراق عند الهبوط */
+.hmt-deal-skip{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);
+  transform:translateX(-50%);z-index:2100;
+  padding:6px 18px;border-radius:99px;cursor:pointer;
+  background:rgba(16,11,7,.92);color:#ffe7a8;
+  border:1px solid rgba(243,213,138,.65);
+  font:800 13px Rubik,sans-serif;letter-spacing:.3px;
+  box-shadow:0 4px 14px rgba(0,0,0,.55);
+}
+.hmt-deal-skip:active{transform:translateX(-50%) scale(.96)}
+.hmt-deal-hid{visibility:hidden!important}
+@keyframes hmtDealFlip{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hmt-deal-flip{animation:hmtDealFlip 180ms ease-out}
+.hmt-fly-face{background:#fff;border:1px solid #bbb;overflow:hidden;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+
 @media (prefers-reduced-motion:reduce){
-  body.ing #hand .cd,.rm-circ-av,.hmt-fly-card{transition:none!important;animation:none!important}
+  body.ing #hand .cd,.rm-circ-av,.hmt-fly-card,.hmt-deal-flip,body.ing .mq .mg,body.ing #dsc .dp{transition:none!important;animation:none!important}
 }
 
 

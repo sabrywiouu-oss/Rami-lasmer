@@ -536,7 +536,7 @@ test('games-ui.css and enhancements.css use table-new.webp with old decor remove
   assert.ok(enh.includes('transition:transform 150ms') && css.includes('transition:transform 150ms'), 'hand transitions must animate transform only (150ms)');
   assert.equal(/transition\s*:[^;]*margin-left/.test(enh), false, 'enhancements.css must not transition margin-left');
   assert.equal(/transition\s*:[^;]*margin-left/.test(css), false, 'games-ui.css must not transition margin-left');
-  assert.ok(enh.includes('margin-left:-2.65em!important'), 'melds must expose >=47% of each card width');
+  assert.ok(enh.includes('margin-left:-3em!important'), 'melds must overlap ~60% (40% visible) per Rule 17');
   assert.ok(enh.includes('body.ing #rl-snow-cv,body.ing #rl-xmas-fx{display:none!important}'), 'snow and xmas fx must be completely stopped/hidden in gameplay');
   assert.equal(/\.rm-sheet\{[^}]*drop-shadow/.test(enh), false, '.rm-sheet must not use expensive drop-shadow');
   assert.equal(/\.xg-sheet\{[^}]*drop-shadow/.test(css), false, '.xg-sheet must not use expensive drop-shadow');

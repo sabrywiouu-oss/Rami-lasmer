@@ -247,3 +247,218 @@ test('leaving an unstarted lobby frees the room code and clears socket room refe
   game.join(second,{code,key:key2,name:'Second'},'127.0.0.1');
   assert.ok(second.messages.some(x=>x.k==='d'&&x.d.t==='err'));
 });
+
+function loadRummyEngine(){
+  const fs=require('node:fs');
+  const path=require('node:path');
+  const vm=require('node:vm');
+  const root=path.join(__dirname,'..');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const rliStart=html.indexOf('window.RLI=(');
+  const rliEnd=html.indexOf('</script>',rliStart);
+  const rliSrc=html.slice(rliStart,rliEnd);
+  const src=html.slice(html.indexOf('const JI='),html.indexOf('let D=null'));
+  const ctx=vm.createContext({
+    rnd:()=>crypto.randomBytes(4).readUInt32LE(),
+    setTimeout,clearTimeout,setInterval,clearInterval,
+    localStorage:{},window:{},addEventListener(){},
+    document:{querySelector:()=>null,getElementById:()=>null,addEventListener(){}}
+  });
+  vm.runInContext(`Math.random=()=>rnd()/4294967296;\n${rliSrc}\nconst RLI=window.RLI;\n${src}
+    render=()=>{};hideHome=()=>{};sync=()=>{};kick=()=>{};toast=(t)=>{if(typeof __toasts!=='undefined')__toasts.push(t)};modal=()=>{};
+    var __toasts=[];
+    var R={
+      evalMeld(cs){const c=check(cs);return c?{ok:true,pts:c,pure:isPureRun(cs)}:null},
+      hval(c){return hval(c)},
+      hId(n){return hId(n)},
+      newGame(n,opts){S={...S,n,target:501,mane:51,tierce:true,zlaa:true,fav:true,...(opts||{})};newGame(Array.from({length:n},(_,i)=>({name:'P'+i})));__toasts=[]},
+      req(){return req()},
+      state(){return{
+        turn:G.turn,phase:G.phase,maxM:G.maxM,tookD:G.tookD,
+        disc:G.disc.map(c=>c.id),stockLen:G.stock.length,
+        players:G.P.map(p=>({score:p.score,melded:p.melded,hand:p.hand.map(c=>c.id)})),
+        melds:G.melds.map(m=>({o:m.o.i,ids:m.cs.map(c=>c.id)}))
+      }},
+      deal(){deal()},
+      runLockedJokerTest(){
+        S={...S,n:2,target:501,mane:51,tierce:false};
+        newGame([{name:'A'},{name:'B'}]);
+        const j={id:201,r:0,s:0},c1={id:1,r:6,s:0},c2={id:2,r:6,s:1},c3={id:3,r:6,s:2},c4={id:4,r:6,s:3};
+        G.P[0].melded=1;G.P[1].melded=1;
+        G.melds=[{o:G.P[1],cs:[c1,c2,j]}];
+        G.P[0].hand=[c3,c4,{id:99,r:2,s:0}];
+        G.turn=0;G.phase='play';
+        // Add 6♦ to 3-card set [6♠, 6♥, J] -> joker stays locked in 4-card set [6♠, 6♥, J, 6♦]
+        G.sel=new Set([c3.id]);
+        tap('m',0);
+        const afterOneSuit={hasJoker:G.melds[0].cs.some(x=>!x.r),len:G.melds[0].cs.length,handHasJ:G.P[0].hand.some(x=>!x.r)};
+        // Add 6♣ to complete all 4 suits -> joker must now swap out into player's hand
+        G.sel=new Set([c4.id]);
+        tap('m',0);
+        const afterFourSuits={hasJoker:G.melds[0].cs.some(x=>!x.r),len:G.melds[0].cs.length,handHasJ:G.P[0].hand.some(x=>!x.r)};
+        return{afterOneSuit,afterFourSuits};
+      }
+    };`,ctx);
+  return {ctx,R:ctx.R};
+}
+
+test('Tunisian Rummy card values, runs, sets, and joker adjacency rules',()=>{
+  const {R}=loadRummyEngine();
+  // A-2-3 = 6, Q-K-A = 30, 7-7-7 = 21, A-A-A = 30
+  assert.equal(R.evalMeld([{id:1,r:1,s:0},{id:2,r:2,s:0},{id:3,r:3,s:0}]).pts,6);
+  assert.equal(R.evalMeld([{id:4,r:12,s:1},{id:5,r:13,s:1},{id:6,r:1,s:1}]).pts,30);
+  assert.equal(R.evalMeld([{id:7,r:7,s:0},{id:8,r:7,s:1},{id:9,r:7,s:2}]).pts,21);
+  assert.equal(R.evalMeld([{id:10,r:1,s:0},{id:11,r:1,s:1},{id:12,r:1,s:2}]).pts,30);
+  // Hand value: Ace = 10, Joker = 100
+  assert.equal(R.hval({r:1,s:0}),10);
+  assert.equal(R.hval({r:0,s:0}),100);
+  // Forbidden: Joker-Joker-5, K-A-2, 1-real set [5, J, J]
+  assert.equal(R.evalMeld([{id:20,r:0,s:0},{id:21,r:0,s:0},{id:22,r:5,s:0}]),null);
+  assert.equal(R.evalMeld([{id:23,r:13,s:0},{id:24,r:1,s:0},{id:25,r:2,s:0}]),null);
+  assert.equal(R.evalMeld([{id:26,r:5,s:0},{id:27,r:0,s:0},{id:28,r:0,s:0}]),null);
+  // Allowed: [5♠, 5♥, J] and [4♠, J, 6♠]
+  assert.equal(R.evalMeld([{id:29,r:5,s:0},{id:30,r:5,s:1},{id:31,r:0,s:0}]).pts,15);
+  assert.equal(R.evalMeld([{id:32,r:4,s:0},{id:33,r:0,s:0},{id:34,r:6,s:0}]).pts,15);
+  // Deterministic scatter hash
+  assert.equal(R.hId(42),R.hId(42));
+});
+
+test('Tunisian Rummy escalating opening threshold (81 -> 82) and pure run option (tierce)',()=>{
+  const {ctx,R}=loadRummyEngine();
+  // Round starts: room creator is seat 0 (dealer, 15 cards), starts discarding without draw
+  R.newGame(2,{mane:51,tierce:true});
+  assert.equal(R.state().turn,0);
+  assert.equal(R.state().players[0].hand.length,15);
+  assert.equal(R.state().players[1].hand.length,14);
+
+  // Simulate player 0 having opened at 81; player 1 tries to open at 81 (must be >= 82!) -> rejected with +100 penalty
+  vmEval(ctx,`
+    G.tn=2;G.turn=1;G.phase='play';
+    G.P[0].melded=1;G.maxM=81;
+    const m1=[{id:1,r:10,s:0},{id:2,r:11,s:0},{id:3,r:12,s:0}]; // 30 pure run
+    const m2=[{id:4,r:9,s:1},{id:5,r:9,s:2},{id:6,r:9,s:3}];   // 27
+    const m3=[{id:7,r:8,s:1},{id:8,r:8,s:2},{id:9,r:8,s:3}];   // 24
+    G.P[1].hand=[{id:99,r:2,s:1},{id:98,r:3,s:1}];
+    G.P[1].pend=[{cs:m1,pts:pts(m1)},{cs:m2,pts:pts(m2)},{cs:m3,pts:pts(m3)}];
+    G.melds=[];
+  `);
+  assert.equal(R.req(),82);
+  const res81=vmEval(ctx,`return endTurn(G.P[1],G.P[1].hand[0])`);
+  assert.equal(res81,0);
+  assert.equal(R.state().players[1].score,100);
+  assert.equal(R.state().players[1].melded,0);
+
+  // Now player 1 opens with 82 (pure run 10-J-Q-K=40 + 7-7-7=21 + 7-7-7=21) -> accepted
+  vmEval(ctx,`
+    G.P[1].score=0;G.P[1].melded=0;G.turn=1;G.phase='play';G.maxM=81;
+    const a1=[{id:10,r:10,s:0},{id:11,r:11,s:0},{id:12,r:12,s:0},{id:13,r:13,s:0}]; // 40 pure run
+    const a2=[{id:14,r:7,s:1},{id:15,r:7,s:2},{id:16,r:7,s:3}]; // 21
+    const a3=[{id:17,r:7,s:0},{id:18,r:7,s:1},{id:19,r:7,s:2}]; // 21
+    G.P[1].hand=[{id:99,r:2,s:1},{id:98,r:3,s:1}];
+    G.P[1].pend=[{cs:a1,pts:pts(a1)},{cs:a2,pts:pts(a2)},{cs:a3,pts:pts(a3)}];
+    G.melds=[];
+  `);
+  const res82=vmEval(ctx,`return endTurn(G.P[1],G.P[1].hand[0])`);
+  assert.equal(res82,1);
+  assert.equal(R.state().players[1].score,0);
+  assert.equal(R.state().players[1].melded,1);
+  assert.equal(R.state().maxM,82);
+
+  // Deal next round -> maxM resets to 0
+  R.deal();
+  assert.equal(R.state().maxM,0);
+  assert.equal(R.req(),51);
+
+  // Opening without pure run when S.tierce=true must be rejected (+100)
+  vmEval(ctx,`
+    S.tierce=true;G.tn=2;G.turn=0;G.phase='play';G.maxM=0;
+    G.P[0].score=0;G.P[0].melded=0;
+    const b1=[{id:30,r:10,s:0},{id:31,r:10,s:1},{id:32,r:10,s:2}]; // 30 set
+    const b2=[{id:33,r:9,s:0},{id:34,r:9,s:1},{id:35,r:0,s:0}];   // 27 set with joker
+    G.P[0].hand=[{id:90,r:2,s:0},{id:91,r:3,s:0}];
+    G.P[0].pend=[{cs:b1,pts:pts(b1)},{cs:b2,pts:pts(b2)}];
+    G.melds=[];
+  `);
+  const resNoPure=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`);
+  assert.equal(resNoPure,0);
+  assert.equal(R.state().players[0].score,100);
+  assert.equal(R.state().players[0].melded,0);
+
+  // Same hand with S.tierce=false is accepted
+  vmEval(ctx,`
+    S.tierce=false;G.P[0].score=0;G.P[0].melded=0;G.turn=0;G.phase='play';
+    const b1=[{id:30,r:10,s:0},{id:31,r:10,s:1},{id:32,r:10,s:2}];
+    const b2=[{id:33,r:9,s:0},{id:34,r:9,s:1},{id:35,r:0,s:0}];
+    G.P[0].hand=[{id:90,r:2,s:0},{id:91,r:3,s:0}];
+    G.P[0].pend=[{cs:b1,pts:pts(b1)},{cs:b2,pts:pts(b2)}];
+  `);
+  const resNoTierce=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`);
+  assert.equal(resNoTierce,1);
+  assert.equal(R.state().players[0].score,0);
+  assert.equal(R.state().players[0].melded,1);
+});
+
+test('unused discard card returns to discard, draws from stock, and gives NO penalty',()=>{
+  const {ctx,R}=loadRummyEngine();
+  R.newGame(2,{mane:51,tierce:false});
+  vmEval(ctx,`
+    G.tn=2;G.turn=0;G.phase='play';
+    G.P[0].melded=1;G.P[0].score=0;
+    G.P[0].hand=[{id:50,r:4,s:0},{id:51,r:9,s:1},{id:52,r:3,s:2}];
+    G.disc=[{id:99,r:7,s:3}];
+    G.stock=[{id:77,r:2,s:1},{id:78,r:5,s:2}];
+    G.tookD=50;G.tkBy=G.P[1];G.tkM=0;
+  `);
+  // Trying to discard the exact picked-up card while hand.length > 1 is blocked
+  const sameCard=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`);
+  assert.equal(sameCard,0);
+  assert.equal(R.state().players[0].score,0);
+
+  // Discarding a different card returns 50 to discard, draws 77 (popped from end = 78!) from stock, keeps turn, NO penalty
+  const otherCard=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[1])`);
+  assert.equal(otherCard,0);
+  const st=R.state();
+  assert.equal(st.players[0].score,0);
+  assert.equal(st.tookD,null);
+  assert.equal(st.turn,0);
+  assert.equal(st.phase,'play');
+  assert.equal(st.disc.at(-1),50);
+  assert.ok(st.players[0].hand.includes(78));
+  assert.ok(!st.players[0].hand.includes(50));
+
+  // Round-end scoring: Ace in hand counts 10, Joker counts 100
+  vmEval(ctx,`
+    G.over=0;G.mod='';
+    G.P[0].melded=1;G.P[0].score=0;G.P[0].hand=[];
+    G.P[1].melded=1;G.P[1].score=0;G.P[1].hand=[{id:1,r:1,s:0},{id:2,r:5,s:2},{id:3,r:0,s:0}];
+    endR(G.P[0],null,0);
+  `);
+  assert.equal(R.state().players[0].score,-20);
+  assert.equal(R.state().players[1].score,115);
+});
+
+test('locked joker in 3-card set only releases when remaining missing suits complete all 4 suits',()=>{
+  const {R}=loadRummyEngine();
+  const res=R.runLockedJokerTest();
+  assert.equal(res.afterOneSuit.hasJoker,true);
+  assert.equal(res.afterOneSuit.len,4);
+  assert.equal(res.afterOneSuit.handHasJ,false);
+  assert.equal(res.afterFourSuits.hasJoker,false);
+  assert.equal(res.afterFourSuits.len,4);
+  assert.equal(res.afterFourSuits.handHasJ,true);
+});
+
+test('enhancements.js rules modal documents updated Tunisian Rummy rules',()=>{
+  const fs=require('node:fs');
+  const path=require('node:path');
+  const enh=fs.readFileSync(path.join(__dirname,'..','enhancements.js'),'utf8');
+  for(const tok of ['108','K-A-2','تيرس سان جوكر','من غير عقوبة','تفضيل الجوكر','الزلعة','الفريش','501']){
+    assert.ok(enh.includes(tok),`missing "${tok}" in Rummy rules modal`);
+  }
+});
+
+function vmEval(ctx,code){
+  return require('node:vm').runInContext(`(()=>{${code}})()`,ctx);
+}
+
+
