@@ -518,11 +518,11 @@ const arcStyle = (i, n, maxDeg = 18, maxDrop = 14) => {
   return `--ang:${ang}deg;--dy:${dy}px`;
 };
 const handOverlap = (n, isUno) => {
-  const base = isUno ? -12 : -10;
-  if (n <= 5) return base;
-  if (n <= 8) return -18;
-  if (n <= 12) return -25;
-  return -30;
+  const cardW = (window.innerHeight <= 430 ? 46 : 56);
+  const minStep = 26;
+  const maxNeg = -(cardW - minStep); // guarantees at least 26px visible per card
+  const raw = n <= 5 ? (isUno ? -12 : -10) : n <= 8 ? -16 : -20;
+  return Math.max(maxNeg, raw);
 };
 const oppCardsHtml = (cnt, game) => {
   const n = Math.max(0, Math.min(7, +cnt || 0));
@@ -802,7 +802,7 @@ function mountBoard() {
   ov = document.createElement('div');
   ov.className = 'xg-ov' + (active.game === 'uno' ? ' uno-theme' : '');
   ov.innerHTML = `
-    <img class="hmt-table-bg" src="/table.jpg" alt="" aria-hidden="true" draggable="false">
+    <img class="hmt-table-bg" src="/table-new.jpg" alt="" aria-hidden="true" draggable="false">
     <div class="xg-rot" id="xg-rot">
       <div class="xg-rot-ico">${I('refresh', 38)}</div>
       <b>دوّر التليفون بالعرض باش تلعب</b>
@@ -813,7 +813,6 @@ function mountBoard() {
       <div class="xg-title">${I(active.game === 'chkobba' ? 'star' : 'flame', 18)} <span>${active.game === 'chkobba' ? 'شكبة تونسية' : 'أونو'}</span></div>
       <div class="xg-scorebar" id="xg-scorebar"></div>
       <div class="xg-top-btns">
-        <button type="button" class="xg-ibtn xg-decb${document.body.classList.contains('no-decor') ? ' off' : ''}" id="xg-b-decor" title="الديكور" aria-label="إظهار أو إخفاء الديكور"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
         <button type="button" class="xg-ibtn" id="xg-b-rules">${I('book', 14)} القواعد</button>
         <button type="button" class="xg-ibtn red" id="xg-b-exit">خروج</button>
       </div>
@@ -821,8 +820,6 @@ function mountBoard() {
     <div class="xg-board" id="xg-board"></div>
   `;
   document.body.appendChild(ov);
-  const db = ov.querySelector('#xg-b-decor');
-  if (db) db.onclick = () => { if (window.HMT_TOGGLE_DECOR) window.HMT_TOGGLE_DECOR(); };
   ov.querySelector('#xg-b-rules').onclick = () => showRules(active.game);
   ov.querySelector('#xg-b-exit').onclick = closeAll;
   ov.querySelector('#xg-rot-exit').onclick = closeAll;
@@ -989,37 +986,32 @@ function oppRing(p) {
 function patchXgHand(handEl, cards, attrName, htmlFn, clsFn, onClick) {
   const keep = new Set(cards.map(c => String(c.id)));
   [...handEl.querySelectorAll('.xg-card')].forEach(el => {
-    if (el.classList.contains('xg-c-out')) return;
     const id = el.getAttribute(attrName);
-    if (!keep.has(id)) {
-      el.classList.add('xg-c-out');
-      el.style.pointerEvents = 'none';
-      setTimeout(() => el.remove(), 210);
-    }
+    if (!keep.has(id)) el.remove();
   });
   const map = new Map();
-  [...handEl.querySelectorAll('.xg-card:not(.xg-c-out)')].forEach(el => map.set(el.getAttribute(attrName), el));
+  [...handEl.querySelectorAll('.xg-card')].forEach(el => map.set(el.getAttribute(attrName), el));
   let prev = null;
   cards.forEach((c, i) => {
     const k = String(c.id);
     let el = map.get(k);
-    const stStr = arcStyle(i, cards.length);
+    const stStr = arcStyle(i, cards.length, 10, 6);
     const cls = clsFn(c, i);
     if (!el) {
       el = document.createElement('button');
       el.type = 'button';
       el.setAttribute(attrName, k);
-      el.className = cls + ' xg-c-in';
+      el.className = cls;
       el.setAttribute('style', stStr);
       el.innerHTML = htmlFn(c);
       el.onclick = () => onClick(c.id);
-      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('xg-c-in')));
       map.set(k, el);
     } else {
       el.className = cls;
       el.setAttribute('style', stStr);
       el.onclick = () => onClick(c.id);
     }
+    el.style.zIndex = String(i + 1);
     if (prev) { if (prev.nextElementSibling !== el) prev.insertAdjacentElement('afterend', el); }
     else if (handEl.firstElementChild !== el) handEl.insertBefore(el, handEl.firstElementChild);
     prev = el;
@@ -1037,7 +1029,7 @@ function renderBoard() {
   const orderedOpps = Array.from({ length: st.players.length - 1 }, (_, k) => st.players[(mySeat + 1 + k) % st.players.length]);
   const shellKey = active.game + ':' + orderedOpps.length;
   if (bd.dataset.sk !== shellKey) {
-    bd.innerHTML = `<div class="xg-arena">${window.HMT_PROPS_HTML || ''}<div class="xg-deck-slot"></div><div class="xg-opps-slot"></div><div class="xg-center"></div><div class="xg-sheet" aria-label="النقاط"></div><div class="xg-hand-wrap"><div class="xg-my-badge"></div><div class="xg-hand"></div></div><div class="xg-acts-slot"></div></div>`;
+    bd.innerHTML = `<div class="xg-arena"><div class="xg-deck-slot"></div><div class="xg-opps-slot"></div><div class="xg-center"></div><div class="xg-sheet" aria-label="النقاط"></div><div class="xg-hand-wrap"><div class="xg-my-badge"></div><div class="xg-hand"></div></div><div class="xg-acts-slot"></div></div>`;
     bd.dataset.sk = shellKey;
   }
   const deckSlot = bd.querySelector('.xg-deck-slot');

@@ -23,13 +23,14 @@
   z-index:0;pointer-events:none;user-select:none;
 }
 
-/* ===== Subtle Translucent Top Chrome ===== */
+/* ===== Subtle Translucent Top-Left Chrome (keeps right shisha clear) ===== */
 .xg-top{
-  position:relative;z-index:25;flex:none;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  min-height:34px;padding:3px 10px;
-  background:linear-gradient(180deg,rgba(14,8,4,.62),rgba(10,6,3,.26));
-  border-bottom:1px solid rgba(217,171,85,.22);
+  position:absolute;top:4px;left:6px;right:auto;z-index:25;
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  width:fit-content;max-width:74vw;min-height:30px;padding:2px 8px;
+  border-radius:10px;
+  background:linear-gradient(180deg,rgba(14,8,4,.7),rgba(10,6,3,.42));
+  border:1px solid rgba(217,171,85,.28);
   backdrop-filter:blur(4px);
 }
 .xg-title{
@@ -62,19 +63,17 @@
   backdrop-filter:blur(4px);
   transition:transform .14s ease,border-color .14s ease,opacity .14s ease;
 }
-.xg-ibtn.xg-decb{width:28px;padding:0;justify-content:center}
-.xg-ibtn.xg-decb.off{opacity:.46;border-color:rgba(255,255,255,.22)}
 .xg-ibtn.red{background:rgba(116,22,36,.68);border-color:rgba(240,138,150,.5)}
 .xg-ibtn:hover{border-color:var(--cafe-brass-lt)}
 .xg-ibtn:active{transform:scale(.95)}
 
-/* ===== Board Container Over Real table.jpg Photo ===== */
+/* ===== Board Container Over Real table-new.jpg Photo ===== */
 .xg-board{
-  position:relative;flex:1;min-height:0;width:100%;overflow:hidden;
+  position:relative;flex:1;min-height:0;width:100%;height:100%;overflow:hidden;
   display:block;z-index:2;
 }
 
-/* Flat Sharp Interactive Arena Sitting Cleanly Over table.jpg */
+/* Flat Sharp Interactive Arena Sitting Cleanly Over table-new.jpg */
 .xg-arena{
   position:absolute;inset:0;z-index:5;pointer-events:none;
 }
@@ -281,7 +280,7 @@
 
 /* ===== Curved Player Hand Fan (Bottom Center) ===== */
 .xg-hand-wrap{
-  position:absolute;z-index:15;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);
+  position:absolute;z-index:15;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);
   width:auto;max-width:calc(100% - 246px);min-width:160px;
   display:flex;flex-direction:column;align-items:center;gap:2px;
   pointer-events:none;
@@ -298,12 +297,12 @@
   pointer-events:auto;
   display:flex;justify-content:center;align-items:flex-end;
   direction:ltr;overflow:visible;
-  padding:16px 14px 6px;min-height:clamp(82px,22vh,112px);
+  padding:12px 14px 8px;min-height:clamp(84px,22vh,114px);
 }
 .xg-hand .xg-card{
   transform-origin:50% 118%;
   transform:translateY(var(--dy,0px)) rotate(var(--ang,0deg));
-  animation:xgDealIn .26s cubic-bezier(.16,1,.3,1) both;
+  opacity:1!important;
 }
 .xg-hand .xg-card + .xg-card{margin-left:var(--ov,-16px)}
 .xg-hand .xg-card.playable{
@@ -384,10 +383,6 @@
 .xg-win-p{display:inline-flex;align-items:center;gap:7px}
 
 /* ===== Animations ===== */
-@keyframes xgDealIn{
-  from{opacity:0;transform:translateY(34px) scale(.84) rotate(0deg)}
-  to{opacity:1}
-}
 @keyframes xgCardLand{
   from{opacity:0;transform:translateY(-22px) scale(1.14)}
   to{opacity:1;transform:none}
@@ -512,8 +507,8 @@
   .xg-card,.xg-card.table-c{width:46px;height:66px}
   .xg-card.uno-c{width:46px;height:69px}
   .xg-card.uno-c.table-c{width:54px;height:80px}
-  .xg-hand{padding:10px 10px 3px;min-height:72px}
-  .xg-hand-wrap{max-width:calc(100% - 200px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+  .xg-hand{padding:12px 10px 8px;min-height:76px}
+  .xg-hand-wrap{max-width:calc(100% - 200px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
   .xg-my-badge{font-size:9.5px;padding:1px 7px}
   .xg-sheet{width:clamp(72px,9.4vw,86px);left:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
   .xg-mini-av{width:13px;height:13px}
@@ -523,11 +518,8 @@
   .xg-chk-deck-card{width:30px;height:42px}
 }
 
-/* Props positioning inside #xg-board (below 34px header bar) */
-.xg-ov .hmt-prop-ashtray{top:4px;left:clamp(62px,7.5vw,84px)}
-.xg-ov .hmt-prop-pack{top:2px;left:calc(clamp(62px,7.5vw,84px) + clamp(44px,6vw,58px) + 4px)}
-.xg-ov .hmt-prop-mojito{top:6px;right:8px}
-.xg-ov .hmt-draw-dock{z-index:16;top:clamp(8px,3vh,16px);right:clamp(98px,13vw,136px);bottom:auto;left:auto}
+/* Draw dock positioned inside open upper-right felt, clear of baked-in shisha & title */
+.xg-ov .hmt-draw-dock{z-index:16;top:clamp(44px,11.5vh,56px);right:clamp(126px,15.5vw,152px);bottom:auto;left:auto}
 
 /* ===== Compact Circular Opponent Banners + Fanned Face-Down Cards Beside Portrait ===== */
 .xg-opp.xg-opp-circ{
@@ -584,29 +576,15 @@
 .xg-circ-meta b{font:700 10.5px Rubik,sans-serif;color:#fff8eb;max-width:66px;overflow:hidden;text-overflow:ellipsis}
 .xg-circ-meta small{font:700 9.5px Rubik,sans-serif;color:#ffe7a8;font-variant-numeric:tabular-nums}
 .xg-hand .xg-card{
-  transition:transform 240ms cubic-bezier(.22,.9,.3,1),opacity 220ms ease,margin-left 220ms cubic-bezier(.22,.9,.3,1),box-shadow 180ms ease;
-  will-change:transform,opacity;
-}
-.xg-hand .xg-card.xg-c-in{
-  opacity:0;
-  transform:translateY(calc(var(--dy,0px) + 22px)) rotate(var(--ang,0deg)) scale(.92);
-}
-.xg-hand .xg-card.xg-c-out{
-  opacity:0;
-  transform:translateY(calc(var(--dy,0px) - 22px)) rotate(var(--ang,0deg)) scale(.88);
-  pointer-events:none;
+  opacity:1!important;
+  transition:transform 150ms cubic-bezier(.22,.85,.3,1),margin-left 150ms ease,box-shadow 150ms ease!important;
 }
 @media (orientation:landscape) and (max-height:430px){
   .xg-circ-av{width:40px;height:40px}
   .xg-opp-fan{height:26px}
   .xg-opp-fan i{width:16px;height:23px;margin-left:-10px}
   .xg-circ-meta b{font-size:9.5px;max-width:58px}
-  .xg-ov .hmt-prop-ashtray{top:4px;width:clamp(44px,6vw,58px);left:clamp(62px,7.5vw,84px)}
-  .xg-ov .hmt-prop-pack{top:2px;height:11.5vh;width:auto;left:calc(clamp(62px,7.5vw,84px) + clamp(44px,6vw,58px) + 4px)}
-  .xg-ov .hmt-prop-shisha{bottom:calc(env(safe-area-inset-bottom,0px) + 52px);height:30vh;width:auto;right:2px;left:auto}
-  .xg-ov .hmt-prop-tea{bottom:calc(env(safe-area-inset-bottom,0px) + 132px);height:13vh;width:auto;left:8px}
-  .xg-ov .hmt-prop-mojito{top:6px;bottom:auto;height:16vh;width:auto;right:8px}
-  .xg-ov .hmt-draw-dock{top:8px;right:clamp(98px,12.8vw,132px);bottom:auto}
+  .xg-ov .hmt-draw-dock{top:clamp(44px,11.5vh,54px);right:clamp(124px,15.5vw,150px);bottom:auto}
 }
 @media (prefers-reduced-motion:reduce){
   .xg-hand .xg-card,.xg-circ-av{transition:none!important}

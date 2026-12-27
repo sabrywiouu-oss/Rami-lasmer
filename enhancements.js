@@ -110,6 +110,26 @@ const apply=()=>{
     rootStyle.setProperty('--hmt-cb-border',cb.border);
   }
 };
+const listCardBacks=()=>BACKS.map(b=>({
+  id:b.id,name:b.name,img:b.img||'',cost:b.cost||0,
+  owned:b.id==='cb-default'||(Array.isArray(P.owned)&&P.owned.includes(b.id)),
+  active:(getCardBack().id===b.id)
+}));
+const pickCardBack=id=>{
+  const item=BACKS.find(b=>b.id===id);
+  if(!item)return;
+  const owned=id==='cb-default'||(Array.isArray(P.owned)&&P.owned.includes(id));
+  if(!owned){
+    if(typeof window.modal==='function')window.modal('');
+    shop('backs');
+    return;
+  }
+  P.cardBack=id;
+  save();apply();drawHome();
+  try{if(window.RLBOARD&&RLBOARD.syncWallet)RLBOARD.syncWallet(P).catch(()=>{})}catch(_){}
+  if(typeof window.setup==='function'&&document.querySelector('#mo .mc .cb-grid'))window.setup();
+  toast('تم اختيار شكل الورق: '+item.name);
+};
 // ترحيل الصورة القديمة (إذا كانت محفوظة في الملف الشخصي برك)
 try{if(P.avatar&&!localStorage.pic)shrinkImg(P.avatar,d=>{if(d)setPic(d)})}catch(_){}
 function summary(){return `<div class="lx-summary"><div class="lx-summary-top"><b>${I('star',15)} المستوى ${level()}</b><span>${I('xp',14)} ${P.xp} XP　${I('coin',14)} ${P.coins}</span></div><div class="lx-track"><i style="width:${into()}%"></i></div><div class="lx-summary-top lx-muted"><span>${into()}/100 XP للمستوى التالي</span><span>${P.wins} فوز من ${P.games} مباراة</span></div></div>`}
@@ -625,7 +645,7 @@ function initSnowFX(){
   if(!ctx)return;
   let vw=0,vh=0,dpr=1,raf=0,lastTs=0,mode='';
   const flakes=[];
-  const banks=new Map();
+  let banks=new WeakMap();
   let activeSurfaces=[];
   let activeKey='';
   const resize=()=>{
@@ -635,13 +655,14 @@ function initSnowFX(){
     cv.width=Math.round(vw*dpr);
     cv.height=Math.round(vh*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    renderNow();
   };
   const hash01=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-  const makeBank=(key,w)=>{
+  const makeBank=(el,key,w)=>{
     const cols=Math.max(10,Math.min(180,Math.round(w/BIN_W)));
     const h=new Float32Array(cols);
     const cap=new Float32Array(cols);
-    const seed=key.split('').reduce((a,c)=>((a*31+c.charCodeAt(0))|0),7);
+    const seed=String(key).split('').reduce((a,c)=>((a*31+c.charCodeAt(0))|0),7);
     const p1=hash01(seed+1)*Math.PI*2;
     const p2=hash01(seed+2)*Math.PI*2;
     const f1=2.2+hash01(seed+3)*2.2;
@@ -656,13 +677,13 @@ function initSnowFX(){
       cap[i]=Math.min(MAX_H,MAX_H*wave*taper);
     }
     const b={h,cap,cols,w};
-    banks.set(key,b);
+    banks.set(el,b);
     return b;
   };
-  const getBank=(key,w)=>{
-    const prev=banks.get(key);
-    if(prev&&Math.abs(prev.w-w)<18)return prev;
-    return makeBank(key,w);
+  const getBank=(el,key,w)=>{
+    const prev=banks.get(el);
+    if(prev&&Math.abs(prev.w-w)<14)return prev;
+    return makeBank(el,key,w);
   };
   const isVis=el=>{
     if(!el||!el.isConnected)return false;
@@ -707,12 +728,13 @@ function initSnowFX(){
     // Home screen
     const home=document.getElementById('home');
     if(home&&home.style.display!=='none'){
+      const homeClip=home.getBoundingClientRect();
       const out=[];
       home.querySelectorAll('.card:not(.red)').forEach((el,i)=>{
-        out.push({el,key:'hc:'+i,clip:null,pad:3,rTop:10});
+        out.push({el,key:'hc:'+i,clip:homeClip,pad:Math.min(8,Math.max(3,el.offsetWidth*0.025)),rTop:10});
       });
       home.querySelectorAll('input:not([type=range]):not([type=checkbox]):not([type=file])').forEach((el,i)=>{
-        out.push({el,key:'hi:'+i,clip:null,pad:2,rTop:8});
+        out.push({el,key:'hi:'+i,clip:homeClip,pad:Math.min(6,Math.max(2,el.offsetWidth*0.02)),rTop:8});
       });
       return{mode:'home',items:out};
     }
@@ -831,6 +853,42 @@ function initSnowFX(){
     ctx.fill();
     ctx.restore();
   };
+  const collectSurfaces=(sc)=>{
+    const surfaces=[];
+    const byKey=new Map();
+    for(let i=0;i<sc.items.length;i++){
+      const it=sc.items[i];
+      if(!isVis(it.el))continue;
+      const r=it.el.getBoundingClientRect();
+      const clipRect=it.clip?it.clip:null;
+      if(clipRect&&(r.top<clipRect.top+1||r.top>clipRect.bottom-1||r.right<clipRect.left||r.left>clipRect.right))continue;
+      const pad=Math.min(8,Math.max(2,it.pad||r.width*0.025));
+      const sf={el:it.el,key:it.key,r,bank:getBank(it.el,it.key,r.width),clip:clipRect,pad};
+      surfaces.push(sf);
+      byKey.set(it.key,sf);
+    }
+    return{surfaces,byKey};
+  };
+  const renderNow=()=>{
+    if(!enabled||document.hidden){ctx.clearRect(0,0,vw,vh);return}
+    const sc=detectScene();
+    if(!sc.mode){ctx.clearRect(0,0,vw,vh);cv.style.display='none';activeSurfaces=[];mode='';return}
+    cv.style.display='block';
+    const {surfaces}=collectSurfaces(sc);
+    activeSurfaces=surfaces;
+    ctx.clearRect(0,0,vw,vh);
+    for(let i=0;i<surfaces.length;i++)drawBank(surfaces[i]);
+    for(let i=0;i<flakes.length;i++){
+      const f=flakes[i];
+      const swayX=f.x+Math.sin(f.age*f.freq+f.phase)*f.amp;
+      if(f.y>=-10&&f.y<=vh+10){
+        ctx.beginPath();
+        ctx.arc(swayX,f.y,f.r,0,Math.PI*2);
+        ctx.fillStyle=`rgba(255,252,248,${f.alpha.toFixed(2)})`;
+        ctx.fill();
+      }
+    }
+  };
   const step=(ts)=>{
     raf=0;
     if(!enabled||document.hidden){ctx.clearRect(0,0,vw,vh);return}
@@ -854,18 +912,7 @@ function initSnowFX(){
       activeKey=nextKey;
     }
     // Live bounding rects guarantee snow moves 1:1 with cards on scroll
-    const surfaces=[];
-    const byKey=new Map();
-    for(let i=0;i<sc.items.length;i++){
-      const it=sc.items[i];
-      if(!isVis(it.el))continue;
-      const r=it.el.getBoundingClientRect();
-      const clipRect=it.clip&&it.el.parentElement?it.clip:null;
-      if(clipRect&&(r.top<clipRect.top-2||r.top>clipRect.bottom+2))continue;
-      const sf={key:it.key,r,bank:getBank(it.key,r.width),clip:clipRect,pad:it.pad};
-      surfaces.push(sf);
-      byKey.set(it.key,sf);
-    }
+    const {surfaces,byKey}=collectSurfaces(sc);
     activeSurfaces=surfaces;
     ensureFlakes(surfaces);
     ctx.clearRect(0,0,vw,vh);
@@ -910,6 +957,7 @@ function initSnowFX(){
     }
     raf=requestAnimationFrame(step);
   };
+  const onScroll=()=>{if(enabled&&!document.hidden)renderNow()};
   const kick=()=>{
     if(!enabled||document.hidden){
       if(raf){cancelAnimationFrame(raf);raf=0}
@@ -929,6 +977,7 @@ function initSnowFX(){
   };
   resize();
   window.addEventListener('resize',resize,{passive:true});
+  window.addEventListener('scroll',onScroll,{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=0}}
     else kick();
@@ -954,7 +1003,7 @@ function initSnowFX(){
         kick();
       }
     },
-    reset:()=>{banks.clear();flakes.length=0;ctx.clearRect(0,0,vw,vh)}
+    reset:()=>{banks=new WeakMap();flakes.length=0;ctx.clearRect(0,0,vw,vh)}
   };
   kick();
 }
@@ -978,6 +1027,8 @@ function recordExternalMatch(info){
   else{toast('كمّلت طرح '+gameName+' (+'+xpGain+' XP)')}
 }
 window.HMT_GET_CARD_BACK=getCardBack;
+window.HMT_CARD_BACKS=listCardBacks;
+window.HMT_PICK_CARD_BACK=pickCardBack;
 window.LASMER={friends,transferMate,code,daily,spin,rules,soon,react,profile,shop,missions,claim,stats,saveProfile,buy,equip,applyGifts,getBalance,setBalance,pullCloud,syncCloud,confetti,sfx,recordExternalMatch,setGame,getCardBack};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addHome();addExtras();addXmasFX();initSnowFX();apply();startHome()});else{addHome();addExtras();addXmasFX();initSnowFX();apply();startHome()}
 })();

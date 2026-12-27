@@ -253,62 +253,83 @@ test('uno full match simulation completes cleanly in 2p and 4p', () => {
   }
 });
 
-test('games-ui.css and enhancements.css use real café images with zero duplicate CSS/SVG decor', () => {
+test('games-ui.css and enhancements.css use table-new.jpg with old decor removed and crisp top-left chrome', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const css = fs.readFileSync(require.resolve('../games-ui.css'), 'utf8');
   const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
   const gui = fs.readFileSync(require.resolve('../games-ui.js'), 'utf8');
+  const appJs = fs.readFileSync(require.resolve('../app.js'), 'utf8');
   const enh = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
+  const enhJs = fs.readFileSync(require.resolve('../enhancements.js'), 'utf8');
   const srv = fs.readFileSync(require.resolve('../server.js'), 'utf8');
 
   assert.equal(css.includes('grid-template-columns:minmax(108px'), false, 'landscape grid conflict must stay removed');
-  for (const img of ['table.jpg', 'shisha.png', 'ashtray.png', 'pack.png', 'tea.png', 'mojito.png', 'paper.png']) {
-    assert.ok(fs.existsSync(path.join(__dirname, '..', img)), `missing café image /${img}`);
+  for (const img of ['table-new.jpg', 'paper.png']) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', img)), `missing required image /${img}`);
   }
-  assert.ok(srv.includes("'/table.jpg'"), 'server.js NAMES() must include /table.jpg');
+  for (const oldImg of ['table.jpg', 'table-full.jpg', 'shisha.png', 'ashtray.png', 'pack.png', 'tea.png', 'mojito.png']) {
+    assert.equal(fs.existsSync(path.join(__dirname, '..', oldImg)), false, `old image must be deleted: /${oldImg}`);
+  }
+  assert.ok(srv.includes("'/table-new.jpg'"), 'server.js NAMES() must include /table-new.jpg');
+  assert.equal(srv.includes("'/table.jpg'"), false, 'server.js NAMES() must not include deleted /table.jpg');
 
-  // CSS-drawn table, chairs, floor, felt, and old SVG tea/packs must be completely removed
-  for (const old of ['.xg-table-shell', '.xg-chair', '.xg-felt', '.xg-stage', '.xg-tea']) {
-    assert.equal(css.includes(old), false, `old CSS decor must be removed from games-ui.css: ${old}`);
+  // CSS-drawn table/chairs/felt and old separate decor props/smoke/toggles must be removed
+  for (const old of ['.xg-table-shell', '.xg-chair', '.xg-felt', '.xg-stage', '.xg-tea', '.xg-decb', '.hmt-prop-', 'xgDealIn', 'xg-c-in', 'xg-c-out']) {
+    assert.equal(css.includes(old), false, `old decor/fade must be removed from games-ui.css: ${old}`);
   }
-  for (const old of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.hmt-pack-y', '.hmt-pack-m']) {
-    assert.equal(enh.includes(old), false, `old CSS decor must be removed from enhancements.css: ${old}`);
+  for (const old of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.hmt-pack-y', '.hmt-pack-m', '.hmt-props', '.hmt-prop-', '.hmt-smoke', 'no-decor', '#tbb', '#decb', 'rm-c-in', 'rm-c-out']) {
+    assert.equal(enh.includes(old), false, `old decor/fade must be removed from enhancements.css: ${old}`);
   }
-  assert.equal(gui.includes('TEA_SVG') || gui.includes('chairsHtml'), false, 'old SVG tea/chairs helpers must be removed from games-ui.js');
+  for (const old of ['HMT_PROPS_HTML', 'HMT_TOGGLE_DECOR', 'id="decb"', 'id="tbb"', '/table.jpg', 'hmt-smoke']) {
+    assert.equal(html.includes(old), false, `old decor/toggle must be removed from index.html: ${old}`);
+  }
+  for (const old of ['TEA_SVG', 'chairsHtml', 'HMT_PROPS_HTML', 'xg-b-decor', '/table.jpg']) {
+    assert.equal(gui.includes(old), false, `old decor/toggle must be removed from games-ui.js: ${old}`);
+  }
 
-  for (const cls of ['.xg-ov > .hmt-table-bg', '.xg-sheet', '.xg-sheet-in', '.xg-hand', '.xg-opp-circ', '.xg-circ-av', '.xg-opp-fan', '.xg-decb']) {
+  for (const cls of ['.xg-ov > .hmt-table-bg', '.xg-sheet', '.xg-sheet-in', '.xg-hand', '.xg-opp-circ', '.xg-circ-av', '.xg-opp-fan']) {
     assert.ok(css.includes(cls), `missing ${cls} in games-ui.css`);
   }
   assert.ok(/\.xg-hand[\s\S]{0,200}direction:ltr/.test(css), '.xg-hand must enforce direction:ltr');
+  assert.ok(/\.xg-top\{[\s\S]{0,160}left:6px/.test(css), '.xg-top must sit top-left to keep shisha clear');
   assert.ok(/\.hmt-table-bg\{[\s\S]{0,200}object-fit:cover/.test(enh), '.hmt-table-bg must use object-fit:cover');
   assert.ok(/\.xg-ov > \.hmt-table-bg\{[\s\S]{0,200}object-fit:cover/.test(css), '.xg-ov > .hmt-table-bg must use object-fit:cover');
 
-  for (const cls of ['.hmt-table-bg', '.hmt-paper-bg', '.rm-sheet-in', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.rm-c-in', '.rm-c-out', '.hmt-props', '.hmt-prop-shisha', '.hmt-prop-ashtray', '.hmt-prop-pack', '.hmt-prop-tea', '.hmt-prop-mojito', '.hmt-smoke-shisha', '.hmt-smoke-cig', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', 'body.no-decor .hmt-props', '--hmt-cb-img', '--hmt-st-b', '#st.is-hidden']) {
+  for (const cls of ['body:not(.ing)', '.hmt-table-bg', '.hmt-paper-bg', '.rm-sheet-in', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', '.cb-grid', '.cb-item', '--hmt-cb-img', '--hmt-st-b', '#st.is-hidden']) {
     assert.ok(enh.includes(cls), `missing ${cls} in enhancements.css`);
   }
 
-  // Real table.jpg background only (zero missing table_scene.jpg refs) + top-right draw pile inside felt
+  // Zero missing table_scene.jpg refs + top-right draw pile inside felt + top-left #fb/#fsb
   assert.equal(srv.includes('table_scene'), false, 'server.js must not reference missing table_scene.jpg');
   assert.equal(html.includes('table_scene'), false, 'index.html must not reference missing table_scene.jpg');
   assert.equal(gui.includes('table_scene'), false, 'games-ui.js must not reference missing table_scene.jpg');
   assert.ok(/\.hmt-draw-dock\{[\s\S]{0,160}top:/.test(enh) && /\.hmt-draw-dock\{[\s\S]{0,160}right:/.test(enh), 'draw dock must sit top-right');
-  assert.ok(/\.hmt-props\{[\s\S]{0,120}pointer-events:none/.test(enh), '.hmt-props must have pointer-events:none');
+  assert.ok(/body\.ing #fb\{[\s\S]{0,80}left:/.test(enh), '#fb must sit top-left');
+  assert.ok(/body\.ing #fsb\{[\s\S]{0,80}left:/.test(enh), '#fsb must sit top-left');
   assert.ok(/\.hmt-table-bg\{[\s\S]{0,220}pointer-events:none/.test(enh), '.hmt-table-bg must have pointer-events:none');
   assert.ok(/\.hmt-deck-top\{[\s\S]{0,360}var\(--hmt-cb-img/.test(enh), '.hmt-deck-top must use dynamic shop card back --hmt-cb-img');
   assert.ok(/\.rm-circ-fan i\{[\s\S]{0,360}var\(--hmt-cb-img/.test(enh), '.rm-circ-fan i must use dynamic shop card back --hmt-cb-img');
   assert.ok(/\.xg-opp-fan i\{[\s\S]{0,360}var\(--hmt-cb-img/.test(css), '.xg-opp-fan i must use dynamic shop card back --hmt-cb-img');
 
-  const enhJs = fs.readFileSync(require.resolve('../enhancements.js'), 'utf8');
+  // Card back ownership & setup picker + difficulty inside .mc + crisp 150ms hand cards
   assert.ok(enhJs.includes('const getCardBack='), 'enhancements.js must define getCardBack()');
   assert.ok(enhJs.includes('P.owned.includes(raw)'), 'getCardBack must strictly enforce ownership');
   assert.ok(enhJs.includes('--hmt-cb-img'), 'apply() must update --hmt-cb-img live');
   assert.ok(enhJs.includes('window.HMT_GET_CARD_BACK=getCardBack'), 'enhancements.js must expose HMT_GET_CARD_BACK');
+  assert.ok(enhJs.includes('window.HMT_CARD_BACKS='), 'enhancements.js must expose HMT_CARD_BACKS');
+  assert.ok(enhJs.includes('window.HMT_PICK_CARD_BACK='), 'enhancements.js must expose HMT_PICK_CARD_BACK');
+  assert.ok(html.includes('اختر شكل الورق'), 'setup() must show اختر شكل الورق');
+  assert.ok(appJs.includes('setup-diff'), 'difficulty buttons must live inside .mc .setup-diff');
+  assert.ok(/body\.ing #hand \.cd\{[\s\S]{0,220}opacity:1!important/.test(enh), 'Rummy hand cards must stay opacity:1');
+  assert.ok(enh.includes('150ms') && css.includes('150ms'), 'hand transitions must use crisp 150ms slide');
+  assert.ok(html.includes('minStep=26') || html.includes('minStep = 26'), 'Rummy hand must enforce >=26px visible spacing');
+  assert.ok(html.includes('function clearTable('), 'index.html must define clearTable() to prevent game leaks on exit');
 
-  for (const tok of ['/table.jpg', '/shisha.png', '/ashtray.png', '/pack.png', '/tea.png', '/mojito.png', '/paper.png', 'hmt-smoke-shisha', 'hmt-smoke-cig', 'HMT_PROPS_HTML', 'HMT_DECK_BACK_SVG', 'HMT_TOGGLE_DECOR', 'HMT_FLY_DRAW', 'HMT_FLY_DEAL', 'HMT_CARD_BACK_URL', 'id="decb"', 'id="stk-dock"', 'is-hidden']) {
+  for (const tok of ['/table-new.jpg', '/paper.png', 'HMT_DECK_BACK_SVG', 'HMT_FLY_DRAW', 'HMT_FLY_DEAL', 'HMT_CARD_BACK_URL', 'id="stk-dock"', 'is-hidden']) {
     assert.ok(html.includes(tok), `missing ${tok} in index.html`);
   }
-  for (const tok of ['xg-b-decor', 'hmt-table-bg', '/table.jpg', '/paper.png', 'xg-sheet-in', 'HMT_PROPS_HTML', 'hmt-draw-dock', 'HMT_FLY_DRAW', 'HMT_CARD_BACK_URL']) {
+  for (const tok of ['hmt-table-bg', '/table-new.jpg', '/paper.png', 'xg-sheet-in', 'hmt-draw-dock', 'HMT_FLY_DRAW', 'HMT_CARD_BACK_URL']) {
     assert.ok(gui.includes(tok), `missing ${tok} in games-ui.js`);
   }
   // Zero real cigarette brands or external reference watermarks
@@ -356,9 +377,9 @@ test('bot WebP portraits, ring colors, dark fallback, single draw count, and saf
   assert.ok(srv.includes("'.webp':'image/webp'"), 'server.js must serve .webp with image/webp MIME');
   assert.ok(srv.includes('bot_[a-z]+\\.webp'), 'server.js NAMES() must include bot_*.webp');
 
-  // Plain dark fallback behind table.jpg (no old green or CSS tile floor)
+  // Plain dark fallback behind table-new.jpg (no old green or CSS tile floor)
   assert.equal(enh.includes('#164d43'), false, 'dark green html body.ing floor must be removed');
-  assert.ok(/html body\.ing\{[\s\S]{0,80}#180c06/.test(enh), 'html body.ing must use plain dark fallback behind table.jpg');
+  assert.ok(/html body\.ing\{[\s\S]{0,80}#180c06/.test(enh), 'html body.ing must use plain dark fallback behind table-new.jpg');
 
   // Duplicate draw pile count killed, empty meld box hidden, safe-area lift
   assert.ok(enh.includes('html body.ing #stk::after{display:none!important;content:none!important}'));
@@ -370,7 +391,7 @@ test('bot WebP portraits, ring colors, dark fallback, single draw count, and saf
   assert.ok(gui.includes('xg-mini-av') && gui.includes('xg-win-av'), 'Chkobba/UNO scoresheet & win modal must render bot portraits');
 });
 
-test('real canvas snow physics replaces static white strips with settings toggle', () => {
+test('real canvas snow physics tracks scrolled cards via WeakMap and capture scroll listener', () => {
   const fs = require('node:fs');
   const enhCss = fs.readFileSync(require.resolve('../enhancements.css'), 'utf8');
   const enhJs = fs.readFileSync(require.resolve('../enhancements.js'), 'utf8');
@@ -387,12 +408,15 @@ test('real canvas snow physics replaces static white strips with settings toggle
   // Single non-blocking canvas rule
   assert.ok(/#rl-snow-cv\{[\s\S]{0,180}pointer-events:none/.test(enhCss), '#rl-snow-cv must have pointer-events:none');
 
-  // Physics engine constraints and targets
+  // Physics engine constraints, scroll tracking, and targets
   for (const tok of [
     'function initSnowFX()',
     'const MAX_FLAKES=80',
     'const MAX_H=12',
     'new Float32Array(cols)',
+    'new WeakMap()',
+    'homeClip',
+    "capture:true,passive:true",
     'requestAnimationFrame',
     'visibilitychange',
     'getBoundingClientRect()',
@@ -410,7 +434,7 @@ test('real canvas snow physics replaces static white strips with settings toggle
   assert.ok(appJs.includes("localStorage.setItem('snow'"), 'Settings snow toggle must persist localStorage.snow');
   assert.ok(appJs.includes('window.RL_SNOW'), 'Settings snow toggle must call window.RL_SNOW');
 
-  // Cache-busting query versions bumped
+  // Cache-busting query versions preserved
   assert.ok(html.includes('/enhancements.css?v=25'), 'index.html must load enhancements.css?v=25');
   assert.ok(html.includes('/enhancements.js?v=21'), 'index.html must load enhancements.js?v=21');
 });

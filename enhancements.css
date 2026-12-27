@@ -158,7 +158,7 @@ body.ing #lx-rx{display:flex}
 #vb{background:linear-gradient(160deg,#263452f2,#121b31f2)!important;border:2px solid var(--gold)!important;border-radius:12px!important;color:#fff!important;box-shadow:0 6px 18px #0008}
 #ts{background:linear-gradient(160deg,#263452f5,#121b31f5)!important;border:2px solid var(--gold)!important;border-radius:14px!important;color:#fff!important;box-shadow:0 6px 20px #0008}
 #rot{background:linear-gradient(rgba(14,26,48,.9),rgba(8,15,30,.97)),url(/bg.jpg) center/cover,#0e1a30!important}
-#fsb,#fb,#tbb{background:#121b31e6!important;border:1.5px solid var(--gold)!important;color:#fff!important;box-shadow:0 4px 12px #0007}
+#fsb,#fb{background:#121b31e6!important;border:1.5px solid var(--gold)!important;color:#fff!important;box-shadow:0 4px 12px #0007}
 #lx-rx button,.lx-bubble{background:#17223cf2;border-color:var(--gold)}
 
 /* ===== شاشة التحميل حسب تصميم صبري (672×1530) ===== */
@@ -1004,7 +1004,7 @@ body.ing .cd.im,body.ing .cd.f{background-color:#fff!important}
   background:linear-gradient(160deg,#154030f5,#092017f5)!important;
   border-color:#d9ab55!important;color:#fff8eb!important;
 }
-#fsb,#fb,#tbb{
+#fsb,#fb{
   background:rgba(9,32,23,.92)!important;border-color:#d9ab55!important;color:#fff8eb!important;
 }
 #rot{
@@ -1357,7 +1357,10 @@ html body #home[data-game="uno"]{
   font-variant-numeric:tabular-nums;
 }
 
-/* ===== خلفية طاولة القهوة الحقيقية table.jpg + الديكورات الحقيقية ===== */
+/* ===== خلفية طاولة القهوة الحقيقية table-new.jpg ===== */
+body:not(.ing) #tb,body:not(.ing) .hmt-draw-dock,body:not(.ing) .rm-sheet,body:not(.ing) .bot,body:not(.ing) #hand,body:not(.ing) #st,body:not(.ing) #vb,body:not(.ing) #fb,body:not(.ing) #fsb,body:not(.ing) .hmt-table-bg{
+  display:none!important;
+}
 html body.ing{
   background:#180c06!important;
 }
@@ -1405,85 +1408,9 @@ body.ing #lx-rx.open .lx-rx-tray{
   z-index:0;pointer-events:none;user-select:none;
 }
 
-/* ===== ديكورات القهوة الحقيقية (شيشة على الأرض يمينًا، منفضة وباكو أعلى اليسار على الخشب، تاي يسار، موهيتو يمين) ===== */
-.hmt-props{
-  position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;
-}
-body.no-decor .hmt-props{display:none!important}
-.hmt-props > div{
-  position:absolute;pointer-events:none;
-  filter:drop-shadow(0 6px 12px rgba(0,0,0,.72));
-}
-.hmt-props img{
-  display:block;max-width:none;object-fit:contain;
-  pointer-events:none;user-select:none;
-}
-
-.hmt-prop-shisha{
-  right:clamp(2px,.6vw,10px);left:auto;
-  bottom:calc(env(safe-area-inset-bottom,0px) + clamp(54px,14vh,72px));
-  height:clamp(108px,30vh,142px);width:auto;
-}
-.hmt-prop-shisha img{height:100%;width:auto}
-
-.hmt-prop-ashtray{
-  left:clamp(64px,7.8vw,92px);top:clamp(34px,9.2vh,46px);
-  width:clamp(44px,6.2vw,64px);height:auto;
-}
-.hmt-prop-ashtray img{width:100%;height:auto}
-
-.hmt-prop-pack{
-  left:calc(clamp(64px,7.8vw,92px) + clamp(44px,6.2vw,64px) + 5px);
-  top:clamp(32px,8.8vh,44px);
-  height:clamp(42px,11.5vh,56px);width:auto;transform:rotate(-6deg);
-}
-.hmt-prop-pack img{height:100%;width:auto}
-
-.hmt-prop-tea{
-  left:clamp(8px,1.4vw,20px);
-  bottom:calc(env(safe-area-inset-bottom,0px) + clamp(134px,33vh,164px));
-  height:clamp(46px,13vh,64px);width:auto;
-}
-.hmt-prop-tea img{height:100%;width:auto}
-
-.hmt-prop-mojito{
-  right:clamp(8px,1.4vw,20px);top:clamp(42px,11vh,56px);bottom:auto;
-  height:clamp(56px,16vh,78px);width:auto;
-}
-.hmt-prop-mojito img{height:100%;width:auto}
-
-/* دخان CSS خفيف فوق جمر الشيشة وفوق جمرة السيجارة المشتعلة */
-.hmt-smoke{
-  position:absolute;pointer-events:none;overflow:visible;
-}
-.hmt-smoke-shisha{
-  left:44%;top:2%;width:28px;height:48px;transform:translate(-50%,-92%);
-}
-.hmt-smoke-cig{
-  left:65%;top:37%;width:22px;height:42px;transform:translate(-50%,-100%);
-}
-.hmt-smoke i{
-  position:absolute;bottom:0;left:50%;width:12px;height:12px;border-radius:50%;
-  background:radial-gradient(circle,rgba(242,245,248,.42) 0%,rgba(220,226,232,.14) 55%,transparent 76%);
-  transform:translate(-50%,0) scale(.55);opacity:0;
-  animation:hmtSmoke 3.9s ease-out infinite;
-  will-change:transform,opacity;
-}
-.hmt-smoke-cig i{width:9px;height:9px;animation-duration:3.4s}
-.hmt-smoke i:nth-child(2){animation-delay:1.3s;left:42%;width:14px;height:14px}
-.hmt-smoke-cig i:nth-child(2){animation-delay:1.1s;width:10px;height:10px}
-.hmt-smoke i:nth-child(3){animation-delay:2.6s;left:58%;width:10px;height:10px}
-.hmt-smoke-cig i:nth-child(3){animation-delay:2.2s;width:8px;height:8px}
-@keyframes hmtSmoke{
-  0%{opacity:0;transform:translate(-50%,4px) scale(.5)}
-  22%{opacity:.48}
-  65%{opacity:.22;transform:translate(-30%,-26px) scale(1.45)}
-  100%{opacity:0;transform:translate(-68%,-54px) scale(1.95)}
-}
-
-/* ===== كومة السحب أعلى يمين القماش الأسود داخل الإطار الخشبي (عدد الأوراق مرة واحدة فقط) ===== */
+/* ===== كومة السحب أعلى يمين القماش الأسود داخل الإطار الخشبي (بعيدًا عن الشيشة والتطريز) ===== */
 .hmt-draw-dock{
-  position:absolute;top:clamp(42px,12.5vh,56px);right:clamp(104px,13.5vw,146px);bottom:auto;left:auto;
+  position:absolute;top:clamp(48px,12.5vh,60px);right:clamp(128px,16vw,156px);bottom:auto;left:auto;
   z-index:16;display:flex;align-items:center;gap:clamp(6px,1vw,10px);
   direction:ltr;pointer-events:none;
 }
@@ -1594,40 +1521,61 @@ body.no-decor .hmt-props{display:none!important}
 /* إخفاء شارة اللاعب المكررة أسفل اليسار */
 body.ing #tb .p-me{display:none!important}
 
-/* أزرار الزوايا الصغيرة الشفافة (دون أي تراكب مع الطاولة أو الكومة) */
-body.ing #fb,body.ing #tbb,body.ing #decb,body.ing #fsb{
+/* أزرار الزاوية العلوية اليسرى الصغيرة الشفافة (تُبقي الشيشة يمينًا واضحة تمامًا) */
+body.ing #fb,body.ing #fsb{
   display:inline-flex!important;align-items:center;justify-content:center;gap:4px;
   position:fixed!important;top:6px!important;height:28px!important;min-width:28px!important;
   padding:0 7px!important;border-radius:9px!important;z-index:24!important;
-  background:rgba(12,8,5,.52)!important;border:1px solid rgba(243,213,138,.4)!important;
+  background:rgba(12,8,5,.56)!important;border:1px solid rgba(243,213,138,.42)!important;
   color:#f6e6be!important;font:700 10.5px Rubik,sans-serif!important;
   backdrop-filter:blur(4px);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.45)!important;
   transition:background .16s ease,opacity .16s ease;
 }
-body.ing #fb{right:6px!important;width:auto!important}
+body.ing #fb{left:70px!important;right:auto!important;width:auto!important}
 body.ing #fb svg{width:13px;height:13px}
-body.ing #tbb{right:68px!important;width:28px!important;padding:0!important}
-body.ing #tbb svg{width:14px;height:14px}
-body.ing #decb{right:100px!important;width:28px!important;padding:0!important}
-body.ing #decb svg{width:14px;height:14px}
-body.ing #fsb{right:132px!important;width:28px!important;padding:0!important;font-size:14px!important}
+body.ing #fsb{left:132px!important;right:auto!important;width:28px!important;padding:0!important;font-size:14px!important}
 body.ing #fsb svg{width:14px;height:14px}
-body.ing #decb.off{opacity:.48;border-color:rgba(255,255,255,.22)!important}
-body:not(.ing) #decb{display:none!important}
 body.ing #vb{
   position:fixed!important;top:40px!important;left:50%!important;right:auto!important;
   transform:translateX(-50%)!important;width:max-content!important;max-width:90vw!important;
   z-index:30!important;margin:0!important;
 }
 
-/* معلومات الهدف والمنعة في شريط علوي صغير شفاف بجانب أزرار الدردشة والتفاعل */
+/* معلومات الهدف والمنعة في شريط علوي صغير شفاف بجانب أزرار أعلى اليسار */
 body.ing .inf{
-  top:6px!important;left:72px!important;z-index:12!important;
+  top:6px!important;left:166px!important;right:auto!important;z-index:12!important;
   background:rgba(12,8,5,.5)!important;border:1px solid rgba(217,171,85,.34)!important;
   color:#ffe7a8!important;border-radius:9px!important;
   padding:3px 8px!important;font:700 clamp(8.5px,2vh,11px) Rubik,sans-serif!important;
   backdrop-filter:blur(3px);
 }
+/* شبكة اختيار شكل ظهر الورق داخل الإعدادات */
+.cb-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;
+}
+.cb-item{
+  display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px;
+  border-radius:12px;border:1.5px solid rgba(217,171,85,.36);
+  background:rgba(12,8,5,.72);color:#f3e8d2;cursor:pointer;
+  font:700 10.5px/1.25 Rubik,sans-serif;text-align:center;
+  transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease;
+}
+.cb-item.on{
+  border-color:#ffe7a8;background:rgba(184,134,46,.22);
+  box-shadow:0 0 0 2px rgba(255,231,168,.28),0 4px 12px rgba(0,0,0,.45);
+}
+.cb-item.locked{opacity:.72;border-style:dashed}
+.cb-pv{
+  position:relative;width:44px;height:62px;border-radius:6px;overflow:hidden;
+  border:1px solid rgba(243,213,138,.5);background:#111714;
+  box-shadow:0 3px 8px rgba(0,0,0,.55);
+}
+.cb-pv img{width:100%;height:100%;object-fit:cover;display:block}
+.cb-lock{
+  position:absolute;inset:0;display:grid;place-items:center;
+  background:rgba(0,0,0,.52);font-size:16px;
+}
+.cb-item b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* جملة التعليمات في شريط صغير فوق الأزرار مباشرة وتختفي عند الانتهاء أو ظهور النتيجة */
 body.ing #st{
   position:fixed!important;
@@ -1801,30 +1749,20 @@ body.ing .n4 .mq-me{top:53vh!important;bottom:auto!important;left:20vw!important
     bottom:var(--hmt-hand-b)!important;
     margin:0!important;width:auto!important;height:auto!important;
     background:none!important;
-    padding:14px 10px 4px!important;
+    padding:12px 10px 8px!important;
     align-items:flex-end!important;justify-content:center!important;
     overflow-x:auto!important;overflow-y:visible!important;
     pointer-events:auto!important;z-index:15!important;
   }
 }
 
-/* يد اللاعب منحنية على شكل قوس واقعي مع حركات transform و opacity ناعمة دون لاغ */
+/* يد اللاعب منحنية على شكل قوس واقعي مع انزلاق سريع بدون وميض شفافية */
 body.ing #hand .cd{
   transform-origin:50% 112%!important;
   transform:translateY(var(--dy,0px)) rotate(var(--ang,0deg))!important;
-  opacity:1;
+  opacity:1!important;
   box-shadow:0 6px 15px rgba(0,0,0,.72)!important;
-  transition:transform 240ms cubic-bezier(.22,.9,.3,1),opacity 220ms ease,margin-left 220ms cubic-bezier(.22,.9,.3,1),box-shadow 180ms ease!important;
-  will-change:transform,opacity;
-}
-body.ing #hand .cd.rm-c-in{
-  opacity:0!important;
-  transform:translateY(calc(var(--dy,0px) + 22px)) rotate(var(--ang,0deg)) scale(.92)!important;
-}
-body.ing #hand .cd.rm-c-out{
-  opacity:0!important;
-  transform:translateY(calc(var(--dy,0px) - 22px)) rotate(var(--ang,0deg)) scale(.88)!important;
-  pointer-events:none!important;
+  transition:transform 150ms cubic-bezier(.22,.85,.3,1),margin-left 150ms ease,box-shadow 150ms ease!important;
 }
 body.ing #hand .cd.s{
   transform:translateY(calc(var(--dy,0px) - 16px)) rotate(var(--ang,0deg)) scale(1.04)!important;
@@ -1857,21 +1795,16 @@ body.ing #hand .cd.dg{
   body.ing #dsc .cd{font-size:7.6px!important}
   .rm-sheet{width:clamp(70px,8.8vw,84px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:6px}
   .rm-mini-av{width:13px;height:13px}
-  .hmt-draw-dock{top:42px;right:clamp(98px,12.8vw,132px);bottom:auto;gap:5px}
+  .hmt-draw-dock{top:48px;right:clamp(124px,15.5vw,152px);bottom:auto;gap:5px}
   .hmt-deck-stack{width:38px;height:54px}
   .hmt-draw-num{font-size:14px}
-  .hmt-prop-shisha{height:30vh;width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 52px);right:2px;left:auto}
-  .hmt-prop-ashtray{width:clamp(44px,6vw,58px);top:34px;left:clamp(62px,7.5vw,84px)}
-  .hmt-prop-pack{height:11.5vh;width:auto;top:32px;left:calc(clamp(62px,7.5vw,84px) + clamp(44px,6vw,58px) + 4px)}
-  .hmt-prop-tea{height:13vh;width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);left:8px}
-  .hmt-prop-mojito{height:16vh;width:auto;top:42px;bottom:auto;right:8px}
   body.ing .ab{bottom:var(--hmt-ab-b)!important;padding:2px 3px!important;gap:3px!important}
   body.ing .ab .bt{min-height:19px!important;padding:1px 5px!important;font-size:8.5px!important}
-  body.ing #hand{left:92px!important;right:92px!important;bottom:var(--hmt-hand-b)!important;padding:12px 6px 4px!important}
+  body.ing #hand{left:92px!important;right:92px!important;bottom:var(--hmt-hand-b)!important;padding:12px 6px 8px!important}
 }
 
 @media (prefers-reduced-motion:reduce){
-  body.ing #hand .cd,.rm-circ-av,.hmt-fly-card,.hmt-smoke i{transition:none!important;animation:none!important}
+  body.ing #hand .cd,.rm-circ-av,.hmt-fly-card{transition:none!important;animation:none!important}
 }
 
 
