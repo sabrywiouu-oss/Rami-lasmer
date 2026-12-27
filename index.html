@@ -941,20 +941,26 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()})
 }
 </script>
 <style>
-body.ing #tb .mq{display:flex!important;flex-wrap:wrap!important;gap:4px!important;justify-content:center!important;align-content:flex-start!important;overflow:visible!important;height:auto!important;width:auto!important;bottom:auto!important}
-body.ing #tb .mq:empty{display:none!important}
-body.ing #tb .mq-l{left:76px!important;right:auto!important;top:96px!important;width:180px!important;height:150px!important}
-body.ing #tb .mq-t{left:calc(50% - 148px)!important;right:auto!important;top:66px!important;width:190px!important;height:80px!important}
-body.ing #tb .mq-r{left:calc(50% + 48px)!important;right:auto!important;top:46px!important;width:176px!important;height:100px!important}
-body.ing #tb .mq-me{left:calc(50% + 48px)!important;right:136px!important;top:150px!important;height:88px!important}
-body.ing #tb .mq .mg{position:static!important;display:flex!important;flex-direction:row!important;transform:none!important;padding:0!important}
+body.ing #tb .mq{display:block!important;overflow:visible!important;width:auto!important;height:auto!important;right:auto!important;bottom:auto!important}
+body.ing #tb .mq-l{left:86px!important;top:56px!important;width:170px!important;height:186px!important}
+body.ing #tb .mq-t{left:calc(50% - 146px)!important;top:64px!important;width:140px!important;height:98px!important}
+body.ing #tb .mq-me{left:calc(50% + 6px)!important;top:64px!important;width:140px!important;height:98px!important}
+body.ing #tb .mq-r{left:calc(100% - 256px)!important;top:56px!important;width:170px!important;height:186px!important}
+body.ing #tb .mq .mg{position:absolute!important;display:flex!important;padding:0!important;transform:rotate(var(--fan,0deg))!important;transform-origin:center!important}
 body.ing #tb .mq .mg .cd{margin:0!important;transform:none!important}
-body.ing #tb .mq .mg .cd+.cd{margin-left:-3.25em!important}
-body.ing #tb .dk2{top:50%!important}
+body.ing #tb .mq-t .mg,body.ing #tb .mq-me .mg{flex-direction:column!important}
+body.ing #tb .mq-t .mg .cd+.cd,body.ing #tb .mq-me .mg .cd+.cd{margin-top:-5.25em!important}
+body.ing #tb .mq-l .mg,body.ing #tb .mq-r .mg{flex-direction:row!important}
+body.ing #tb .mq-l .mg .cd+.cd,body.ing #tb .mq-r .mg .cd+.cd{margin-left:-3.25em!important}
+body.ing #tb .mq-l{--fan:-35deg}body.ing #tb .mq-r{--fan:35deg}
+body.ing #tb .dk2{top:54%!important}
+body.ing #tb #stk-dock{top:auto!important;bottom:14px!important;right:12px!important;left:auto!important}
 </style>
 <script>
-/* كل منطقة تصغّر وراقها لين يدخلو الكل، بلا ما يركبو على بعضهم */
-function fitMq(){document.querySelectorAll('.mq').forEach(q=>{const gs=[...q.querySelectorAll('.mg')];if(!gs.length||!q.clientHeight)return;for(let u=8.2;u>=3;u-=.2){gs.forEach(g=>g.style.setProperty('--u',u.toFixed(1)+'px','important'));if(q.scrollHeight<=q.clientHeight+1&&gs.every(g=>g.offsetWidth<=q.clientWidth))break}})}
+/* أعمدة للفوق ومتاعي، مراوح مايلة لليسار واليمين: أكبر مقاس يدخل بلا ما يركبو */
+function fitMq(){document.querySelectorAll('.mq').forEach(q=>{const gs=[...q.querySelectorAll('.mg')],W=q.clientWidth,H=q.clientHeight;if(!gs.length||!H)return;const a=q.matches('.mq-l,.mq-r')?35*Math.PI/180:0,c=Math.cos(a),s=Math.sin(a);
+for(let u=8.2;u>=3;u-=.2){let x=0,y=0,row=0;const pos=gs.map(g=>{g.style.setProperty('--u',u.toFixed(1)+'px','important');const w=g.offsetWidth,h=g.offsetHeight,bw=w*c+h*s,bh=w*s+h*c;if(x&&x+bw>W){x=0;y+=row+4;row=0}const p=[g,x+(bw-w)/2,y+(bh-h)/2,bw];x+=bw+6;row=Math.max(row,bh);return p});
+if((y+row<=H&&pos.every(p=>p[3]<=W))||u<3.2){pos.forEach(([g,l,t])=>{g.style.left=l+'px';g.style.top=t+'px'});break}}})}
 addEventListener('resize',()=>requestAnimationFrame(fitMq));
 </script>
 </body></html>
