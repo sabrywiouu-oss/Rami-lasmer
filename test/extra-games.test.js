@@ -253,7 +253,7 @@ test('uno full match simulation completes cleanly in 2p and 4p', () => {
   }
 });
 
-test('games-ui.css and enhancements.css use table-new.jpg with old decor removed and crisp top-left chrome', () => {
+test('games-ui.css and enhancements.css use table-new.webp with old decor removed and crisp top-left chrome', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const css = fs.readFileSync(require.resolve('../games-ui.css'), 'utf8');
@@ -265,13 +265,15 @@ test('games-ui.css and enhancements.css use table-new.jpg with old decor removed
   const srv = fs.readFileSync(require.resolve('../server.js'), 'utf8');
 
   assert.equal(css.includes('grid-template-columns:minmax(108px'), false, 'landscape grid conflict must stay removed');
-  for (const img of ['table-new.jpg', 'paper.png']) {
+  for (const img of ['table-new.webp', 'paper.png']) {
     assert.ok(fs.existsSync(path.join(__dirname, '..', img)), `missing required image /${img}`);
   }
-  for (const oldImg of ['table.jpg', 'table-full.jpg', 'shisha.png', 'ashtray.png', 'pack.png', 'tea.png', 'mojito.png']) {
+  assert.ok(fs.statSync(path.join(__dirname, '..', 'table-new.webp')).size < 300 * 1024, 'table-new.webp must be < 300KB');
+  for (const oldImg of ['table-new.jpg', 'table.jpg', 'table-full.jpg', 'shisha.png', 'ashtray.png', 'pack.png', 'tea.png', 'mojito.png']) {
     assert.equal(fs.existsSync(path.join(__dirname, '..', oldImg)), false, `old image must be deleted: /${oldImg}`);
   }
-  assert.ok(srv.includes("'/table-new.jpg'"), 'server.js NAMES() must include /table-new.jpg');
+  assert.ok(srv.includes("'/table-new.webp'"), 'server.js NAMES() must include /table-new.webp');
+  assert.equal(srv.includes("'/table-new.jpg'"), false, 'server.js NAMES() must not include deleted /table-new.jpg');
   assert.equal(srv.includes("'/table.jpg'"), false, 'server.js NAMES() must not include deleted /table.jpg');
 
   // CSS-drawn table/chairs/felt and old separate decor props/smoke/toggles must be removed
@@ -281,10 +283,10 @@ test('games-ui.css and enhancements.css use table-new.jpg with old decor removed
   for (const old of ['.rm-stage', '.rm-shell', '.rm-felt', '.rm-chair', '.hmt-pack-y', '.hmt-pack-m', '.hmt-props', '.hmt-prop-', '.hmt-smoke', 'no-decor', '#tbb', '#decb', 'rm-c-in', 'rm-c-out']) {
     assert.equal(enh.includes(old), false, `old decor/fade must be removed from enhancements.css: ${old}`);
   }
-  for (const old of ['HMT_PROPS_HTML', 'HMT_TOGGLE_DECOR', 'id="decb"', 'id="tbb"', '/table.jpg', 'hmt-smoke']) {
+  for (const old of ['HMT_PROPS_HTML', 'HMT_TOGGLE_DECOR', 'id="decb"', 'id="tbb"', '/table.jpg', '/table-new.jpg', 'hmt-smoke']) {
     assert.equal(html.includes(old), false, `old decor/toggle must be removed from index.html: ${old}`);
   }
-  for (const old of ['TEA_SVG', 'chairsHtml', 'HMT_PROPS_HTML', 'xg-b-decor', '/table.jpg']) {
+  for (const old of ['TEA_SVG', 'chairsHtml', 'HMT_PROPS_HTML', 'xg-b-decor', '/table.jpg', '/table-new.jpg']) {
     assert.equal(gui.includes(old), false, `old decor/toggle must be removed from games-ui.js: ${old}`);
   }
 
@@ -312,7 +314,7 @@ test('games-ui.css and enhancements.css use table-new.jpg with old decor removed
   assert.ok(/\.rm-circ-fan i\{[\s\S]{0,360}var\(--hmt-cb-img/.test(enh), '.rm-circ-fan i must use dynamic shop card back --hmt-cb-img');
   assert.ok(/\.xg-opp-fan i\{[\s\S]{0,360}var\(--hmt-cb-img/.test(css), '.xg-opp-fan i must use dynamic shop card back --hmt-cb-img');
 
-  // Card back ownership & setup picker + difficulty inside .mc + crisp 150ms hand cards
+  // Card back ownership & setup picker + difficulty inside .mc + crisp 150ms transform-only hand cards
   assert.ok(enhJs.includes('const getCardBack='), 'enhancements.js must define getCardBack()');
   assert.ok(enhJs.includes('P.owned.includes(raw)'), 'getCardBack must strictly enforce ownership');
   assert.ok(enhJs.includes('--hmt-cb-img'), 'apply() must update --hmt-cb-img live');
@@ -321,15 +323,30 @@ test('games-ui.css and enhancements.css use table-new.jpg with old decor removed
   assert.ok(enhJs.includes('window.HMT_PICK_CARD_BACK='), 'enhancements.js must expose HMT_PICK_CARD_BACK');
   assert.ok(html.includes('اختر شكل الورق'), 'setup() must show اختر شكل الورق');
   assert.ok(appJs.includes('setup-diff'), 'difficulty buttons must live inside .mc .setup-diff');
-  assert.ok(/body\.ing #hand \.cd\{[\s\S]{0,220}opacity:1!important/.test(enh), 'Rummy hand cards must stay opacity:1');
-  assert.ok(enh.includes('150ms') && css.includes('150ms'), 'hand transitions must use crisp 150ms slide');
-  assert.ok(html.includes('minStep=26') || html.includes('minStep = 26'), 'Rummy hand must enforce >=26px visible spacing');
+  assert.ok(/body\.ing #hand \.cd\{[\s\S]{0,260}opacity:1!important/.test(enh), 'Rummy hand cards must stay opacity:1');
+  assert.ok(enh.includes('transition:transform 150ms') && css.includes('transition:transform 150ms'), 'hand transitions must animate transform only (150ms)');
+  assert.equal(/transition\s*:[^;]*margin-left/.test(enh), false, 'enhancements.css must not transition margin-left');
+  assert.equal(/transition\s*:[^;]*margin-left/.test(css), false, 'games-ui.css must not transition margin-left');
+  assert.ok(enh.includes('margin-left:-2.65em!important'), 'melds must expose >=47% of each card width');
+  assert.ok(enh.includes('body.ing #rl-snow-cv,body.ing #rl-xmas-fx{display:none!important}'), 'snow and xmas fx must be completely stopped/hidden in gameplay');
+  assert.equal(/\.rm-sheet\{[^}]*drop-shadow/.test(enh), false, '.rm-sheet must not use expensive drop-shadow');
+  assert.equal(/\.xg-sheet\{[^}]*drop-shadow/.test(css), false, '.xg-sheet must not use expensive drop-shadow');
+  assert.equal(/\.xg-top\{[^}]*backdrop-filter/.test(css), false, '.xg-top must not use backdrop-filter');
+  assert.equal(/\.xg-ibtn\{[^}]*backdrop-filter/.test(css), false, '.xg-ibtn must not use backdrop-filter');
+  assert.ok(html.includes('visMin=0.60'), 'Rummy hand fit() must enforce >=60% visible card width');
+  assert.ok(html.includes('function patchMelds('), 'index.html must define keyed patchMelds()');
+  assert.ok(html.includes('dragRaf=requestAnimationFrame('), 'pointer drag must move inside requestAnimationFrame');
+  assert.ok(html.includes('translate3d('), 'pointer drag must use translate3d transform only');
+  assert.ok(html.includes('if(D&&D.on)return;'), 'fit() must early-return during drag');
+  assert.equal(html.includes('body[data-th=royal] .cd.im img{mix-blend-mode:multiply'), false, 'royal cards must not use mix-blend-mode:multiply');
+  assert.ok(gui.includes('fitXgHand =') && gui.includes('visMin = 0.60'), 'games-ui.js must enforce >=60% visible hand width via fitXgHand');
+  assert.ok(enhJs.includes('const inGame=') && enhJs.includes('const stopSnow=') && enhJs.includes('kickIfChanged'), 'snow loop must pause completely during gameplay');
   assert.ok(html.includes('function clearTable('), 'index.html must define clearTable() to prevent game leaks on exit');
 
-  for (const tok of ['/table-new.jpg', '/paper.png', 'HMT_DECK_BACK_SVG', 'HMT_FLY_DRAW', 'HMT_FLY_DEAL', 'HMT_CARD_BACK_URL', 'id="stk-dock"', 'is-hidden']) {
+  for (const tok of ['/table-new.webp', '/paper.png', 'HMT_DECK_BACK_SVG', 'HMT_FLY_DRAW', 'HMT_FLY_DEAL', 'HMT_CARD_BACK_URL', 'id="stk-dock"', 'is-hidden']) {
     assert.ok(html.includes(tok), `missing ${tok} in index.html`);
   }
-  for (const tok of ['hmt-table-bg', '/table-new.jpg', '/paper.png', 'xg-sheet-in', 'hmt-draw-dock', 'HMT_FLY_DRAW', 'HMT_CARD_BACK_URL']) {
+  for (const tok of ['hmt-table-bg', '/table-new.webp', '/paper.png', 'xg-sheet-in', 'hmt-draw-dock', 'HMT_FLY_DRAW', 'HMT_CARD_BACK_URL']) {
     assert.ok(gui.includes(tok), `missing ${tok} in games-ui.js`);
   }
   // Zero real cigarette brands or external reference watermarks
@@ -377,9 +394,9 @@ test('bot WebP portraits, ring colors, dark fallback, single draw count, and saf
   assert.ok(srv.includes("'.webp':'image/webp'"), 'server.js must serve .webp with image/webp MIME');
   assert.ok(srv.includes('bot_[a-z]+\\.webp'), 'server.js NAMES() must include bot_*.webp');
 
-  // Plain dark fallback behind table-new.jpg (no old green or CSS tile floor)
+  // Plain dark fallback behind table-new.webp (no old green or CSS tile floor)
   assert.equal(enh.includes('#164d43'), false, 'dark green html body.ing floor must be removed');
-  assert.ok(/html body\.ing\{[\s\S]{0,80}#180c06/.test(enh), 'html body.ing must use plain dark fallback behind table-new.jpg');
+  assert.ok(/html body\.ing\{[\s\S]{0,80}#180c06/.test(enh), 'html body.ing must use plain dark fallback behind table-new.webp');
 
   // Duplicate draw pile count killed, empty meld box hidden, safe-area lift
   assert.ok(enh.includes('html body.ing #stk::after{display:none!important;content:none!important}'));

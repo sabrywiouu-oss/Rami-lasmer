@@ -517,13 +517,24 @@ const arcStyle = (i, n, maxDeg = 18, maxDrop = 14) => {
   const dy = (t * t * Math.min(maxDrop, 2.2 * n)).toFixed(1);
   return `--ang:${ang}deg;--dy:${dy}px`;
 };
-const handOverlap = (n, isUno) => {
-  const cardW = (window.innerHeight <= 430 ? 46 : 56);
-  const minStep = 26;
-  const maxNeg = -(cardW - minStep); // guarantees at least 26px visible per card
-  const raw = n <= 5 ? (isUno ? -12 : -10) : n <= 8 ? -16 : -20;
-  return Math.max(maxNeg, raw);
+const fitXgHand = (handEl, n, isUno) => {
+  const maxW = Math.max(180, Math.min(window.innerWidth * 0.56, window.innerWidth - 240));
+  const cap = window.innerHeight <= 430 ? 48 : 58;
+  const visMin = 0.60;
+  const wFit = n > 1 ? maxW / (1 + (n - 1) * visMin) : cap;
+  const w = Math.max(28, Math.min(cap, wFit));
+  const h = Math.round(w * (isUno ? 1.5 : 1.44));
+  const step = n > 1 ? Math.min(w * 0.9, Math.max(w * visMin, (maxW - w) / (n - 1))) : w;
+  const ov = Math.round((step - w) * 10) / 10;
+  if (handEl) {
+    const ws = w.toFixed(1) + 'px', hs = h + 'px', os = ov + 'px';
+    if (handEl.style.getPropertyValue('--xg-w') !== ws) handEl.style.setProperty('--xg-w', ws);
+    if (handEl.style.getPropertyValue('--xg-h') !== hs) handEl.style.setProperty('--xg-h', hs);
+    if (handEl.style.getPropertyValue('--ov') !== os) handEl.style.setProperty('--ov', os);
+  }
+  return ov;
 };
+const handOverlap = (n, isUno) => fitXgHand(null, n, isUno);
 const oppCardsHtml = (cnt, game) => {
   const n = Math.max(0, Math.min(7, +cnt || 0));
   const cls = game === 'uno' ? 'uno' : 'chk';
@@ -802,7 +813,7 @@ function mountBoard() {
   ov = document.createElement('div');
   ov.className = 'xg-ov' + (active.game === 'uno' ? ' uno-theme' : '');
   ov.innerHTML = `
-    <img class="hmt-table-bg" src="/table-new.jpg" alt="" aria-hidden="true" draggable="false">
+    <img class="hmt-table-bg" src="/table-new.webp" alt="" aria-hidden="true" draggable="false">
     <div class="xg-rot" id="xg-rot">
       <div class="xg-rot-ico">${I('refresh', 38)}</div>
       <b>دوّر التليفون بالعرض باش تلعب</b>
@@ -985,17 +996,17 @@ function oppRing(p) {
 }
 function patchXgHand(handEl, cards, attrName, htmlFn, clsFn, onClick) {
   const keep = new Set(cards.map(c => String(c.id)));
+  const map = new Map();
   [...handEl.querySelectorAll('.xg-card')].forEach(el => {
     const id = el.getAttribute(attrName);
     if (!keep.has(id)) el.remove();
+    else map.set(id, el);
   });
-  const map = new Map();
-  [...handEl.querySelectorAll('.xg-card')].forEach(el => map.set(el.getAttribute(attrName), el));
   let prev = null;
   cards.forEach((c, i) => {
     const k = String(c.id);
     let el = map.get(k);
-    const stStr = arcStyle(i, cards.length, 10, 6);
+    const stStr = arcStyle(i, cards.length, 9, 5);
     const cls = clsFn(c, i);
     if (!el) {
       el = document.createElement('button');
@@ -1004,14 +1015,18 @@ function patchXgHand(handEl, cards, attrName, htmlFn, clsFn, onClick) {
       el.className = cls;
       el.setAttribute('style', stStr);
       el.innerHTML = htmlFn(c);
-      el.onclick = () => onClick(c.id);
+      el._onXgClick = () => onClick(c.id);
+      el._xgBound = 1;
+      el.onclick = () => el._onXgClick && el._onXgClick();
       map.set(k, el);
     } else {
-      el.className = cls;
-      el.setAttribute('style', stStr);
-      el.onclick = () => onClick(c.id);
+      if (el.className !== cls) el.className = cls;
+      if (el.dataset.arc !== stStr) { el.dataset.arc = stStr; const parts = stStr.split(';'); parts.forEach(p => { const [pk, pv] = p.split(':'); if (pk && pv) el.style.setProperty(pk, pv); }); }
+      el._onXgClick = () => onClick(c.id);
+      if (!el._xgBound) { el._xgBound = 1; el.onclick = () => el._onXgClick && el._onXgClick(); }
     }
-    el.style.zIndex = String(i + 1);
+    const zi = String(i + 1);
+    if (el.style.zIndex !== zi) el.style.zIndex = zi;
     if (prev) { if (prev.nextElementSibling !== el) prev.insertAdjacentElement('afterend', el); }
     else if (handEl.firstElementChild !== el) handEl.insertBefore(el, handEl.firstElementChild);
     prev = el;
@@ -1090,7 +1105,7 @@ function renderBoard() {
     const shHtml = `<img class="hmt-paper-bg" src="/paper.png" alt="" aria-hidden="true" draggable="false"><div class="xg-sheet-in"><div class="xg-sheet-h"><span>النقاط</span><span>/${st.target}</span></div>${st.scores.map((sc, t) => `<div class="xg-sheet-r ${t === myTeam ? 'me' : ''}"><span class="xg-sheet-p">${chkMiniAv(t)}<i>${esc(labelOf(t))}</i></span><b>${sc}</b></div>`).join('')}</div>`;
     if (sheetEl.dataset.k !== shHtml) { sheetEl.innerHTML = shHtml; sheetEl.dataset.k = shHtml; }
     myBadge.innerHTML = `يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.dealer === mySeat ? ' · الموزّع' : ''}`;
-    handEl.style.setProperty('--ov', handOverlap(hand.length, false) + 'px');
+    fitXgHand(handEl, hand.length, false);
     patchXgHand(
       handEl, hand, 'data-cid', chkCardHtml,
       c => `xg-card ${myTurn && chkCaptures(c, st.table).length ? 'playable' : ''} ${!myTurn ? 'dim' : ''}`,
@@ -1178,7 +1193,7 @@ function renderBoard() {
     }).join('')}</div>`;
     if (sheetEl.dataset.k !== shHtml) { sheetEl.innerHTML = shHtml; sheetEl.dataset.k = shHtml; }
     myBadge.innerHTML = `يدك: <b>${hand.length}</b> ${hand.length === 1 ? 'ورقة' : 'ورقات'}${st.unoSaid[mySeat] ? ' · أونو!' : ''}`;
-    handEl.style.setProperty('--ov', handOverlap(hand.length, true) + 'px');
+    fitXgHand(handEl, hand.length, true);
     patchXgHand(
       handEl, hand, 'data-uid', unoCardHtml,
       c => `xg-card uno-c ${myTurn && unoCan(c, top, st.activeColor, st.pendingDraw, st.stacking) ? 'playable' : 'dim'}`,

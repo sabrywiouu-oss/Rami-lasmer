@@ -957,39 +957,34 @@ function initSnowFX(){
     }
     raf=requestAnimationFrame(step);
   };
-  const onScroll=()=>{if(enabled&&!document.hidden)renderNow()};
+  const inGame=()=>document.body.classList.contains('ing')||!!document.querySelector('.xg-ov');
+  const stopSnow=()=>{if(raf){cancelAnimationFrame(raf);raf=0}if(cv.style.display!=='none'){ctx.clearRect(0,0,vw,vh);cv.style.display='none'}activeSurfaces=[];mode=''};
+  const onScroll=()=>{if(!enabled||document.hidden||inGame())return;renderNow()};
   const kick=()=>{
-    if(!enabled||document.hidden){
-      if(raf){cancelAnimationFrame(raf);raf=0}
-      ctx.clearRect(0,0,vw,vh);
-      cv.style.display='none';
-      return;
-    }
+    if(!enabled||document.hidden||inGame()){stopSnow();return}
     const sc=detectScene();
-    if(!sc.mode){
-      if(raf){cancelAnimationFrame(raf);raf=0}
-      ctx.clearRect(0,0,vw,vh);
-      cv.style.display='none';
-      return;
-    }
+    if(!sc.mode){stopSnow();return}
     cv.style.display='block';
     if(!raf){lastTs=0;raf=requestAnimationFrame(step)}
   };
+  let lastInGame=inGame();
+  const kickIfChanged=()=>{const ig=inGame();if(ig&&lastInGame){stopSnow();return}lastInGame=ig;kick()};
+  const onResize=()=>{if(inGame()){stopSnow();return}resize()};
   resize();
-  window.addEventListener('resize',resize,{passive:true});
+  window.addEventListener('resize',onResize,{passive:true});
   window.addEventListener('scroll',onScroll,{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=0}}
     else kick();
   });
-  new MutationObserver(()=>kick()).observe(document.body,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>kickIfChanged()).observe(document.body,{attributes:true,attributeFilter:['class']});
   const watchTarget=(id)=>{
     const el=document.getElementById(id);
-    if(el)new MutationObserver(()=>kick()).observe(el,{childList:true,subtree:false,attributes:true,attributeFilter:['style']});
+    if(el)new MutationObserver(()=>kickIfChanged()).observe(el,{childList:true,subtree:false,attributes:true,attributeFilter:['style']});
   };
   watchTarget('mo');
   watchTarget('home');
-  new MutationObserver(()=>kick()).observe(document.body,{childList:true,subtree:false});
+  new MutationObserver(()=>kickIfChanged()).observe(document.body,{childList:true,subtree:false});
   window.RL_SNOW={
     isEnabled:()=>enabled,
     setEnabled:(on)=>{
