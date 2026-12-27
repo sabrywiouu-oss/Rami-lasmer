@@ -1,6 +1,6 @@
 {
   "files": {
-    "/": 22,
+    "/": 23,
     "/manifest.json": 2,
     "/icon.png": 3,
     "/ace_of_spades.png": 1,
@@ -58,7 +58,7 @@
     "/red_joker.png": 1,
     "/black_joker.png": 1,
     "/enhancements.css": 21,
-    "/enhancements.js": 15,
+    "/enhancements.js": 16,
     "/games-ui.css": 11,
     "/games-ui.js": 17,
     "/avatar_default.jpg": 1,
@@ -115,7 +115,7 @@
   "sizes": {
     "/": 179725,
     "/enhancements.css": 156298,
-    "/enhancements.js": 89194,
+    "/enhancements.js": 90111,
     "/games-ui.css": 25491,
     "/games-ui.js": 78177,
     "/bot_ayoub.webp": 13830,

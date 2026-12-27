@@ -744,7 +744,13 @@ function drawHome(){const home=$('#home');if(!home)return;let v=$('#hv');if(!v){
     </button>
   </section>
 
-  <section class="hm-hero card ${curGame}" aria-label="${safe(gm.banner)}">
+  <img src="/logo.png" alt="حومتنا" style="display:block;width:110px;height:110px;margin:0 auto;object-fit:contain;flex:none">
+<section class="hm-grid" aria-label="العب">
+<button type="button" class="hm-tile card purple" onclick="LASMER.launchCreate('${curGame}')"><span class="hm-gico">${I('users',22)}</span><span class="hm-gt"><b>العب ضد صحابك</b><small>أنشئ غرفة</small></span></button>
+<button type="button" class="hm-tile card teal" onclick="LASMER.launchBot('${curGame}')"><span class="hm-gico">${I('bot',22)}</span><span class="hm-gt"><b>العب ضد بوت</b><small>تدريب سريع</small></span></button>
+<button type="button" class="hm-tile card amber" style="grid-column:1/-1" onclick="LASMER.launchCode('${curGame}')"><span class="hm-gico">${I('key',22)}</span><span class="hm-gt"><b>ادخل بالكود</b><small>كود 4 أرقام</small></span></button>
+</section>
+<section class="hm-hero card ${curGame}" aria-label="${safe(gm.banner)}">
     <img class="hm-hero-bg" src="${safe(gm.heroArt)}" alt="${safe(gm.banner)}" referrerpolicy="no-referrer">
     <div class="hm-hero-scrim" aria-hidden="true"></div>
     <div class="hm-hero-body">
