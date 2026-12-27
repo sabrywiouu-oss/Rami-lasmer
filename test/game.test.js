@@ -398,35 +398,120 @@ test('Tunisian Rummy escalating opening threshold (81 -> 82) and pure run option
   assert.equal(R.state().players[0].melded,1);
 });
 
-test('unused discard card returns to discard, draws from stock, and gives NO penalty',()=>{
+test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast messages',()=>{
   const {ctx,R}=loadRummyEngine();
   R.newGame(2,{mane:51,tierce:false});
+
+  // --- Penalty 1 exception: emptying entire hand at once is accepted even below threshold ---
   vmEval(ctx,`
-    G.tn=2;G.turn=0;G.phase='play';
+    S.tierce=true;G.tn=2;G.turn=0;G.phase='play';G.maxM=0;__toasts=[];
+    G.P[0].melded=0;G.P[0].score=0;
+    const low=[{id:1,r:2,s:0},{id:2,r:2,s:1},{id:3,r:2,s:2}]; // only 6 pts & not a pure run
+    G.P[0].hand=[{id:99,r:5,s:3}];
+    G.P[0].pend=[{cs:low,pts:pts(low)}];
+    G.melds=[];
+  `);
+  const goRes=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`);
+  assert.equal(goRes,1);
+  assert.equal(R.state().players[0].score,-20);
+  assert.equal(R.state().players[0].melded,1);
+
+  // --- Penalty 1 via «منعة» button: returns cards to hand, +100, player keeps turn ---
+  R.newGame(2,{mane:51,tierce:true});
+  vmEval(ctx,`
+    G.tn=2;G.turn=0;G.phase='play';G.maxM=0;__toasts=[];
+    G.P[0].name='حمزة';G.P[0].melded=0;G.P[0].score=0;
+    const low=[{id:10,r:4,s:0},{id:11,r:5,s:0},{id:12,r:6,s:0}]; // 15 < 51
+    G.P[0].hand=[{id:99,r:9,s:2}];
+    G.P[0].pend=[{cs:low,pts:pts(low)}];
+    G.melds=[];
+    mn();
+  `);
+  assert.equal(R.state().players[0].score,100);
+  assert.equal(R.state().players[0].hand.length,4);
+  assert.equal(R.state().turn,0);
+  assert.match(vmEval(ctx,`return __toasts.join(' ')`),/حمزة: \+100 عقوبة/);
+
+  // --- Penalty 2 (unmelded player): discard pickup unused -> +100, returns to discard, turn advances ---
+  R.newGame(2,{mane:51,tierce:false});
+  vmEval(ctx,`
+    G.tn=2;G.turn=0;G.phase='play';__toasts=[];
+    G.P[0].name='ياسمين';G.P[0].melded=0;G.P[0].score=0;
+    G.P[0].hand=[{id:50,r:4,s:0},{id:51,r:9,s:1},{id:52,r:3,s:2}];
+    G.disc=[{id:99,r:7,s:3}];
+    G.tookD=50;G.tkBy=G.P[1];G.tkM=0;
+  `);
+  const pen2Res=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[1])`);
+  assert.equal(pen2Res,1);
+  let st=R.state();
+  assert.equal(st.players[0].score,100);
+  assert.equal(st.tookD,null);
+  assert.equal(st.turn,1);
+  assert.equal(st.phase,'draw');
+  assert.equal(st.disc.at(-1),50);
+  assert.ok(!st.players[0].hand.includes(50));
+  assert.match(vmEval(ctx,`return __toasts.join(' ')`),/ياسمين: \+100 عقوبة.*الطابونة/);
+
+  // --- Penalty 2 (already-melded player): NO Penalty 2, cannot discard exact pickup unless last card ---
+  R.newGame(2,{mane:51,tierce:false});
+  vmEval(ctx,`
+    G.tn=2;G.turn=0;G.phase='play';__toasts=[];
     G.P[0].melded=1;G.P[0].score=0;
     G.P[0].hand=[{id:50,r:4,s:0},{id:51,r:9,s:1},{id:52,r:3,s:2}];
     G.disc=[{id:99,r:7,s:3}];
-    G.stock=[{id:77,r:2,s:1},{id:78,r:5,s:2}];
-    G.tookD=50;G.tkBy=G.P[1];G.tkM=0;
+    G.tookD=50;G.tkBy=G.P[1];G.tkM=1;
   `);
-  // Trying to discard the exact picked-up card while hand.length > 1 is blocked
-  const sameCard=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`);
-  assert.equal(sameCard,0);
+  assert.equal(vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`),0);
   assert.equal(R.state().players[0].score,0);
+  assert.equal(vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[1])`),1);
+  assert.equal(R.state().players[0].score,0);
+  assert.equal(R.state().turn,1);
+  assert.equal(R.state().disc.at(-1),51);
 
-  // Discarding a different card returns 50 to discard, draws 77 (popped from end = 78!) from stock, keeps turn, NO penalty
-  const otherCard=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[1])`);
-  assert.equal(otherCard,0);
-  const st=R.state();
-  assert.equal(st.players[0].score,0);
-  assert.equal(st.tookD,null);
-  assert.equal(st.turn,0);
-  assert.equal(st.phase,'play');
-  assert.equal(st.disc.at(-1),50);
-  assert.ok(st.players[0].hand.includes(78));
-  assert.ok(!st.players[0].hand.includes(50));
+  // Already-melded player CAN discard picked-up card when it is the last card
+  R.newGame(2,{mane:51,tierce:false});
+  vmEval(ctx,`
+    G.tn=2;G.turn=0;G.phase='play';__toasts=[];
+    G.P[0].melded=1;G.P[0].score=0;
+    G.P[0].hand=[{id:50,r:4,s:0}];
+    G.disc=[];
+    G.tookD=50;G.tkBy=G.P[1];G.tkM=1;
+  `);
+  assert.equal(vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`),1);
+  assert.equal(R.state().players[0].score,-20);
+
+  // --- Penalty 3: discarding card that fits ANY table meld -> +100, card stays in hand, turn advances ---
+  R.newGame(2,{mane:51,tierce:false});
+  vmEval(ctx,`
+    G.tn=2;G.turn=0;G.phase='play';__toasts=[];
+    G.P[0].name='أيوب';G.P[0].melded=1;G.P[0].score=0;
+    G.melds=[{o:G.P[1],cs:[{id:1,r:6,s:0},{id:2,r:6,s:1},{id:3,r:6,s:2}]}];
+    G.P[0].hand=[{id:4,r:6,s:3},{id:5,r:2,s:0}];
+    G.disc=[];
+  `);
+  assert.equal(vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`),1);
+  st=R.state();
+  assert.equal(st.players[0].score,100);
+  assert.equal(st.turn,1);
+  assert.ok(st.players[0].hand.includes(4));
+  assert.match(vmEval(ctx,`return __toasts.join(' ')`),/أيوب: \+100 عقوبة.*تركيبة/);
+
+  // --- Penalty 3 exception: melded player discarding last regular card (only jokers left) -> NO penalty ---
+  R.newGame(2,{mane:51,tierce:false});
+  vmEval(ctx,`
+    G.tn=2;G.turn=0;G.phase='play';__toasts=[];
+    G.P[0].melded=1;G.P[0].score=0;
+    G.P[1].melded=1;G.P[1].hand=[];G.P[1].score=0;
+    G.melds=[{o:G.P[1],cs:[{id:1,r:6,s:0},{id:2,r:6,s:1},{id:3,r:6,s:2}]}];
+    G.P[0].hand=[{id:4,r:6,s:3},{id:200,r:0,s:0}];
+    G.disc=[];
+  `);
+  assert.equal(vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`),1);
+  assert.equal(R.state().players[0].score,-40);
+  assert.equal(R.state().players[1].score,100);
 
   // Round-end scoring: Ace in hand counts 10, Joker counts 100
+  R.newGame(2,{mane:51,tierce:false});
   vmEval(ctx,`
     G.over=0;G.mod='';
     G.P[0].melded=1;G.P[0].score=0;G.P[0].hand=[];
@@ -448,11 +533,11 @@ test('locked joker in 3-card set only releases when remaining missing suits comp
   assert.equal(res.afterFourSuits.handHasJ,true);
 });
 
-test('enhancements.js rules modal documents updated Tunisian Rummy rules',()=>{
+test('enhancements.js rules modal documents updated Tunisian Rummy rules and all 3 penalties',()=>{
   const fs=require('node:fs');
   const path=require('node:path');
   const enh=fs.readFileSync(path.join(__dirname,'..','enhancements.js'),'utf8');
-  for(const tok of ['108','K-A-2','تيرس سان جوكر','من غير عقوبة','تفضيل الجوكر','الزلعة','الفريش','501']){
+  for(const tok of ['108','K-A-2','تيرس سان جوكر','الطابونة','تطييش ورقة تركب','هبوط أقل من الحد','تفضيل الجوكر','الزلعة','الفريش','501']){
     assert.ok(enh.includes(tok),`missing "${tok}" in Rummy rules modal`);
   }
 });
