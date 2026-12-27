@@ -629,7 +629,7 @@ const T=[['صنوبر وذهبي','radial-gradient(ellipse at 50% 45%,#1a5c3f,#0
 ['كازينو أحمر','radial-gradient(ellipse at 50% 45%,#8e1d2d,#5b1020 64%,#380812)','#d4a24a','font:700 44px Cinzel,Georgia,serif;color:#f5d77a22;letter-spacing:.14em','casino'],
 ['تونسي أصيل','radial-gradient(ellipse at 50% 45%,#df9565,#bb6a3f 66%,#8f4627)','#0e8fa3','font:700 44px Cinzel,Georgia,serif;color:#fff6e63a;letter-spacing:.14em','tunis'],
 ['أونيكس وردي ذهبي','radial-gradient(ellipse at 50% 42%,#2c2c31,#141416 68%,#08080a)','#e0a98f','font:600 42px Cinzel,Georgia,serif;color:#e0a98f26;letter-spacing:.2em','onyx']];
-let S={n:2,target:501,mane:71,zlaa:true,fav:true,tierce:true,table:(()=>{try{const v=+localStorage.tbl;return v>=0&&v<T.length?v:0}catch(e){return 0}})(),mode:'room',name:''},G=null;
+let S={n:2,target:501,mane:71,zlaa:true,fav:true,table:(()=>{try{const v=+localStorage.tbl;return v>=0&&v<T.length?v:0}catch(e){return 0}})(),mode:'room',name:''},G=null;
 const noAdjJ=a=>a.every((c,i)=>i==0||c.r||a[i-1].r);
 function runEval(cs){const n=cs.length;if(n<3||n>14)return 0;const R=cs.filter(c=>c.r),J=cs.filter(c=>!c.r);if(!R.length||!R.every(c=>c.s==R[0].s))return 0;
 let best=0;
@@ -653,8 +653,6 @@ const re=runEval(cs);return re?re.pts:0}
 function pos(cs){const R=cs.filter(c=>c.r);if(!R.length||R.every(c=>c.r==R[0].r)||!R.every(c=>c.s==R[0].s))return 0;
 for(const a of[cs,[...cs].reverse()]){if(!noAdjJ(a))continue;for(const hi of[0,1]){const v=c=>c.r==1&&hi?14:c.r,i=a.findIndex(c=>c.r),st=v(a[i])-i;
 if(st>=1&&st+a.length-1<=14&&a.every((c,k)=>!c.r||(c.s==a[i].s&&v(c)==st+k)))return{a,st}}}return 0}
-const isPureRun=cs=>!!(cs&&cs.length>=3&&cs.every(c=>c.r)&&pos(cs));
-const hasPureRun=L=>Array.isArray(L)&&L.some(m=>isPureRun(m.cs));
 const addC=(cs,c)=>(pos([...cs,c])||pos([c,...cs])||{a:srm(cs.concat(c))}).a;
 function ply(m0,c){const m={...m0,cs:srm(m0.cs)};const J=m.cs.find(x=>!x.r),R=m.cs.find(x=>x.r);if(c.r&&J&&R){const P=pos(m.cs);let i=-1;
 if(P)i=P.a.findIndex((x,k)=>!x.r&&c.s==R.s&&(c.r==P.st+k||c.r==1&&P.st+k==14));
@@ -823,7 +821,7 @@ const cl=s=>String(s||'').replace(/[<>&"']/g,'').slice(0,12),sn=v=>{S.name=cl(v)
 const ser=()=>JSON.stringify(G,(k,v)=>{if((k=='by'||k=='o'||k=='tkBy')&&v&&v.hand)return{__p:G.P.indexOf(v)};if(k=='sel')return 0;if(k=='vote')return v?{by:v.by,ok:v.ok,s:v.s}:0;return v});
 function rev(o,P){if(o&&typeof o=='object')for(const k in o){const v=o[k];if(v&&v.__p!==undefined)o[k]=P[v.__p];else rev(v,P)}}
 function sync(){if(!ONL||!HOST||!G||!ST)return;clearTimeout(sy);sy=setTimeout(()=>bc({t:'state',st:ser()}),60)}
-function recv(j){const o=G,g=JSON.parse(j);rev(g,g.P);const nr=!o||o.dealer!==g.dealer||g.tn<o.tn||(o.over&&!g.over);const myH=g.P[MY]&&Array.isArray(g.P[MY].hand)?new Set(g.P[MY].hand.map(c=>c.id)):new Set();g.sel=(!nr&&!g.over&&g.phase==='play'&&o&&o.sel)?new Set([...o.sel].filter(i=>myH.has(i))):new Set();if(!nr&&o&&o.P[MY]&&g.P[MY]&&Array.isArray(o.P[MY].ord))g.P[MY].ord=o.P[MY].ord;S={...g.S,tierce:g.S.tierce!==false,name:S.name,table:S.table};if(g.tm){if(LTN<0||g.tm.n<LTN)LTN=0;if(g.tm.n>LTN){LTN=g.tm.n;const mm=g.tm.m.filter(x=>x.all||g.tm.to==MY).map(x=>x.t);if(mm.length)toast(mm.join(' — '))}}else if(LTN<0)LTN=0;G=g;$('#mo').innerHTML=g.mod?`<div class="md"><div class="mc">${g.mod}</div></div>`:'';render();
+function recv(j){const o=G,g=JSON.parse(j);rev(g,g.P);const nr=!o||o.dealer!==g.dealer||g.tn<o.tn||(o.over&&!g.over);const myH=g.P[MY]&&Array.isArray(g.P[MY].hand)?new Set(g.P[MY].hand.map(c=>c.id)):new Set();g.sel=(!nr&&!g.over&&g.phase==='play'&&o&&o.sel)?new Set([...o.sel].filter(i=>myH.has(i))):new Set();if(!nr&&o&&o.P[MY]&&g.P[MY]&&Array.isArray(o.P[MY].ord))g.P[MY].ord=o.P[MY].ord;S={...g.S,name:S.name,table:S.table};if(g.tm){if(LTN<0||g.tm.n<LTN)LTN=0;if(g.tm.n>LTN){LTN=g.tm.n;const mm=g.tm.m.filter(x=>x.all||g.tm.to==MY).map(x=>x.t);if(mm.length)toast(mm.join(' — '))}}else if(LTN<0)LTN=0;G=g;$('#mo').innerHTML=g.mod?`<div class="md"><div class="mc">${g.mod}</div></div>`:'';render();
 if(g.tn===0&&!g.over&&g.dealer>=0){const dk=(RC||'onl')+':'+g.dealer+':'+(g.roundId||0);const isReconnect=!o&&g.melds.length>0;let seen=0;try{seen=sessionStorage.getItem('hmt_dk_'+dk)==='1'}catch(_){}if(!isReconnect&&!seen){try{sessionStorage.setItem('hmt_dk_'+dk,'1')}catch(_){}setTimeout(()=>{if(window.HMT_FLY_DEAL)window.HMT_FLY_DEAL(dk)},90)}}}
 function clearTable(){try{if(window.HMT_SKIP_DEAL)window.HMT_SKIP_DEAL()}catch(_){}const tb=$('#tb');if(tb){tb.innerHTML='';delete tb.dataset.sk;tb.className='tb';tb.style.cssText=''}const hd=$('#hand');if(hd){hd.innerHTML='';delete hd.dataset.k}const st=$('#st');if(st){clearTimeout(st._ht);st.textContent='';st.classList.remove('is-hidden')}const vb=$('#vb');if(vb){vb.innerHTML='';vb.style.display='none'}const pn=$('#pn');if(pn)pn.innerHTML=''}
 function stopRoom(){if(!ONL)return;endV();LTN=-1;RM=0;QP=0;OWN='';SEATS=[];LT={};window.__RC_OK=0;try{if(HOST)bc({t:'end'})}catch(e){}try{HC&&HC.close()}catch(e){}try{PEER&&PEER.destroy()}catch(e){}PEER=null;CONNS=[];HC=null;PL=[];ONL=0;HOST=1;MY=0;RC=null;ST=0;G=null;clearTable();$('#mo').innerHTML=''}
@@ -838,7 +836,7 @@ modal(`<h3>${BM?RLI('bot',20)+' العب ضد بوت':RLI('users',20)+' إنشا
 <div class="setup-sec"><h4>عدد اللاعبين (الأقصى)</h4><div class="rw cols-3">${[2,3,4].map(n=>o('n',n,n+' لاعبين')).join('')}</div></div>
 <div class="setup-sec"><h4>الهدف (النقاط)</h4><div class="rw cols-4">${[201,501,701,1001].map(n=>o('target',n,n)).join('')}</div></div>
 <div class="setup-sec"><h4>المنعة</h4><div class="rw cols-3">${[51,71,81].map(n=>o('mane',n,n)).join('')}</div></div>
-<div class="setup-sec"><h4>قواعد الطرح</h4><div class="rw cols-3">${t('tierce','تيرس سان جوكر')}${t('zlaa','الزلعة')}${t('fav','تفضيل الجوكر')}</div></div>
+<div class="setup-sec"><h4>قواعد الطرح</h4><div class="rw cols-2">${t('zlaa','الزلعة')}${t('fav','تفضيل الجوكر')}</div></div>
 <div class="setup-sec"><h4>اختر شكل الورق</h4>${cbGrid()}</div>
 <div class="setup-actions">${BM?`<button class="bt teal" onclick="startBot()">${RLI('bot',17)} ابدا ضد البوت</button>`:`<button class="bt" onclick="mkRoom()">${RLI('plus',17)} أنشئ الغرفة (كود 4 أرقام)</button><button class="bt gold" onclick="quickPlay()">${RLI('bolt',17)} لعب سريع (طاولة عامّة)</button>`}<button class="bt g" onclick="home()">رجوع</button></div>`)}
 function copyCode(){const c=String(RC||'');if(!c)return;try{navigator.clipboard.writeText(c).then(()=>toast('تم نسخ الكود: '+c)).catch(()=>toast('كود الغرفة: '+c))}catch(_){toast('كود الغرفة: '+c)}}
@@ -870,7 +868,7 @@ cn=await new Promise((ok,ko)=>{let d=0;const f=(fn,v)=>{if(!d){d=1;clearTimeout(
 catch(e){try{pe&&pe.destroy()}catch(_){}return toast('ما نجمناش نتصلو بالسيرفر — تأكد من الانترنت')}
 PEER=pe;HC=cn;RC='0000';ONL=1;HOST=0;ST=0;LTN=-1;PL=[];QP=1;
 cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالسيرفر');home()}});
-pe.on('error',e=>console.error(e));cn.send({t:'quick',code:'0000',key:KEY(),name:S.name||'لاعب',S:{n:S.n||4,target:S.target||501,mane:S.mane||71,zlaa:!!S.zlaa,fav:!!S.fav,tierce:S.tierce!==false}})}
+pe.on('error',e=>console.error(e));cn.send({t:'quick',code:'0000',key:KEY(),name:S.name||'لاعب',S:{n:S.n||4,target:S.target||501,mane:S.mane||71,zlaa:!!S.zlaa,fav:!!S.fav}})}
 function rematch(){if(!ONL)return startBot();if(RM)return;RM=1;const bt=$('#rm-bt'),st=$('#rm-st');if(bt){bt.disabled=true;bt.innerHTML=RLI('clock',15)+' نستناو الباقي...'}if(st)st.textContent='بعثنا طلب إعادة اللعب...';if(HC&&HC.open)HC.send({t:'rematch'});else toast('انقطع الاتصال')}
 async function joinRoom(c){c=String(c||'').trim();if(!window.Peer)return toast('مكتبة الاتصال ما تحملتش — تأكد من الانترنت');if(!/^\d{4}$/.test(c))return toast('الكود 4 أرقام');
 stopRoom();toast('نتّصل...');let pe=null,cn=null;
@@ -881,7 +879,7 @@ PEER=pe;HC=cn;RC=c;ONL=1;HOST=0;ST=0;LTN=-1;PL=[];window.__RC_OK=0;
 cn.on('data',guestMsg);cn.on('close',()=>{if(ONL&&!HOST&&HC===cn){toast('انقطع الاتصال بالهوست');stopRoom();G=null;document.body.classList.remove('ing');clearTable();modal('');$('#hn').value=S.name;$('#home').style.display='flex'}});
 pe.on('error',e=>console.error(e));cn.send({t:'join',code:c,key:KEY(),create:MK,name:S.name||'لاعب'})}
 function startOnline(){if(PL.length<2)return toast('لازمك لاعب زيادة');HC&&HC.send({t:'go'})}
-function newGame(L){hideHome();G={P:L.map(x=>({name:x.name,av:x.av||'',score:0,hand:[],pend:[],melded:0,bot:x.bot})),S:{...S,tierce:S.tierce!==false},dealer:-1,roundId:0,vote:0,chat:[],sel:new Set()};deal(1)}
+function newGame(L){hideHome();G={P:L.map(x=>({name:x.name,av:x.av||'',score:0,hand:[],pend:[],melded:0,bot:x.bot})),S:{...S},dealer:-1,roundId:0,vote:0,chat:[],sel:new Set()};deal(1)}
 function deal(q){endV();const n=G.P.length;G.tn=0;G.tkM=0;G.tkBy=null;G.roundId=(G.roundId||0)+1;G.stock=mk();G.disc=[];G.melds=[];G.maxM=0;G.over=0;G.pick=0;G.tookD=null;G.sel=new Set();
 G.dealer=(G.dealer+1)%n;G.turn=G.dealer;G.phase='play';G.P.forEach(p=>{p.hand=[];p.melded=0;p.pend=[];p.ord=0});
 // توزيع بالدور: المفرّق 3 أوراق والباقي ورقتين ورقتين، ثم ورقتين لكل واحد حتى 14 (والمفرّق 15)
@@ -889,20 +887,18 @@ for(let r=0;r<7;r++)for(let k=0;k<n;k++)G.P[(G.turn+k)%n].hand.push(...G.stock.s
 modal('');render();if(!ONL)setTimeout(()=>{if(window.HMT_FLY_DEAL)window.HMT_FLY_DEAL('loc:'+G.dealer+':'+G.roundId)},90)}
 
 let BM=0,LT={};
-function combos(h,jk,needPure){const C=[],R=h.filter(c=>c.r);
+function combos(h,jk){const C=[],R=h.filter(c=>c.r);
 for(let s=0;s<4;s++){let run=[];for(let r=1;r<=15;r++){const c=R.find(x=>x.s==s&&x.r==(r==14?1:r)&&!run.includes(x));if(c&&r<15){run.push(c);continue}if(run.length>2)C.push(run);run=[]}}
 for(let r=1;r<=13;r++){const g=[0,1,2,3].map(s=>R.find(c=>c.r==r&&c.s==s)).filter(Boolean);if(g.length>2)C.push(g)}
 const used=new Set(),out=[],add=m=>{if(m.some(c=>used.has(c.id))||!check(m))return;m.forEach(c=>used.add(c.id));out.push(m)};
-if(needPure){const pure=C.filter(isPureRun).sort((a,b)=>check(b)-check(a));if(pure[0])add(pure[0])}
 C.sort((a,b)=>check(b)-check(a)).forEach(add);
 if(jk)h.filter(c=>!c.r).forEach(j=>{const f=R.filter(c=>!used.has(c.id));let best=0;f.forEach((a,i)=>f.slice(i+1).forEach(b=>{const v=check([a,b,j]);if(v&&(!best||v>best[0]))best=[v,[a,b,j]]}));if(best)add(best[1])});
 return out}
 const fits=c=>G.melds.find(m=>ply(m,c));
 function botTurn(){if(window.__HMT_DEALING)return;const p=G.P[G.turn],drop=cs=>p.hand=p.hand.filter(c=>!cs.includes(c));
 if(G.phase=='draw'){const t=G.disc[G.disc.length-1];if(t&&p.melded&&fits(t)){G.disc.pop();p.hand.push(t);G.tookD=t.id;G.tkM=p.melded;G.tkBy=t.by}else drawS(p);G.phase='play'}
-const needPure=!p.melded&&S.tierce!==false;
-const M=combos(p.hand,1,needPure);
-if(!p.melded&&G.tn>=G.P.length){const sum=M.reduce((a,m)=>a+check(m),0);const okPure=!needPure||M.some(isPureRun);if(sum>=req()&&okPure){M.forEach(cs=>{p.pend.push({cs:srm(cs),pts:check(cs)});drop(cs)});commit(p)}}
+const M=combos(p.hand,1);
+if(!p.melded&&G.tn>=G.P.length){const sum=M.reduce((a,m)=>a+check(m),0);if(sum>=req()){M.forEach(cs=>{p.pend.push({cs:srm(cs),pts:check(cs)});drop(cs)});commit(p)}}
 else if(p.melded)M.forEach(cs=>{G.melds.push({cs:srm(cs),o:p});drop(cs)});
 if(p.melded){let again=1;while(again){again=0;if(S.fav&&p.hand.every(x=>!x.r))break;for(const c of p.hand){const m=fits(c);if(m){const y=ply(m,c);m.cs=y.cs;drop([c]);if(y.j)p.hand.push(y.j);again=1;break}}}if(fresh(p))return}
 const use=c=>c.r?p.hand.filter(x=>x!==c&&x.r&&((x.r==c.r&&x.s!=c.s)||(x.s==c.s&&x.r!=c.r&&Math.abs(x.r-c.r)<3))).length:99;
@@ -1026,7 +1022,7 @@ const dscH=dscSlice.length?dscSlice.map((c,di)=>{const isTop=di===dscSlice.lengt
 const shellKey=n+':'+(X[4]||'');
 if(tb.dataset.sk!==shellKey){tb.innerHTML=`<img class="hmt-table-bg" src="/table-new.webp" alt="" aria-hidden="true" draggable="false"><div class="rm-sheet" aria-label="النقاط"></div><div class="inf"></div><div class="dk2"><div id="dsc"></div></div><div class="hmt-draw-dock" id="stk-dock"><span class="hmt-draw-num" id="stk-n"></span><div class="hmt-deck-stack" id="stk" role="button" aria-label="كومة السحب"><div class="hmt-deck-top"></div></div></div><div class="rm-seats"></div>${G.P.map((q,i)=>`<div class="mq mq-${W(i)}" data-mq="${i}"></div>`).join('')}`;tb.dataset.sk=shellKey}
 const shEl=tb.querySelector('.rm-sheet');if(shEl&&shEl.dataset.k!==sheetH){shEl.innerHTML=sheetH;shEl.dataset.k=sheetH}
-const infEl=tb.querySelector('.inf'),infT=`الهدف ${S.target} · المنعة ${req()}${S.tierce!==false?' · تيرس':''}`;if(infEl&&infEl.textContent!==infT)infEl.textContent=infT;
+const infEl=tb.querySelector('.inf'),infT=`الهدف ${S.target} · المنعة ${req()}`;if(infEl&&infEl.textContent!==infT)infEl.textContent=infT;
 const stkEl=tb.querySelector('#stk'),stkN=tb.querySelector('#stk-n'),sLen=G.stock.length;
 if(stkEl){stkEl.dataset.n=String(sLen);stkEl.style.setProperty('--stk-l',Math.max(1,Math.min(12,Math.round(sLen/8.5)))+'px');stkEl.classList.toggle('empty',sLen<=0)}
 if(stkN&&stkN.textContent!==String(sLen))stkN.textContent=String(sLen);
@@ -1038,13 +1034,13 @@ const baseAng={me:0,t:180,l:90,r:-90};
 G.P.forEach((q,i)=>{const ze=tb.querySelector(`[data-mq="${i}"]`);if(!ze)return;const seatW=W(i),bRot=baseAng[seatW]||0,items=[];G.melds.forEach((m,j)=>{if(G.P.indexOf(m.o)==i){const sc=srm(m.cs),fid=Math.min(...sc.map(c=>c.id)),mr=(hId(fid*31+7)*8).toFixed(1);items.push({key:'m:'+sc.map(c=>c.id).join(','),idx:j,base:bRot,html:`<div class="mg sm" data-m="${j}" data-base="${bRot}" data-mr="${mr}" style="--base-rot:${bRot}deg;--mr:${mr}deg">${sc.map(mCard).join('')}</div>`})}});q.pend.forEach((m,pi)=>{const fid=Math.min(...m.cs.map(c=>c.id)),mr=(hId(fid*31+7)*8).toFixed(1);items.push({key:'p:'+pi+':'+m.cs.map(c=>c.id).join(','),idx:null,base:bRot,html:`<div class="mg sm pd" data-base="${bRot}" data-mr="${mr}" style="--base-rot:${bRot}deg;--mr:${mr}deg">${m.cs.map(mCard).join('')}</div>`})});if(patchMelds(ze,items))mqChanged=1});
 tb.className='tb n'+n;document.body.classList.add('ing');if(mqChanged)fitMq();
 tb.querySelectorAll('.ok').forEach(e=>e.classList.remove('ok'));
-const pendPts=p.pend.reduce((a,m)=>a+m.pts,0),pendOk=pendPts>=req()&&(S.tierce===false||hasPureRun(p.pend));
+const pendPts=p.pend.reduce((a,m)=>a+m.pts,0),pendOk=pendPts>=req();
 const one=G.sel.size==1&&p.hand.find(c=>G.sel.has(c.id));if(one&&(p.melded||pendOk)&&G.turn==MY&&G.phase=='play')tb.querySelectorAll('[data-m]').forEach(e=>ply(G.melds[e.dataset.m],one)&&e.classList.add('ok'));
 const v=G.vote;$('#vb').style.display=v?'flex':'none';if(v){const vh=`<span>${RLI('hand',15)} ${G.P[v.by].name} طلب فريش — ${v.ok.length}/${G.P.length} · ${v.s}ث</span>${v.ok.includes(MY)?'':`<button class="bt" onclick="act({k:'vok'})">قبول</button><button class="bt g" onclick="act({k:'rej'})">رفض</button>`}`;if($('#vb').dataset.k!==vh){$('#vb').innerHTML=vh;$('#vb').dataset.k=vh}}
 if(G.pick){$('#vb').style.display='flex';$('#vb').innerHTML=G.pick.w==MY?'<span>لشكون تفضّل الجوكر؟</span>'+G.P.map((q,i)=>i==MY?'':`<button class="bt" onclick="act({k:'fv',t:${i}})">${q.name}</button>`).join(''):`<span>${G.P[G.pick.w].name} يختار لشكون الجوكر...</span>`}
 {const needD=G.tookD!=null&&!G.melds.some(m=>m.cs.some(x=>x.id==G.tookD));const stEl=$('#st'),stTxt=G.over?'':G.turn!=MY?`دور ${G.P[G.turn].name}...`:G.phase=='draw'?'اسحب من الكادوس ولا هز الورقة اللي طيّشها اللي قبلك':needD?(!G.tkM?'استعمل ورقة الطابونة في هبوطك وإلا تاخذ +100 عقوبة':'ما تنجمش تطيّش نفس ورقة الطابونة إلا كان آخر ورقة'):'نزّل تركيبات، بلّص، ولا طيّش ورقة';if(stEl.textContent!==stTxt){stEl.textContent=stTxt;stEl.classList.remove('is-hidden');clearTimeout(stEl._ht);if(stTxt)stEl._ht=setTimeout(()=>stEl.classList.add('is-hidden'),3500)}}
-const ps=pendPts,tierceTag=S.tierce!==false&&p.pend.length&&!p.melded?(hasPureRun(p.pend)?' ✓':' · ناقص تيرس'):'';$('#pn').innerHTML='';
-$('#mnb').disabled=!p.pend.length;$('#mnb').textContent='منعة'+(p.pend.length?' ('+ps+'/'+req()+tierceTag+')':'');
+const ps=pendPts;$('#pn').innerHTML='';
+$('#mnb').disabled=!p.pend.length;$('#mnb').textContent='منعة'+(p.pend.length?' ('+ps+'/'+req()+')':'');
 if(!p.ord)p.ord=[...p.hand].sort((a,b)=>(a.r?a.s:9)-(b.r?b.s:9)||a.r-b.r).map(c=>c.id);const I=new Set(p.hand.map(c=>c.id));p.ord=[...new Set(p.ord)].filter(i=>I.has(i));p.hand.forEach(c=>p.ord.includes(c.id)||p.ord.push(c.id));const M=new Map(p.hand.map(c=>[c.id,c]));
 const hd=$('#hand');patchHand(hd,p.ord,M,G.sel);fit();sync();
 {const E=[...hd.querySelectorAll('.cd:not(.rm-c-out)')],H=p.ord.map(i=>M.get(i));E.forEach(e=>{e.classList.remove('gr','gf','gl')});let k=0;for(let i=0;i<H.length-2;){let j=Math.min(H.length,i+14);while(j-i>2&&!(check(H.slice(i,j))&&inOrd(H.slice(i,j))))j--;if(j-i<3){i++;continue}
@@ -1052,7 +1048,7 @@ for(let x=i;x<j;x++){E[x].classList.add('gr',...(x==i?['gf']:[]),...(x==j-1?['gl
 kick()}
 function drawS(p){if(!G.stock.length&&G.disc.length>1){const t=G.disc.pop();G.stock=sh(G.disc);G.disc=[t]}const c=G.stock.pop();if(c)p.hand.push(c);return c}
 function next(){G.tn++;G.tkM=0;G.turn=(G.turn+1)%G.P.length;G.phase='draw';G.tookD=null;G.sel=new Set();render();}
-function openErr(p,s,go){if(go||!p.hand.length)return '';const needT=S.tierce!==false&&!hasPureRun(p.pend),needP=s<req();if(!needT&&!needP)return '';if(needT&&needP)return 'هبوط أقل من '+req()+' (عندك '+s+') وناقصو سلسلة صافية (تيرس سان جوكر)';if(needP)return 'هبوط أقل من '+req()+' (عندك '+s+')';return 'ناقصو سلسلة صافية (تيرس سان جوكر)'}
+function openErr(p,s,go){if(go||!p.hand.length||s>=req())return '';return 'هبوط أقل من '+req()+' (عندك '+s+')'}
 function endTurn(p,c,f){if(!p.melded&&p.pend.length){const s0=p.pend.reduce((a,m)=>a+m.pts,0),go=p.hand.length<=1&&p.hand.includes(c),err=openErr(p,s0,go);if(!err){commit(p,go);toast('منعة '+s0)}else{p.pend.forEach(m=>p.hand.push(...m.cs));p.pend=[];pen(p,100,err+' — الأوراق رجعت للكف');G.sel=new Set();render();return 0}}
 const unusedD=G.tookD!=null&&!G.melds.some(m=>m.cs.some(x=>x.id==G.tookD));
 if(unusedD){if(!G.tkM){const td=p.hand.find(x=>x.id==G.tookD);if(td){p.hand=p.hand.filter(x=>x!==td);td.by=G.tkBy||null;G.disc.push(td)}G.tookD=null;G.tkBy=null;G.tkM=0;pen(p,100,'هزّ ورقة من الطابونة وما هبطش بيها — رجعت للطابونة');G.sel=new Set();next();return 1}if(c.id==G.tookD&&p.hand.length>1){toast('ما تنجمش تطيّش نفس الورقة اللي هزيتها من الطابونة إلا كان هي آخر ورقة');return 0}}
@@ -1074,8 +1070,8 @@ G.mod=(`<h3 class="rm-win-hd">${wAv?`<img class="rm-win-av" src="${wAv}" alt="${
 function tap(t,i){const p=me();if(G.over||G.turn!=MY||window.__HMT_DEALING)return;
 if(t=='stk'&&G.phase=='draw'){drawS(p);G.sel.clear();G.phase='play'}
 else if(t=='dsc'&&G.phase=='draw'&&G.disc.length){const c=G.disc.pop();p.hand.push(c);G.tookD=c.id;G.tkM=p.melded;G.tkBy=c.by;G.sel.clear();G.phase='play'}
-else if(t=='m'&&G.phase=='play'){const s=[...G.sel];{const c0=p.hand.find(x=>x.id==s[0]),m0=G.melds[i];if(s.length==1&&!p.melded&&c0&&m0&&ply(m0,c0)&&p.pend.reduce((a,m)=>a+m.pts,0)>=req()&&(S.tierce===false||hasPureRun(p.pend))){commit(p);toast('منعة '+G.maxM)}}
-if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];const y=c&&m&&ply(m,c);if(y){m.cs=y.cs;p.hand=p.hand.filter(x=>x!==c);if(y.j)p.hand.push(y.j);G.sel.clear();render();if(y.j)toast('هزيت الجوكر');else if(m.cs.some(x=>!x.r)&&!pos(m.cs)&&m.cs.filter(x=>x.r).length>=2)toast('الجوكر مسكّر: كمّل كل الأنواع الناقصة (المسكر) باش تهزو');fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast(s.length==1&&!p.melded?'كمّل المنعة ('+req()+(S.tierce!==false?' + تيرس':'')+') قبل ما تبلّص':'اختار ورقة وحدة')}
+else if(t=='m'&&G.phase=='play'){const s=[...G.sel];{const c0=p.hand.find(x=>x.id==s[0]),m0=G.melds[i];if(s.length==1&&!p.melded&&c0&&m0&&ply(m0,c0)&&p.pend.reduce((a,m)=>a+m.pts,0)>=req()){commit(p);toast('منعة '+G.maxM)}}
+if(s.length==1&&p.melded){const c=p.hand.find(x=>x.id==s[0]),m=G.melds[i];const y=c&&m&&ply(m,c);if(y){m.cs=y.cs;p.hand=p.hand.filter(x=>x!==c);if(y.j)p.hand.push(y.j);G.sel.clear();render();if(y.j)toast('هزيت الجوكر');else if(m.cs.some(x=>!x.r)&&!pos(m.cs)&&m.cs.filter(x=>x.r).length>=2)toast('الجوكر مسكّر: كمّل كل الأنواع الناقصة (المسكر) باش تهزو');fresh(p)}else toast('هالورقة ما تركبش هنا')}else toast(s.length==1&&!p.melded?'كمّل المنعة ('+req()+') قبل ما تبلّص':'اختار ورقة وحدة')}
 render()}
 function run(a){const m=MY,s=G.sel,own=a.seat==m,pq=TQ;TQ=[];MY=a.seat;G.sel=new Set((a.sel||[]).map(Number));const F={c:()=>tap(a.t,a.i),nz,mn,un,dis,reqF,vok,rej,fv:()=>fv(+a.t),dl:()=>G.over&&!G.pick&&deal(1)};try{if(Object.prototype.hasOwnProperty.call(F,a.k))F[a.k]()}finally{const q=TQ;TQ=pq;MY=m;if(!own)G.sel=s;if(q.length&&ONL&&HOST)G.tm={n:((G.tm&&G.tm.n)||0)+1,to:a.seat,m:q};render()}}
 function act(a){if(!G||window.__HMT_DEALING)return;const p=me(),ord=Array.isArray(p&&p.ord)?p.ord:[],hIds=new Set(((p&&p.hand)||[]).map(c=>c.id));a.sel=[...ord.filter(i=>G.sel.has(i)&&hIds.has(i)),...[...G.sel].filter(i=>!ord.includes(i)&&hIds.has(i))].filter(Number.isInteger);a.seat=MY;if(ONL&&!HOST){a.uid=UID;if(HC&&HC.open)HC.send({t:'act',a:JSON.parse(JSON.stringify(a))});else toast('انقطع الاتصال بالهوست');G.sel=new Set();render()}else run(a)}

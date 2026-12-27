@@ -268,10 +268,10 @@ function loadRummyEngine(){
     render=()=>{};hideHome=()=>{};sync=()=>{};kick=()=>{};toast=(t)=>{if(typeof __toasts!=='undefined')__toasts.push(t)};modal=()=>{};
     var __toasts=[];
     var R={
-      evalMeld(cs){const c=check(cs);return c?{ok:true,pts:c,pure:isPureRun(cs)}:null},
+      evalMeld(cs){const c=check(cs);return c?{ok:true,pts:c}:null},
       hval(c){return hval(c)},
       hId(n){return hId(n)},
-      newGame(n,opts){S={...S,n,target:501,mane:51,tierce:true,zlaa:true,fav:true,...(opts||{})};newGame(Array.from({length:n},(_,i)=>({name:'P'+i})));__toasts=[]},
+      newGame(n,opts){S={...S,n,target:501,mane:51,zlaa:true,fav:true,...(opts||{})};newGame(Array.from({length:n},(_,i)=>({name:'P'+i})));__toasts=[]},
       req(){return req()},
       state(){return{
         turn:G.turn,phase:G.phase,maxM:G.maxM,tookD:G.tookD,
@@ -281,7 +281,7 @@ function loadRummyEngine(){
       }},
       deal(){deal()},
       runLockedJokerTest(){
-        S={...S,n:2,target:501,mane:51,tierce:false};
+        S={...S,n:2,target:501,mane:51};
         newGame([{name:'A'},{name:'B'}]);
         const j={id:201,r:0,s:0},c1={id:1,r:6,s:0},c2={id:2,r:6,s:1},c3={id:3,r:6,s:2},c4={id:4,r:6,s:3};
         G.P[0].melded=1;G.P[1].melded=1;
@@ -323,10 +323,10 @@ test('Tunisian Rummy card values, runs, sets, and joker adjacency rules',()=>{
   assert.equal(R.hId(42),R.hId(42));
 });
 
-test('Tunisian Rummy escalating opening threshold (81 -> 82) and pure run option (tierce)',()=>{
+test('Tunisian Rummy escalating opening threshold (81 -> 82) and opening without a run',()=>{
   const {ctx,R}=loadRummyEngine();
   // Round starts: room creator is seat 0 (dealer, 15 cards), starts discarding without draw
-  R.newGame(2,{mane:51,tierce:true});
+  R.newGame(2,{mane:51});
   assert.equal(R.state().turn,0);
   assert.equal(R.state().players[0].hand.length,15);
   assert.equal(R.state().players[1].hand.length,14);
@@ -369,9 +369,9 @@ test('Tunisian Rummy escalating opening threshold (81 -> 82) and pure run option
   assert.equal(R.state().maxM,0);
   assert.equal(R.req(),51);
 
-  // Opening without pure run when S.tierce=true must be rejected (+100)
+  // Opening reaching threshold with NO run (sets only, including a joker) must be accepted
   vmEval(ctx,`
-    S.tierce=true;G.tn=2;G.turn=0;G.phase='play';G.maxM=0;
+    G.tn=2;G.turn=0;G.phase='play';G.maxM=0;
     G.P[0].score=0;G.P[0].melded=0;
     const b1=[{id:30,r:10,s:0},{id:31,r:10,s:1},{id:32,r:10,s:2}]; // 30 set
     const b2=[{id:33,r:9,s:0},{id:34,r:9,s:1},{id:35,r:0,s:0}];   // 27 set with joker
@@ -379,34 +379,38 @@ test('Tunisian Rummy escalating opening threshold (81 -> 82) and pure run option
     G.P[0].pend=[{cs:b1,pts:pts(b1)},{cs:b2,pts:pts(b2)}];
     G.melds=[];
   `);
-  const resNoPure=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`);
-  assert.equal(resNoPure,0);
-  assert.equal(R.state().players[0].score,100);
-  assert.equal(R.state().players[0].melded,0);
-
-  // Same hand with S.tierce=false is accepted
-  vmEval(ctx,`
-    S.tierce=false;G.P[0].score=0;G.P[0].melded=0;G.turn=0;G.phase='play';
-    const b1=[{id:30,r:10,s:0},{id:31,r:10,s:1},{id:32,r:10,s:2}];
-    const b2=[{id:33,r:9,s:0},{id:34,r:9,s:1},{id:35,r:0,s:0}];
-    G.P[0].hand=[{id:90,r:2,s:0},{id:91,r:3,s:0}];
-    G.P[0].pend=[{cs:b1,pts:pts(b1)},{cs:b2,pts:pts(b2)}];
-  `);
-  const resNoTierce=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`);
-  assert.equal(resNoTierce,1);
+  const resNoRun=vmEval(ctx,`return endTurn(G.P[0],G.P[0].hand[0])`);
+  assert.equal(resNoRun,1);
   assert.equal(R.state().players[0].score,0);
   assert.equal(R.state().players[0].melded,1);
+  assert.equal(R.state().maxM,57);
+
+  // Bot must also open with sets only (no run required) once sum >= req()
+  vmEval(ctx,`
+    G.over=0;G.mod='';G.tn=2;G.turn=0;G.phase='play';G.maxM=0;
+    G.P[0].score=0;G.P[0].melded=0;G.P[0].pend=[];
+    G.P[0].hand=[
+      {id:40,r:10,s:0},{id:41,r:10,s:1},{id:42,r:10,s:2},
+      {id:43,r:9,s:0},{id:44,r:9,s:1},{id:45,r:0,s:0},
+      {id:46,r:2,s:0},{id:47,r:4,s:1}
+    ];
+    G.melds=[];
+    botTurn();
+  `);
+  assert.equal(R.state().players[0].melded,1);
+  assert.equal(R.state().players[0].score,0);
+  assert.equal(R.state().maxM,57);
 });
 
 test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast messages',()=>{
   const {ctx,R}=loadRummyEngine();
-  R.newGame(2,{mane:51,tierce:false});
+  R.newGame(2,{mane:51});
 
   // --- Penalty 1 exception: emptying entire hand at once is accepted even below threshold ---
   vmEval(ctx,`
-    S.tierce=true;G.tn=2;G.turn=0;G.phase='play';G.maxM=0;__toasts=[];
+    G.tn=2;G.turn=0;G.phase='play';G.maxM=0;__toasts=[];
     G.P[0].melded=0;G.P[0].score=0;
-    const low=[{id:1,r:2,s:0},{id:2,r:2,s:1},{id:3,r:2,s:2}]; // only 6 pts & not a pure run
+    const low=[{id:1,r:2,s:0},{id:2,r:2,s:1},{id:3,r:2,s:2}]; // only 6 pts
     G.P[0].hand=[{id:99,r:5,s:3}];
     G.P[0].pend=[{cs:low,pts:pts(low)}];
     G.melds=[];
@@ -417,7 +421,7 @@ test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast
   assert.equal(R.state().players[0].melded,1);
 
   // --- Penalty 1 via «منعة» button: returns cards to hand, +100, player keeps turn ---
-  R.newGame(2,{mane:51,tierce:true});
+  R.newGame(2,{mane:51});
   vmEval(ctx,`
     G.tn=2;G.turn=0;G.phase='play';G.maxM=0;__toasts=[];
     G.P[0].name='حمزة';G.P[0].melded=0;G.P[0].score=0;
@@ -433,7 +437,7 @@ test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast
   assert.match(vmEval(ctx,`return __toasts.join(' ')`),/حمزة: \+100 عقوبة/);
 
   // --- Penalty 2 (unmelded player): discard pickup unused -> +100, returns to discard, turn advances ---
-  R.newGame(2,{mane:51,tierce:false});
+  R.newGame(2,{mane:51});
   vmEval(ctx,`
     G.tn=2;G.turn=0;G.phase='play';__toasts=[];
     G.P[0].name='ياسمين';G.P[0].melded=0;G.P[0].score=0;
@@ -453,7 +457,7 @@ test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast
   assert.match(vmEval(ctx,`return __toasts.join(' ')`),/ياسمين: \+100 عقوبة.*الطابونة/);
 
   // --- Penalty 2 (already-melded player): NO Penalty 2, cannot discard exact pickup unless last card ---
-  R.newGame(2,{mane:51,tierce:false});
+  R.newGame(2,{mane:51});
   vmEval(ctx,`
     G.tn=2;G.turn=0;G.phase='play';__toasts=[];
     G.P[0].melded=1;G.P[0].score=0;
@@ -469,7 +473,7 @@ test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast
   assert.equal(R.state().disc.at(-1),51);
 
   // Already-melded player CAN discard picked-up card when it is the last card
-  R.newGame(2,{mane:51,tierce:false});
+  R.newGame(2,{mane:51});
   vmEval(ctx,`
     G.tn=2;G.turn=0;G.phase='play';__toasts=[];
     G.P[0].melded=1;G.P[0].score=0;
@@ -481,7 +485,7 @@ test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast
   assert.equal(R.state().players[0].score,-20);
 
   // --- Penalty 3: discarding card that fits ANY table meld -> +100, card stays in hand, turn advances ---
-  R.newGame(2,{mane:51,tierce:false});
+  R.newGame(2,{mane:51});
   vmEval(ctx,`
     G.tn=2;G.turn=0;G.phase='play';__toasts=[];
     G.P[0].name='أيوب';G.P[0].melded=1;G.P[0].score=0;
@@ -497,7 +501,7 @@ test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast
   assert.match(vmEval(ctx,`return __toasts.join(' ')`),/أيوب: \+100 عقوبة.*تركيبة/);
 
   // --- Penalty 3 exception: melded player discarding last regular card (only jokers left) -> NO penalty ---
-  R.newGame(2,{mane:51,tierce:false});
+  R.newGame(2,{mane:51});
   vmEval(ctx,`
     G.tn=2;G.turn=0;G.phase='play';__toasts=[];
     G.P[0].melded=1;G.P[0].score=0;
@@ -511,7 +515,7 @@ test('all three Tunisian Rummy +100 penalties, exceptions, and player-name toast
   assert.equal(R.state().players[1].score,100);
 
   // Round-end scoring: Ace in hand counts 10, Joker counts 100
-  R.newGame(2,{mane:51,tierce:false});
+  R.newGame(2,{mane:51});
   vmEval(ctx,`
     G.over=0;G.mod='';
     G.P[0].melded=1;G.P[0].score=0;G.P[0].hand=[];
@@ -537,8 +541,13 @@ test('enhancements.js rules modal documents updated Tunisian Rummy rules and all
   const fs=require('node:fs');
   const path=require('node:path');
   const enh=fs.readFileSync(path.join(__dirname,'..','enhancements.js'),'utf8');
-  for(const tok of ['108','K-A-2','تيرس سان جوكر','الطابونة','تطييش ورقة تركب','هبوط أقل من الحد','تفضيل الجوكر','الزلعة','الفريش','501']){
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  const srv=fs.readFileSync(path.join(__dirname,'..','game.js'),'utf8');
+  for(const tok of ['108','K-A-2','الطابونة','تطييش ورقة تركب','هبوط أقل من الحد','تفضيل الجوكر','الزلعة','الفريش','501']){
     assert.ok(enh.includes(tok),`missing "${tok}" in Rummy rules modal`);
+  }
+  for(const [name,src] of [['enhancements.js',enh],['index.html',html],['game.js',srv]]){
+    assert.ok(!/tierce|تيرس|isPureRun|hasPureRun/i.test(src),`unexpected tierce reference left in ${name}`);
   }
 });
 

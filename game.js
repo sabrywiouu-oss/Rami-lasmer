@@ -80,11 +80,11 @@ if(m.quick){
   // ابحث عن أول غرفة عامّة متاحة قبل بداية اللعبة
   for(const [c,r] of rooms){if(r.quick&&!r.g&&r.P.length<r.S.n&&r.P.some(x=>x.w)){code=c;R=r;break}}
   if(!R){if(rooms.size>2000)return no('السيرفر معبّي');code=newCode();if(!code)return no('السيرفر معبّي');const s=m.S||{};
-    R={own:id,quick:true,rm:new Set(),P:[],g:null,key:'',t:Date.now(),seen:Date.now(),S:{n:num(s.n,[2,3,4],4),target:num(s.target,[201,501,701,1001],501),mane:num(s.mane,[51,71,81],71),zlaa:!!s.zlaa,fav:!!s.fav,tierce:s.tierce!==false,table:0}};rooms.set(code,R)}
+    R={own:id,quick:true,rm:new Set(),P:[],g:null,key:'',t:Date.now(),seen:Date.now(),S:{n:num(s.n,[2,3,4],4),target:num(s.target,[201,501,701,1001],501),mane:num(s.mane,[51,71,81],71),zlaa:!!s.zlaa,fav:!!s.fav,table:0}};rooms.set(code,R)}
 }else if(m.create){if(rooms.size>2000)return no('السيرفر معبّي');
 if(R){const found=newCode();if(!found)return no('السيرفر معبّي');code=found;R=null}
 const s=m.create;
-R={own:id,quick:false,rm:new Set(),P:[],g:null,key:'',t:Date.now(),seen:Date.now(),S:{n:num(s.n,[2,3,4],2),target:num(s.target,[201,501,701,1001],501),mane:num(s.mane,[51,71,81],71),zlaa:!!s.zlaa,fav:!!s.fav,tierce:s.tierce!==false,table:0}};rooms.set(code,R)}
+R={own:id,quick:false,rm:new Set(),P:[],g:null,key:'',t:Date.now(),seen:Date.now(),S:{n:num(s.n,[2,3,4],2),target:num(s.target,[201,501,701,1001],501),mane:num(s.mane,[51,71,81],71),zlaa:!!s.zlaa,fav:!!s.fav,table:0}};rooms.set(code,R)}
 if(!R){fails.set(ip,(fails.get(ip)||0)+1);return no('الغرفة هذي ما لقيناهاش')}
 let p=R.P.find(x=>x.id==id);
 if(!p){if(R.g)return no('اللعبة بدات');if(R.P.length>=R.S.n)return no('الغرفة مليانة');p={id};R.P.push(p)}
