@@ -96,7 +96,7 @@
   left:clamp(8px,2vw,24px);top:40%;transform:translateY(-50%);
 }
 .xg-opp.pos-right{
-  right:clamp(8px,2vw,24px);top:40%;transform:translateY(-50%);
+  right:clamp(8px,1.8vw,20px);top:52%;transform:translateY(-50%);
 }
 
 .xg-opp-ban{
@@ -498,7 +498,7 @@
   .xg-meta{font-size:11px}
   .xg-opp.pos-top{top:2px;gap:4px}
   .xg-opp.pos-left{left:6px;top:40%}
-  .xg-opp.pos-right{right:6px;top:38%}
+  .xg-opp.pos-right{right:6px;top:52%}
   .xg-opp-ban{padding:3px 8px;gap:5px;min-width:86px;max-width:136px}
   .xg-opp .av{width:24px;height:24px;font-size:11px}
   .xg-opp .meta b{font-size:10.5px;max-width:72px}
@@ -524,10 +524,10 @@
 }
 
 /* Props positioning inside #xg-board (below 34px header bar) */
-.xg-ov .hmt-prop-ashtray{top:6px}
-.xg-ov .hmt-prop-pack{top:10px}
-.xg-ov .hmt-prop-mojito{top:6px}
-.xg-ov .hmt-draw-dock{z-index:16;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+.xg-ov .hmt-prop-ashtray{top:4px;left:clamp(62px,7.5vw,84px)}
+.xg-ov .hmt-prop-pack{top:2px;left:calc(clamp(62px,7.5vw,84px) + clamp(44px,6vw,58px) + 4px)}
+.xg-ov .hmt-prop-mojito{top:6px;right:8px}
+.xg-ov .hmt-draw-dock{z-index:16;top:clamp(8px,3vh,16px);right:clamp(98px,13vw,136px);bottom:auto;left:auto}
 
 /* ===== Compact Circular Opponent Banners + Fanned Face-Down Cards Beside Portrait ===== */
 .xg-opp.xg-opp-circ{
@@ -544,17 +544,16 @@
 }
 .xg-opp-fan i{
   display:block;width:19px;height:28px;border-radius:3px;margin-left:-11px;flex:none;
-  border:1px solid rgba(243,213,138,.74);
-  background:
-    radial-gradient(circle at 50% 50%,rgba(217,171,85,.35) 0 3px,transparent 3.5px),
-    linear-gradient(145deg,#1d2b25,#0a0f0d);
+  border:1px solid var(--hmt-cb-border,rgba(243,213,138,.74));
+  background-color:#111714;
+  background-size:cover;background-position:center;
+  background-image:var(--hmt-cb-img,linear-gradient(145deg,#1d2b25,#0a0f0d));
   box-shadow:0 2px 6px rgba(0,0,0,.7);
   transform-origin:50% 130%;
 }
 .xg-ov.uno-theme .xg-opp-fan i{
-  background:
-    radial-gradient(circle at 50% 50%,rgba(217,171,85,.35) 0 3px,transparent 3.5px),
-    linear-gradient(145deg,#3b181f,#120709);
+  background-color:#3b181f;
+  background-image:var(--hmt-cb-img,linear-gradient(145deg,#3b181f,#120709));
 }
 .xg-opp-fan i:first-child{margin-left:0}
 .xg-circ-av{
@@ -602,11 +601,12 @@
   .xg-opp-fan{height:26px}
   .xg-opp-fan i{width:16px;height:23px;margin-left:-10px}
   .xg-circ-meta b{font-size:9.5px;max-width:58px}
-  .xg-ov .hmt-prop-ashtray{top:6px;width:9vw;min-width:52px;max-width:86px;left:8px}
-  .xg-ov .hmt-prop-pack{top:10px;height:12vh;width:auto;left:calc(8px + clamp(52px,9vw,86px) + 4px)}
-  .xg-ov .hmt-prop-shisha{bottom:calc(env(safe-area-inset-bottom,0px) + 74px);height:30vh;width:auto;right:4px;left:auto}
-  .xg-ov .hmt-prop-tea{bottom:calc(env(safe-area-inset-bottom,0px) + 136px);height:13vh;width:auto;left:10px}
-  .xg-ov .hmt-prop-mojito{top:6px;bottom:auto;height:16vh;width:auto;right:10px}
+  .xg-ov .hmt-prop-ashtray{top:4px;width:clamp(44px,6vw,58px);left:clamp(62px,7.5vw,84px)}
+  .xg-ov .hmt-prop-pack{top:2px;height:11.5vh;width:auto;left:calc(clamp(62px,7.5vw,84px) + clamp(44px,6vw,58px) + 4px)}
+  .xg-ov .hmt-prop-shisha{bottom:calc(env(safe-area-inset-bottom,0px) + 52px);height:30vh;width:auto;right:2px;left:auto}
+  .xg-ov .hmt-prop-tea{bottom:calc(env(safe-area-inset-bottom,0px) + 132px);height:13vh;width:auto;left:8px}
+  .xg-ov .hmt-prop-mojito{top:6px;bottom:auto;height:16vh;width:auto;right:8px}
+  .xg-ov .hmt-draw-dock{top:8px;right:clamp(98px,12.8vw,132px);bottom:auto}
 }
 @media (prefers-reduced-motion:reduce){
   .xg-hand .xg-card,.xg-circ-av{transition:none!important}

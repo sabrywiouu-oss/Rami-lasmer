@@ -284,13 +284,14 @@ test('games-ui.css and enhancements.css use real café images with zero duplicat
   assert.ok(/\.hmt-table-bg\{[\s\S]{0,200}object-fit:cover/.test(enh), '.hmt-table-bg must use object-fit:cover');
   assert.ok(/\.xg-ov > \.hmt-table-bg\{[\s\S]{0,200}object-fit:cover/.test(css), '.xg-ov > .hmt-table-bg must use object-fit:cover');
 
-  for (const cls of ['.hmt-table-bg', '.hmt-bg-scene', '.hmt-bg-clean', '.hmt-paper-bg', '.rm-sheet-in', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.rm-c-in', '.rm-c-out', '.hmt-props', '.hmt-smoke-shisha', '.hmt-smoke-cig', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', 'body.no-decor .hmt-props', '--hmt-cb-img', '--hmt-st-b', '#st.is-hidden']) {
+  for (const cls of ['.hmt-table-bg', '.hmt-paper-bg', '.rm-sheet-in', '.rm-sheet', '.rm-circ', '.rm-circ-av', '.rm-circ-fan', '.rm-c-in', '.rm-c-out', '.hmt-props', '.hmt-prop-shisha', '.hmt-prop-ashtray', '.hmt-prop-pack', '.hmt-prop-tea', '.hmt-prop-mojito', '.hmt-smoke-shisha', '.hmt-smoke-cig', '.hmt-draw-dock', '.hmt-deck-stack', '.hmt-fly-card', 'body.no-decor .hmt-props', '--hmt-cb-img', '--hmt-st-b', '#st.is-hidden']) {
     assert.ok(enh.includes(cls), `missing ${cls} in enhancements.css`);
   }
 
-  // Blended café background + clean fallback + top-right draw pile inside felt
-  assert.ok(fs.existsSync(path.join(__dirname, '..', 'table_scene.jpg')), 'missing blended /table_scene.jpg');
-  assert.ok(srv.includes("'/table_scene.jpg'"), 'server.js NAMES() must include /table_scene.jpg');
+  // Real table.jpg background only (zero missing table_scene.jpg refs) + top-right draw pile inside felt
+  assert.equal(srv.includes('table_scene'), false, 'server.js must not reference missing table_scene.jpg');
+  assert.equal(html.includes('table_scene'), false, 'index.html must not reference missing table_scene.jpg');
+  assert.equal(gui.includes('table_scene'), false, 'games-ui.js must not reference missing table_scene.jpg');
   assert.ok(/\.hmt-draw-dock\{[\s\S]{0,160}top:/.test(enh) && /\.hmt-draw-dock\{[\s\S]{0,160}right:/.test(enh), 'draw dock must sit top-right');
   assert.ok(/\.hmt-props\{[\s\S]{0,120}pointer-events:none/.test(enh), '.hmt-props must have pointer-events:none');
   assert.ok(/\.hmt-table-bg\{[\s\S]{0,220}pointer-events:none/.test(enh), '.hmt-table-bg must have pointer-events:none');
@@ -304,10 +305,10 @@ test('games-ui.css and enhancements.css use real café images with zero duplicat
   assert.ok(enhJs.includes('--hmt-cb-img'), 'apply() must update --hmt-cb-img live');
   assert.ok(enhJs.includes('window.HMT_GET_CARD_BACK=getCardBack'), 'enhancements.js must expose HMT_GET_CARD_BACK');
 
-  for (const tok of ['/table_scene.jpg', '/table.jpg', '/paper.png', 'hmt-smoke-shisha', 'hmt-smoke-cig', 'HMT_SYNC_SMOKE', 'HMT_PROPS_HTML', 'HMT_DECK_BACK_SVG', 'HMT_TOGGLE_DECOR', 'HMT_FLY_DRAW', 'HMT_FLY_DEAL', 'HMT_CARD_BACK_URL', 'id="decb"', 'id="stk-dock"', 'is-hidden']) {
+  for (const tok of ['/table.jpg', '/shisha.png', '/ashtray.png', '/pack.png', '/tea.png', '/mojito.png', '/paper.png', 'hmt-smoke-shisha', 'hmt-smoke-cig', 'HMT_PROPS_HTML', 'HMT_DECK_BACK_SVG', 'HMT_TOGGLE_DECOR', 'HMT_FLY_DRAW', 'HMT_FLY_DEAL', 'HMT_CARD_BACK_URL', 'id="decb"', 'id="stk-dock"', 'is-hidden']) {
     assert.ok(html.includes(tok), `missing ${tok} in index.html`);
   }
-  for (const tok of ['xg-b-decor', 'hmt-table-bg', '/table_scene.jpg', '/table.jpg', '/paper.png', 'xg-sheet-in', 'HMT_PROPS_HTML', 'HMT_SYNC_SMOKE', 'hmt-draw-dock', 'HMT_FLY_DRAW', 'HMT_CARD_BACK_URL']) {
+  for (const tok of ['xg-b-decor', 'hmt-table-bg', '/table.jpg', '/paper.png', 'xg-sheet-in', 'HMT_PROPS_HTML', 'hmt-draw-dock', 'HMT_FLY_DRAW', 'HMT_CARD_BACK_URL']) {
     assert.ok(gui.includes(tok), `missing ${tok} in games-ui.js`);
   }
   // Zero real cigarette brands or external reference watermarks

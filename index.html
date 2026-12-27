@@ -670,27 +670,12 @@ window.HMT_CHAR_RING=nm=>{const c=window.HMT_CHARS.find(x=>x.name===nm);return c
 window.HMT_DECK_BACK_SVG='<svg viewBox="0 0 64 92" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="hdbBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1f2924"/><stop offset="52%" stop-color="#101512"/><stop offset="100%" stop-color="#060807"/></linearGradient><linearGradient id="hdbGd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0bc"/><stop offset="50%" stop-color="#d9ab55"/><stop offset="100%" stop-color="#8c6220"/></linearGradient></defs><rect width="64" height="92" rx="7" fill="#efe6d0"/><rect x="3" y="3" width="58" height="86" rx="5" fill="url(#hdbBg)"/><rect x="6" y="6" width="52" height="80" rx="3.5" fill="none" stroke="url(#hdbGd)" stroke-width="1.4"/><rect x="9" y="9" width="46" height="74" rx="2.5" fill="none" stroke="#d9ab55" stroke-opacity=".5" stroke-dasharray="2.5 2"/><path d="M12 18 L52 74 M52 18 L12 74 M32 10 L32 82 M10 46 L54 46" stroke="#d9ab55" stroke-opacity=".22" stroke-width="1"/><polygon points="32,26 44,46 32,66 20,46" fill="none" stroke="url(#hdbGd)" stroke-width="1.5"/><circle cx="32" cy="46" r="9.5" fill="#180e0a" stroke="url(#hdbGd)" stroke-width="1.5"/><path d="M32 38 L34.3 43.2 L40 43.7 L35.6 47.4 L37 53 L32 49.9 L27 53 L28.4 47.4 L24 43.7 L29.7 43.2 Z" fill="url(#hdbGd)"/></svg>';
 window.HMT_DECK_BACK_URI='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.HMT_DECK_BACK_SVG);
 window.HMT_PROPS_HTML=`<div class="hmt-props" aria-hidden="true">
-  <div class="hmt-smoke hmt-smoke-shisha"><i></i><i></i><i></i></div>
-  <div class="hmt-smoke hmt-smoke-cig"><i></i><i></i><i></i></div>
+  <div class="hmt-prop-shisha"><img src="/shisha.png" alt="" draggable="false"><div class="hmt-smoke hmt-smoke-shisha"><i></i><i></i><i></i></div></div>
+  <div class="hmt-prop-ashtray"><img src="/ashtray.png" alt="" draggable="false"><div class="hmt-smoke hmt-smoke-cig"><i></i><i></i><i></i></div></div>
+  <div class="hmt-prop-pack"><img src="/pack.png" alt="" draggable="false"></div>
+  <div class="hmt-prop-tea"><img src="/tea.png" alt="" draggable="false"></div>
+  <div class="hmt-prop-mojito"><img src="/mojito.png" alt="" draggable="false"></div>
 </div>`;
-window.HMT_SYNC_SMOKE=()=>{
-  try{
-    const vw=window.innerWidth||800,vh=window.innerHeight||380;
-    const natR=1376/768,vpR=vw/vh;
-    let rw=vw,rh=vh,ox=0,oy=0;
-    if(vpR>natR){rw=vw;rh=vw/natR;ox=0;oy=(vh-rh)*0.38}
-    else{rh=vh;rw=vh*natR;oy=0;ox=(vw-rw)*0.5}
-    document.querySelectorAll('.hmt-smoke-shisha').forEach(el=>{
-      el.style.left=(ox+rw*0.862).toFixed(1)+'px';
-      el.style.top=(oy+rh*0.142).toFixed(1)+'px';
-    });
-    document.querySelectorAll('.hmt-smoke-cig').forEach(el=>{
-      el.style.left=(ox+rw*0.268).toFixed(1)+'px';
-      el.style.top=(oy+rh*0.112).toFixed(1)+'px';
-    });
-  }catch(_){}
-};
-addEventListener('resize',()=>{if(window.HMT_SYNC_SMOKE)window.HMT_SYNC_SMOKE()});
 window.HMT_TOGGLE_DECOR=function(force){
   try{
     const off=typeof force==='boolean'?force:!document.body.classList.contains('no-decor');
@@ -700,7 +685,6 @@ window.HMT_TOGGLE_DECOR=function(force){
     if(b)b.classList.toggle('off',off);
     const xb=document.getElementById('xg-b-decor');
     if(xb)xb.classList.toggle('off',off);
-    if(!off&&window.HMT_SYNC_SMOKE)requestAnimationFrame(window.HMT_SYNC_SMOKE);
   }catch(_){}
 };
 try{if(localStorage.hmt_decor==='0')document.body.classList.add('no-decor')}catch(_){}
@@ -736,7 +720,7 @@ window.HMT_FLY_DEAL=function(){
     });
   }catch(_){}
 };
-window.HMT_PRELOAD=()=>{if(window.__HMT_PL)return;window.__HMT_PL=1;const urls=['/table_scene.jpg','/table.jpg','/paper.png',...window.HMT_CHARS.map(c=>c.src),window.HMT_DECK_BACK_URI,window.HMT_CARD_BACK_URL(),'/uno_back.jpg','/red_joker.png','/black_joker.png'];SN.forEach(su=>{for(let r=1;r<=13;r++)urls.push('/'+(CN[r]||r)+'_of_'+su+(r>10?'2':'')+'.png')});urls.forEach(u=>{if(!u)return;const im=new Image();im.decoding='async';im.src=u})};
+window.HMT_PRELOAD=()=>{if(window.__HMT_PL)return;window.__HMT_PL=1;const urls=['/table.jpg','/shisha.png','/ashtray.png','/pack.png','/tea.png','/mojito.png','/paper.png',...window.HMT_CHARS.map(c=>c.src),window.HMT_DECK_BACK_URI,window.HMT_CARD_BACK_URL(),'/uno_back.jpg','/red_joker.png','/black_joker.png'];SN.forEach(su=>{for(let r=1;r<=13;r++)urls.push('/'+(CN[r]||r)+'_of_'+su+(r>10?'2':'')+'.png')});urls.forEach(u=>{if(!u)return;const im=new Image();im.decoding='async';im.src=u})};
 setTimeout(()=>{try{window.HMT_PRELOAD()}catch(_){}},600);
 let MY=0,HOST=1,ONL=0;const me=()=>G.P[MY],req=()=>S.mane;
 let TQ=null,LTN=-1,HB=0;function toast(t,all){if(TQ)TQ.push({t,all});const e=$('#ts');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',2600)}
@@ -844,7 +828,7 @@ const sheetH=`<img class="hmt-paper-bg" src="/paper.png" alt="" aria-hidden="tru
 const seatsH=G.P.map((q,i)=>{const w=W(i);return w=='me'?'':w=='t'?`<div class="topg">${pnl(q,i)}</div>`:`<div class="sideg sg-${w}">${pnl(q,i)}</div>`}).join('');
 const dscH=G.disc.length?G.disc.slice(-5).map(c=>`<div class="dp" style="transform:translate(${(c.id*7%7)-3}px,${(c.id*5%5)-2}px) rotate(${((c.id*5)%7)-3}deg)">${card(c,0,1)}</div>`).join(''):'<div class="slot"></div>';
 const shellKey=n+':'+(X[4]||'');
-if(tb.dataset.sk!==shellKey){tb.innerHTML=`<img class="hmt-table-bg hmt-bg-clean" src="/table.jpg" alt="" aria-hidden="true" draggable="false"><img class="hmt-table-bg hmt-bg-scene" src="/table_scene.jpg" alt="" aria-hidden="true" draggable="false">${window.HMT_PROPS_HTML}<div class="rm-sheet" aria-label="النقاط"></div><div class="inf"></div><div class="dk2"><div id="dsc"></div></div><div class="hmt-draw-dock" id="stk-dock"><span class="hmt-draw-num" id="stk-n"></span><div class="hmt-deck-stack" id="stk" role="button" aria-label="كومة السحب"><div class="hmt-deck-top"></div></div></div><div class="rm-seats"></div>${G.P.map((q,i)=>`<div class="mq mq-${W(i)}" data-mq="${i}"></div>`).join('')}`;tb.dataset.sk=shellKey;if(window.HMT_SYNC_SMOKE)window.HMT_SYNC_SMOKE()}
+if(tb.dataset.sk!==shellKey){tb.innerHTML=`<img class="hmt-table-bg" src="/table.jpg" alt="" aria-hidden="true" draggable="false">${window.HMT_PROPS_HTML}<div class="rm-sheet" aria-label="النقاط"></div><div class="inf"></div><div class="dk2"><div id="dsc"></div></div><div class="hmt-draw-dock" id="stk-dock"><span class="hmt-draw-num" id="stk-n"></span><div class="hmt-deck-stack" id="stk" role="button" aria-label="كومة السحب"><div class="hmt-deck-top"></div></div></div><div class="rm-seats"></div>${G.P.map((q,i)=>`<div class="mq mq-${W(i)}" data-mq="${i}"></div>`).join('')}`;tb.dataset.sk=shellKey}
 const shEl=tb.querySelector('.rm-sheet');if(shEl&&shEl.dataset.k!==sheetH){shEl.innerHTML=sheetH;shEl.dataset.k=sheetH}
 const infEl=tb.querySelector('.inf'),infT=`الهدف ${S.target} · المنعة ${req()}`;if(infEl&&infEl.textContent!==infT)infEl.textContent=infT;
 const stkEl=tb.querySelector('#stk'),stkN=tb.querySelector('#stk-n'),sLen=G.stock.length;

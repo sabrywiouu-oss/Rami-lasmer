@@ -109,7 +109,6 @@ const apply=()=>{
     else rootStyle.removeProperty('--hmt-cb-img');
     rootStyle.setProperty('--hmt-cb-border',cb.border);
   }
-  if(typeof window.HMT_SYNC_SMOKE==='function')window.HMT_SYNC_SMOKE();
 };
 // ترحيل الصورة القديمة (إذا كانت محفوظة في الملف الشخصي برك)
 try{if(P.avatar&&!localStorage.pic)shrinkImg(P.avatar,d=>{if(d)setPic(d)})}catch(_){}
