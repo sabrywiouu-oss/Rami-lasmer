@@ -676,10 +676,10 @@ function showRules(game) {
         <li><b>حساب النقاط:</b> الكارطة لأكثر أوراق (+1، التعادل 20–20 دون نقطة) · الديناري لأكثر أوراق ديناري بشرط <b>6 على الأقل</b> (+1، التعادل دون نقطة) · الحيّة صاحب 7 الديناري (+1) · البرميلة 3 سبعات أو سبعتان مع 3 ستّات (+1)، وإذا كان لكل لاعب سبعتان وستّتان فهي <b>باجي</b> دون نقطة.</li>
         <li><b>الفوز:</b> اللعب إلى <b>11 أو 21</b> حسب الاختيار، وأول من يصل يفوز.</li>
       </ul><button type="button" class="xg-act-btn" id="xg-rclose">رجوع</button>`
-    : `<h3>${I('book', 18)} قواعد Color Clash</h3><ul class="xg-rules-list">
+    : `<h3>${I('book', 18)} قواعد الأونو</h3><ul class="xg-rules-list">
         <li>ارمي ورقة من نفس اللون ولا نفس الرقم/الرمز فوق الطاولة، أو ورقة جوكر (تبديل لون / +4).</li>
-        <li>⊘ يقفّز الدور، ⇄ يعكس الاتجاه (يعمل قفّز في 2 لاعبين)، +2 و +4 يعطيو عقوبة للاعب الموالي.</li>
-        <li>كي تبقى عندك ورقتين أو ورقة، انزل على زر النداء قبل ما يقفشك صاحبك (+2 عقوبة).</li>
+        <li>⊘ يقفّز الدور، ⇄ يعكس الاتجاه (يعمل قفّز في 2 لاعبين)، +2 و +4 يعطيو عقوبة للسالب الموالي.</li>
+        <li>كي تبقى عندك ورقتين أو ورقة، انزل على <b>أونو!</b> قبل ما يقفشك صاحبك (+2 عقوبة).</li>
         <li>اللي يكمّل أوراقو أول واحد يربح نقاط أوراق البقية.</li>
       </ul><button type="button" class="xg-act-btn" id="xg-rclose">رجوع</button>`;
   const el = openSub(html);
@@ -688,7 +688,7 @@ function showRules(game) {
 
 function openCode(game) {
   const isChk = game === 'chkobba';
-  const label = isChk ? 'شكبة' : 'Color Clash';
+  const label = isChk ? 'شكبة' : 'أونو';
   const el = openSub(`
     <h3>${I('key', 18)} ادخل لغرفة ${label} بالكود</h3>
     <div class="xg-sec">
@@ -717,16 +717,15 @@ function openCode(game) {
   setTimeout(() => { try { jinp.focus(); } catch (_) {} }, 60);
 }
 
-function openSetup(game, focus, presetDiff) {
+function openSetup(game, focus) {
   const isChk = game === 'chkobba';
   const mode = focus === 'create' ? 'create' : focus === 'bot' ? 'bot' : 'all';
-  const validDiff = ['easy', 'med', 'hard'].includes(presetDiff) ? presetDiff : 'med';
   const title = isChk
     ? (mode === 'create' ? 'شكبة تونسية — إنشاء غرفة' : mode === 'bot' ? 'شكبة تونسية — ضد البوت' : 'شكبة تونسية — إعدادات اللعب')
-    : (mode === 'create' ? 'Color Clash — إنشاء غرفة' : mode === 'bot' ? 'Color Clash — ضد البوت' : 'Color Clash — إعدادات اللعب');
+    : (mode === 'create' ? 'أونو — إنشاء غرفة' : mode === 'bot' ? 'أونو — ضد البوت' : 'أونو — إعدادات اللعب');
   const cfg = isChk
-    ? { n: 2, target: 21, diff: validDiff }
-    : { n: 4, target: 200, stacking: true, diff: validDiff };
+    ? { n: 2, target: 21, diff: 'med' }
+    : { n: 4, target: 200, stacking: true, diff: 'med' };
   const draw = () => {
     const showBot = mode === 'bot' || mode === 'all';
     const showOnline = mode === 'create' || mode === 'all';
