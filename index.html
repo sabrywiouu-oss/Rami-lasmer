@@ -943,24 +943,37 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()})
 <style>
 body.ing #tb .mq{display:block!important;overflow:visible!important;width:auto!important;height:auto!important;right:auto!important;bottom:auto!important}
 body.ing #tb .mq-l{left:86px!important;top:56px!important;width:170px!important;height:186px!important}
-body.ing #tb .mq-t{left:calc(50% - 146px)!important;top:64px!important;width:140px!important;height:98px!important}
-body.ing #tb .mq-me{left:calc(50% + 6px)!important;top:64px!important;width:140px!important;height:98px!important}
+body.ing #tb .mq-t{left:calc(50% - 146px)!important;top:73px!important;width:140px!important;height:102px!important}
+body.ing #tb .mq-me{left:calc(50% + 6px)!important;top:73px!important;width:140px!important;height:102px!important}
 body.ing #tb .mq-r{left:calc(100% - 256px)!important;top:56px!important;width:170px!important;height:186px!important}
 body.ing #tb .mq .mg{position:absolute!important;display:flex!important;padding:0!important;transform:rotate(var(--fan,0deg))!important;transform-origin:center!important}
 body.ing #tb .mq .mg .cd{margin:0!important;transform:none!important}
 body.ing #tb .mq-t .mg,body.ing #tb .mq-me .mg{flex-direction:column!important}
-body.ing #tb .mq-t .mg .cd+.cd,body.ing #tb .mq-me .mg .cd+.cd{margin-top:-5.25em!important}
+body.ing #tb .mq-t .mg .cd+.cd,body.ing #tb .mq-me .mg .cd+.cd{margin-top:-4.8em!important}
 body.ing #tb .mq-l .mg,body.ing #tb .mq-r .mg{flex-direction:row!important}
 body.ing #tb .mq-l .mg .cd+.cd,body.ing #tb .mq-r .mg .cd+.cd{margin-left:-3.25em!important}
 body.ing #tb .mq-l{--fan:-35deg}body.ing #tb .mq-r{--fan:35deg}
-body.ing #tb .dk2{top:54%!important}
+body.ing #tb .dk2{top:57%!important}
 body.ing #tb #stk-dock{top:auto!important;bottom:14px!important;right:12px!important;left:auto!important}
+body.ing #tb .mq-l{left:132px!important;top:50px!important;width:112px!important;height:210px!important}
+body.ing #tb .mq-r{left:calc(100% - 242px)!important;top:54px!important;width:112px!important;height:210px!important}
+body.ing #tb .mq-t{left:calc(50% - 150px)!important;top:73px!important;width:300px!important;height:96px!important}
+body.ing #tb .mq-me{left:calc(50% - 165px)!important;top:178px!important;width:330px!important;height:70px!important}
+body.ing #tb .mq-me .mg{flex-direction:row!important}
+body.ing #tb .mq-me .mg .cd+.cd{margin-top:0!important;margin-left:-3.25em!important}
+body.ing #tb .dk2{top:56%!important}
+body.ing .ab{left:auto!important;right:6px!important;top:4px!important;bottom:auto!important;transform:none!important;display:grid!important;grid-template-columns:repeat(3,auto)!important;max-width:none!important}
 </style>
 <script>
-/* أعمدة للفوق ومتاعي، مراوح مايلة لليسار واليمين: أكبر مقاس يدخل بلا ما يركبو */
-function fitMq(){document.querySelectorAll('.mq').forEach(q=>{const gs=[...q.querySelectorAll('.mg')],W=q.clientWidth,H=q.clientHeight;if(!gs.length||!H)return;const a=q.matches('.mq-l,.mq-r')?35*Math.PI/180:0,c=Math.cos(a),s=Math.sin(a);
-for(let u=8.2;u>=3;u-=.2){let x=0,y=0,row=0;const pos=gs.map(g=>{g.style.setProperty('--u',u.toFixed(1)+'px','important');const w=g.offsetWidth,h=g.offsetHeight,bw=w*c+h*s,bh=w*s+h*c;if(x&&x+bw>W){x=0;y+=row+4;row=0}const p=[g,x+(bw-w)/2,y+(bh-h)/2,bw];x+=bw+6;row=Math.max(row,bh);return p});
-if((y+row<=H&&pos.every(p=>p[3]<=W))||u<3.2){pos.forEach(([g,l,t])=>{g.style.left=l+'px';g.style.top=t+'px'});break}}})}
+/* كل لاعب تراكيبو قدامو: مراوح متوازية على الجنب، أعمدة للفوقاني، ومتاعي يمين ويسار */
+function fitMq(){document.querySelectorAll('.mq').forEach(q=>{const gs=[...q.querySelectorAll('.mg')],W=q.clientWidth,H=q.clientHeight;if(!gs.length||!H)return;
+const side=q.matches('.mq-l,.mq-r'),me=q.matches('.mq-me'),a=35*Math.PI/180,c=Math.cos(a),n=Math.sin(a),gap=33;
+for(let u=8.2;u>=3;u-=.2){gs.forEach(g=>g.style.setProperty('--u',u.toFixed(1)+'px','important'));
+const d=gs.map(g=>({g,w:g.offsetWidth,h:g.offsetHeight}));let pos=[],ok=true;
+if(side){let x=0,y=0,cw=0;for(const m of d){const bw=m.w*c+m.h*n,bh=m.w*n+m.h*c;if(pos.length&&y+bh>H){x+=cw+3;y=0;cw=0}pos.push([m.g,x+(bw-m.w)/2,y+(bh-m.h)/2]);if(x+bw>W||bh>H)ok=false;cw=Math.max(cw,bw);y+=(m.h+1)/c}}
+else if(me){let L=W/2-gap,R=W/2+gap;d.forEach((m,k)=>{if(k%2){pos.push([m.g,R,0]);R+=m.w+5}else{L-=m.w;pos.push([m.g,L,0]);L-=5}if(m.h>H)ok=false});ok=ok&&L+5>=0&&R-5<=W}
+else{const t=d.reduce((s,m)=>s+m.w+6,-6);let x=(W-t)/2;for(const m of d){pos.push([m.g,x,0]);x+=m.w+6;if(m.h>H)ok=false}ok=ok&&t<=W}
+if(ok||u<3.2){pos.forEach(([g,l,t])=>{g.style.left=l+'px';g.style.top=t+'px'});break}}})}
 addEventListener('resize',()=>requestAnimationFrame(fitMq));
 </script>
 </body></html>
