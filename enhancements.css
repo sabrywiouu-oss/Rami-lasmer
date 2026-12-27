@@ -2862,3 +2862,13 @@ html body #home .hm-stats.card{
   html body #home .hm-season-btn,
   .hm-nt{transition:none!important}
 }
+
+/* v26: توزيع كيف التصويرة — وراق أكبر، تراكيبي على الجنب اليمين */
+body.ing #tb .mq-t{left:calc(22% + 80px)!important;right:calc(22% + 80px)!important;top:42px!important;height:108px!important}
+body.ing #tb .n3 .mq-l,body.ing #tb.n3 .mq-l,body.ing #tb.n4 .mq-l{left:76px!important;width:22%!important;top:44px!important;bottom:100px!important}
+body.ing #tb.n3 .mq-r,body.ing #tb.n4 .mq-r{right:76px!important;width:22%!important;top:44px!important;bottom:calc(100% - 178px)!important}
+body.ing #tb .mq-me{left:auto!important;right:70px!important;width:calc(28% - 70px)!important;top:180px!important;bottom:104px!important;height:auto!important}
+body.ing #tb.n2 .mq-me{width:24%!important}
+body.ing #tb .mq-me .mg{flex-direction:row!important}
+body.ing #tb .mq-me .mg .cd+.cd{margin-top:0!important;margin-left:-3.25em!important}
+body.ing #tb .dk2{top:50%!important}

@@ -6,7 +6,7 @@
 <title>حومتنا</title>
 <meta name="claude:search" content="لعبة رامي تونسي (Rummy) بتصميم كريسماس فاخر (أحمر غامق، أخضر صنوبر، ذهبي) لحومتنا. تتلعب في غرفة بكود 4 أرقام مع صحابك. منعة، فرشة، زلعة، تفضيل جوكر، تتلعب بالطول والعرض.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Orbitron:wght@800&family=Cinzel:wght@800&family=Pacifico&family=Bungee&family=Righteous&display=swap">
-<link rel="stylesheet" href="/enhancements.css?v=25">
+<link rel="stylesheet" href="/enhancements.css?v=26">
 <link rel="stylesheet" href="/games-ui.css?v=9">
 <script>
 window.RLI=((n,s=18)=>{const P={
@@ -913,13 +913,13 @@ function fitMq(){
   const zones=[...document.querySelectorAll('.mq')];
   const cardWEm=5,cardHEm=7.5,colStepYEm=2.25,fanStepXEm=1.75;
   const colGapX=12,colGapY=4,fanGapX=4,fanGapY=4,padX=2,padY=2;
-  const baseTableU=Math.max(4.4,Math.min(10.5,(innerWidth*0.047)/cardWEm));
+  const baseTableU=Math.max(4.4,Math.min(10.5,(innerWidth*0.052)/cardWEm));
   zones.forEach(q=>{
     const gs=[...q.querySelectorAll('.mg')];
     if(!gs.length)return;
     const cw=q.clientWidth,ch=q.clientHeight;
     if(cw<12||ch<12)return;
-    const vert=q.classList.contains('mq-l')||q.classList.contains('mq-r');
+    const vert=q.classList.contains('mq-l')||q.classList.contains('mq-r')||q.classList.contains('mq-me');
     const items=gs.map(g=>{
       const len=Math.max(1,g.querySelectorAll('.cd').length||g.children.length||3);
       const base=parseFloat(g.dataset.base||'0')||0;
