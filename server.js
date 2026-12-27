@@ -4,16 +4,19 @@ const EX={'enhancements.js':'text/javascript; charset=utf-8','leaderboard.js':'t
 // index.html ما يتبدلش: السيرفر يركّب update.js في بلاصة الميزاجور القديم وقت البعثان
 const page=()=>{const h=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script>\s*if\('serviceWorker' in navigator[\s\S]*?<\/script>/,'<script src="/update.js"></script>'),k=h.lastIndexOf('</body>');
 return Buffer.from(h.slice(0,k)+'<script>'+fs.readFileSync(path.join(root,'app.js'),'utf8')+'</script>'+h.slice(k))};
+const CHK_CARD_DIR=path.join(root,'public','chkobba-cards');
+const CHK_CARD_RE=/^\/chkobba-cards\/(clubs|diamonds|hearts|spades)-([1-7]|Q|J|K)\.webp$/;
 const UNUSED=/^((jack|queen|king)_of_[a-z]+|ace_of_spades2)\.png$/;
-const read=n=>n=='/'?page():fs.readFileSync(path.join(root,n));
-const NAMES=()=>['/','/update.js','/manifest.json','/enhancements.js','/enhancements.css','/games-ui.js','/games-ui.css','/leaderboard.js','/supabase-config.js',...['/bg.jpg','/xmas_bg.jpg','/xmas_login.jpg','/uno_back.jpg','/table-new.webp','/music.mp3'].filter(f=>fs.existsSync(path.join(root,f.slice(1)))),...fs.readdirSync(root).filter(f=>(f.endsWith('.png')&&!UNUSED.test(f))||/^(avatar|cardback)_[a-z]+\.jpg$|^bot_[a-z]+\.webp$|^((dinari|coeur|spada|trifla)_([1-9]|10)|chk_back)\.jpg$/.test(f)).map(f=>'/'+f)];
+const read=n=>n=='/'?page():CHK_CARD_RE.test(n)?fs.readFileSync(path.join(root,'public',n.slice(1))):fs.readFileSync(path.join(root,n));
+const chkNames=()=>{try{return fs.readdirSync(CHK_CARD_DIR).filter(f=>CHK_CARD_RE.test('/chkobba-cards/'+f)).sort().map(f=>'/chkobba-cards/'+f)}catch(_){return []}};
+const NAMES=()=>['/','/update.js','/manifest.json','/enhancements.js','/enhancements.css','/games-ui.js','/games-ui.css','/leaderboard.js','/supabase-config.js',...['/bg.jpg','/xmas_bg.jpg','/xmas_login.jpg','/uno_back.jpg','/table-new.webp','/music.mp3'].filter(f=>fs.existsSync(path.join(root,f.slice(1)))),...chkNames(),...fs.readdirSync(root).filter(f=>(f.endsWith('.png')&&!UNUSED.test(f))||/^(avatar|cardback)_[a-z]+\.jpg$|^bot_[a-z]+\.webp$|^((dinari|coeur|spada|trifla)_([1-9]|10)|chk_back)\.jpg$/.test(f)).map(f=>'/'+f)];
 function list(){const files={},sizes={};
 for(const n of NAMES()){const b=read(n);files[n]=crypto.createHash('md5').update(b).digest('hex');sizes[n]=b.length}
 return JSON.stringify({files,sizes})}
 // list() يقرا و يحسب md5 لكل الصور: نخزّنوه و نعاودوه كان وقت يتبدّل ملف (حسب تاريخ التعديل)
 let lc={k:'',v:''};
 const mt=f=>{try{return fs.statSync(path.join(root,f)).mtimeMs}catch(e){return 0}};
-const listCached=()=>{const k=NAMES().map(n=>n=='/'?mt('index.html')+':'+mt('app.js'):mt(n.slice(1))).join(',');if(lc.k!==k)lc={k,v:list()};return lc.v};
+const listCached=()=>{const k=NAMES().map(n=>n=='/'?mt('index.html')+':'+mt('app.js'):CHK_CARD_RE.test(n)?mt('public'+n):mt(n.slice(1))).join(',');if(lc.k!==k)lc={k,v:list()};return lc.v};
 // اللعبة كان في الـ APK: المتصفح يشوف صفحة التحميل
 const inApp=ua=>/LasmerAPK|; wv\)/.test(ua)&&!/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Bytedance|Snapchat/i.test(ua);
 const REPO=/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(process.env.RENDER_GIT_REPO_SLUG||'')?process.env.RENDER_GIT_REPO_SLUG:'sabrywiouu-oss/Rami-lasmer';
@@ -211,6 +214,7 @@ if(f=='/ready')return send('application/json; charset=utf-8',JSON.stringify({sta
 if(f=='/apk-version'){fetchApkVersion().then(v=>send('application/json; charset=utf-8',JSON.stringify(v))).catch(()=>send('application/json; charset=utf-8',JSON.stringify({error:'unavailable',build:0,size:0,url:APK}),502));return}
 if(f=='/files.json')return send(EX['files.json'],listCached());
 if(f=='/'||f=='/index.html')return send(MT['.html'],inApp(q.headers['user-agent']||'')?page():DL);
+if(CHK_CARD_RE.test(f)){const cf=path.join(root,'public',f.slice(1));if(!cf.startsWith(CHK_CARD_DIR+path.sep))return r.writeHead(404).end();return send(MT['.webp'],fs.readFileSync(cf))}
 f=path.join(root,f);const type=EX[path.relative(root,f)]||MT[path.extname(f)];if(!f.startsWith(root+path.sep)||!type)return r.writeHead(404).end();
 send(type,fs.readFileSync(f))}catch(e){r.writeHead(404,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}).end('Not found')}});
 const tx=(w,m)=>w&&w.readyState==1&&w.send(JSON.stringify(m));

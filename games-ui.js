@@ -6,52 +6,30 @@
 // ====== أماكن صور الكوارط (كي تبعث التصاور نحطوهم هنا مباشرة بلا ما نبدّلو حتى منطق!) ======
 // Chkobba keys: 'dinari_1'..'dinari_10', 'coeur_1'..'coeur_10', 'spada_1'..'spada_10', 'trifla_1'..'trifla_10', 'back'
 // افتراضياً نربطوها مباشرة بكوارط اللعبة الموجودة أصلاً (بلا ما نعاودو نرفعو نفس التصاور!)
-// ترتيب الشكبة التونسية: Dame(Q)=8، Valet(J)=9، Roi(K)=10
+// ترتيب الشكبة التونسية: الآس=1، 2..7 برقمها، المجيرة(Q)=8، الكوال(J)=9، الراي(K)=10
+const CHK_FILE_SUIT = { dinari: 'diamonds', coeur: 'hearts', spada: 'spades', trifla: 'clubs' };
+const CHK_FILE_RANK = r => (r === 8 ? 'Q' : r === 9 ? 'J' : r === 10 ? 'K' : String(r));
 const CHK_DEFAULT_IMG = (() => {
-  const m = { back: '/cardback_emerald.jpg' };
-  const sMap = { dinari: 'diamonds', coeur: 'hearts', spada: 'spades', trifla: 'clubs' };
-  for (const [k, s] of Object.entries(sMap)) {
-    m[`${k}_1`] = `/ace_of_${s}.png`;
-    for (let r = 2; r <= 7; r++) m[`${k}_${r}`] = `/${r}_of_${s}.png`;
-    m[`${k}_8`] = `/queen_of_${s}2.png`;
-    m[`${k}_9`] = `/jack_of_${s}2.png`;
-    m[`${k}_10`] = `/king_of_${s}2.png`;
+  const m = { back: '' };
+  for (const [k, s] of Object.entries(CHK_FILE_SUIT)) {
+    for (let r = 1; r <= 10; r++) m[`${k}_${r}`] = `/chkobba-cards/${s}-${CHK_FILE_RANK(r)}.webp`;
   }
   return m;
 })();
+const CHK_CARD_URLS = Object.keys(CHK_DEFAULT_IMG).filter(k => k !== 'back').map(k => CHK_DEFAULT_IMG[k]);
 window.CHK_CARD_IMG = Object.assign({}, CHK_DEFAULT_IMG, window.CHK_CARD_IMG || {});
+// تحميل مسبق لصور أوراق الشكبة (40 صورة WebP خفيفة) دون التأثير على الرامي أو الأونو
+let chkPreloaded = false;
+function preloadChkCards() {
+  if (chkPreloaded) return;
+  chkPreloaded = true;
+  CHK_CARD_URLS.forEach(url => {
+    try { const im = new Image(); im.decoding = 'async'; im.src = url; } catch (_) {}
+  });
+}
+window.HMT_PRELOAD_CHK = preloadChkCards;
 // UNO keys: 'red_0'..'red_9', 'red_skip', 'red_reverse', 'red_draw2', ..., 'wild', 'wild4', 'back'
 window.UNO_CARD_IMG = Object.assign({ back: '/uno_back.jpg' }, window.UNO_CARD_IMG || {});
-// اكتشاف تلقائي لكوارط شكبة مخصّصة إذا ترفعت في الميزاجور (تعوّض الافتراضي طول)
-(() => {
-  const applyManifest = map => {
-    if (!map || typeof map !== 'object') return false;
-    let changed = false;
-    for (const p of Object.keys(map)) {
-      const m = /^\/((dinari|coeur|spada|trifla)_([1-9]|10)|chk_back)\.(png|jpg)$/.exec(p);
-      if (!m) continue;
-      const key = m[1] === 'chk_back' ? 'back' : m[1];
-      if (window.CHK_CARD_IMG[key] !== p) { window.CHK_CARD_IMG[key] = p; changed = true; }
-    }
-    if (changed && typeof active !== 'undefined' && active && active.game === 'chkobba' && typeof renderBoard === 'function') {
-      try { renderBoard(); } catch (_) {}
-    }
-    return changed;
-  };
-  const fromNet = () => fetch('/files.json?t=' + Date.now(), { cache: 'no-store' })
-    .then(r => r.ok ? r.json() : null)
-    .then(j => { if (j && j.files) applyManifest(j.files); })
-    .catch(() => {});
-  if ('caches' in window) {
-    caches.open('rami')
-      .then(c => c.match('/__files'))
-      .then(r => r ? r.json() : null)
-      .then(m => { if (m) applyManifest(m); else fromNet(); })
-      .catch(fromNet);
-  } else {
-    fromNet();
-  }
-})();
 
 const say = m => { try { if (typeof toast === 'function') toast(m); } catch (_) {} };
 const I = (n, s = 16) => (window.RLI ? window.RLI(n, s) : '');
@@ -93,16 +71,16 @@ const CHK_SUIT_META = {
   trifla: { label: 'تريفل', col: '#0f5132', svg: '<circle cx="50" cy="30" r="18" fill="#14532d"/><circle cx="31" cy="56" r="18" fill="#14532d"/><circle cx="69" cy="56" r="18" fill="#14532d"/><path d="M44 52L36 86h28l-8-34z" fill="#14532d"/>' },
 };
 const CHK_RANK_LBL = r => ({ 8: '8', 9: '9', 10: '10' }[r] || String(r));
-const CHK_FACE_LBL = r => ({ 8: 'قاز', 9: 'موصّي', 10: 'رُوَي' }[r] || '');
+const CHK_FACE_LBL = r => ({ 8: 'مجيرة', 9: 'كوال', 10: 'راي' }[r] || '');
 
 function chkCardHtml(card) {
   if (!card) {
-    const bk = window.CHK_CARD_IMG.back;
-    if (bk) return `<img src="${esc(bk)}" alt="ظهر الورقة">`;
+    const bk = (window.HMT_CARD_BACK_URL && window.HMT_CARD_BACK_URL()) || window.CHK_CARD_IMG.back;
+    if (bk) return `<img src="${esc(bk)}" alt="ظهر الورقة" decoding="async" draggable="false">`;
     return `<svg viewBox="0 0 64 92" aria-hidden="true"><rect width="64" height="92" rx="8" fill="#0f3d2b"/><rect x="4" y="4" width="56" height="84" rx="6" fill="none" stroke="#f3d58a" stroke-width="2"/><path d="M12 16l40 60M52 16L12 76M32 10v72M10 46h44" stroke="#d9ab55" stroke-opacity=".35" stroke-width="1.5"/><circle cx="32" cy="46" r="12" fill="#8c1b2d" stroke="#ffe7a8" stroke-width="2"/><path d="M32 38l3 6 6 1-4.5 4 1.2 6-5.7-3-5.7 3 1.2-6L23 45l6-1z" fill="#ffe7a8"/></svg>`;
   }
   const key = `${card.s}_${card.r}`;
-  if (window.CHK_CARD_IMG[key]) return `<img src="${esc(window.CHK_CARD_IMG[key])}" alt="${esc(key)}">`;
+  if (window.CHK_CARD_IMG[key]) return `<img src="${esc(window.CHK_CARD_IMG[key])}" alt="${esc(key)}" decoding="async" draggable="false">`;
   const m = CHK_SUIT_META[card.s] || CHK_SUIT_META.dinari;
   const sub = CHK_FACE_LBL(card.r);
   return `<svg viewBox="0 0 64 92" aria-hidden="true">
@@ -295,16 +273,51 @@ function chkCaptures(card, table) {
   dfs(0, 0, []);
   return out;
 }
-function chkLocalDeal(st) {
+function chkLocalDeal(st, firstDeal) {
   for (let k = 0; k < 3; k++) {
     for (let i = 0; i < st.n; i++) {
-      if (st.deck.length > 0) st.hands[i].push(st.deck.shift());
+      if (st.hands[i].length < 3 && st.deck.length > 0) st.hands[i].push(st.deck.shift());
     }
   }
+  if (firstDeal) {
+    while (st.table.length < 4 && st.deck.length > 0) st.table.push(st.deck.shift());
+  }
+}
+function chkStartCut(st) {
+  st.phase = 'cut';
+  st.cutCard = st.deck.length > 0 ? st.deck.pop() : null;
+  st.cutChoice = null;
+  st.turn = st.cutter;
+}
+function chkLocalCut(st, seat, choice) {
+  if (st.phase !== 'cut' || seat !== st.cutter) return false;
+  if (choice !== 'keep' && choice !== 'table') return false;
+  const card = st.cutCard;
+  if (card) {
+    if (choice === 'keep') st.hands[st.cutter].push(card);
+    else st.table.push(card);
+  }
+  st.cutCard = null;
+  st.cutChoice = choice;
+  st.phase = 'play';
+  chkLocalDeal(st, true);
+  st.turn = st.cutter;
+  st.lastPlay = { seat: st.cutter, action: 'cut', choice, card: choice === 'table' ? card : null };
+  return true;
+}
+function chkPickCut(card) {
+  if (!card) return 'table';
+  if (card.s === 'dinari' && card.r === 7) return 'keep';
+  if (card.r === 7) return 'keep';
+  if (card.s === 'dinari' && card.r >= 5) return 'keep';
+  if (card.r === 6) return 'keep';
+  return 'table';
 }
 function chkLocalNew(cfg) {
   const deck = shuffle(CHK_SUITS.flatMap((s, si) => Array.from({ length: 10 }, (_, r) => ({ id: si * 10 + r + 1, s, r: r + 1 }))));
   const n = cfg.n;
+  const dealer = n - 1;
+  const cutter = (dealer + 1) % n;
   const bots = window.HMT_PICK_BOTS ? window.HMT_PICK_BOTS(n - 1) : [];
   const players = [
     { name: myName(), av: '', seat: 0, team: 0, online: true },
@@ -314,13 +327,14 @@ function chkLocalNew(cfg) {
     })
   ];
   const st = {
-    game: 'chkobba', target: cfg.target, n, teams: n === 4 ? 2 : n, diff: cfg.diff || 'med',
+    game: 'chkobba', target: cfg.target === 11 ? 11 : 21, n, teams: n === 4 ? 2 : n, diff: cfg.diff || 'med',
     deck, table: [], hands: Array.from({ length: n }, () => []), captured: Array.from({ length: n }, () => []),
     chkobbas: Array.from({ length: n }, () => 0), scores: Array.from({ length: n === 4 ? 2 : n }, () => 0),
     players,
-    dealer: 0, turn: 1 % n, lastCapturer: -1, round: 1, over: false, roundOver: false, lastPlay: null, summary: null, winnerTeam: -1,
+    dealer, cutter, phase: 'cut', cutCard: null, cutChoice: null, turn: cutter,
+    lastCapturer: -1, round: 1, over: false, roundOver: false, lastPlay: null, summary: null, winnerTeam: -1,
   };
-  chkLocalDeal(st);
+  chkStartCut(st);
   return st;
 }
 function chkLocalScore(st) {
@@ -338,13 +352,20 @@ function chkLocalScore(st) {
     sixes: groups.map(g => g.filter(c => c.r === 6).length),
     haya: groups.map(g => g.some(c => c.s === 'dinari' && c.r === 7)),
     chkobbas: chkPts,
+    bermilaBaji: false,
     awards: { cards: -1, dinari: -1, haya: -1, bermila: -1 },
   };
   const win = arr => { const mx = Math.max(...arr), ids = arr.map((v, i) => v === mx ? i : -1).filter(i => i >= 0); return ids.length === 1 ? ids[0] : -1; };
+  // الكارطة: الأكثر أوراق (التعادل 20-20 دون نقطة)
   const wc = win(detail.cards); if (wc >= 0) { delta[wc]++; detail.awards.cards = wc; }
-  const wd = win(detail.dinari); if (wd >= 0) { delta[wd]++; detail.awards.dinari = wd; }
+  // الديناري: الأكثر بشرط 6 على الأقل (التعادل دون نقطة)
+  const wd = win(detail.dinari); if (wd >= 0 && detail.dinari[wd] >= 6) { delta[wd]++; detail.awards.dinari = wd; }
+  // الحيّة: صاحب 7 ديناري
   const wh = detail.haya.findIndex(Boolean); if (wh >= 0) { delta[wh]++; detail.awards.haya = wh; }
-  let wb = win(detail.sevens); if (wb < 0) wb = win(detail.sixes); if (wb >= 0) { delta[wb]++; detail.awards.bermila = wb; }
+  // البرميلة: 3 سبعات، أو سبعتان مع 3 ستّات (إذا لكل لاعب سبعتان وستّتان = باجي)
+  const bw = detail.sevens.map((sv, i) => (sv >= 3 || (sv === 2 && detail.sixes[i] >= 3) ? i : -1)).filter(i => i >= 0);
+  if (bw.length === 1) { delta[bw[0]]++; detail.awards.bermila = bw[0]; }
+  else detail.bermilaBaji = true;
   for (let t = 0; t < tCount; t++) st.scores[t] += delta[t];
   detail.delta = delta; detail.totals = st.scores.slice();
   st.summary = detail; st.roundOver = true;
@@ -352,12 +373,24 @@ function chkLocalScore(st) {
   if (mx >= st.target && ls.length === 1) { st.over = true; st.winnerTeam = ls[0]; }
 }
 function chkLocalPlay(st, seat, cardId, capIds) {
+  if (st.phase === 'cut' || st.roundOver || st.over || seat !== st.turn) return false;
   const hand = st.hands[seat], idx = hand.findIndex(c => c.id === cardId);
   if (idx < 0) return false;
-  const card = hand.splice(idx, 1)[0];
+  const card = hand[idx];
+  const legal = chkCaptures(card, st.table);
+  let chosen = null;
+  if (legal.length) {
+    if (Array.isArray(capIds) && capIds.length) {
+      const want = capIds.slice().sort((a, b) => a - b).join(',');
+      chosen = legal.find(s => s.slice().sort((a, b) => a - b).join(',') === want) || legal[0];
+    } else {
+      chosen = legal[0];
+    }
+  }
+  hand.splice(idx, 1);
   let got = false, cap = [];
-  if (capIds && capIds.length) {
-    const s = new Set(capIds);
+  if (chosen && chosen.length) {
+    const s = new Set(chosen);
     cap = st.table.filter(c => s.has(c.id));
     st.table = st.table.filter(c => !s.has(c.id));
     st.captured[seat].push(card, ...cap);
@@ -371,23 +404,50 @@ function chkLocalPlay(st, seat, cardId, capIds) {
   st.lastPlay = { seat, card, captured: cap, chkobba: got };
   st.turn = (st.turn + 1) % st.n;
   if (st.hands.every(h => h.length === 0)) {
-    if (st.deck.length > 0) chkLocalDeal(st);
+    if (st.deck.length > 0) chkLocalDeal(st, false);
     else chkLocalScore(st);
   }
   return true;
 }
+function chkLocalTeamDinari(st, seat) {
+  const t = st.n === 4 ? seat % 2 : seat;
+  let cnt = 0;
+  for (let i = 0; i < st.n; i++) {
+    if ((st.n === 4 ? i % 2 : i) !== t) continue;
+    for (const c of st.captured[i]) if (c.s === 'dinari') cnt++;
+  }
+  return cnt;
+}
 function chkBotStep(st) {
+  if (st.phase === 'cut') {
+    const choice = st.diff === 'easy' ? (Math.random() < 0.5 ? 'keep' : 'table') : chkPickCut(st.cutCard);
+    chkLocalCut(st, st.cutter, choice);
+    flash(`${st.players[st.cutter].name}: ${choice === 'keep' ? 'احتفظ بالقصّة' : 'رمى القصّة على الطاولة'}`);
+    return;
+  }
   const seat = st.turn, hand = st.hands[seat];
   if (!hand.length) return;
+  const myDin = chkLocalTeamDinari(st, seat);
+  const needDin = myDin < 6;
+  const anyLeftAfter = st.deck.length > 0 || st.hands.some((h, i) => (i === seat ? h.length > 1 : h.length > 0));
   const opts = [];
   for (const c of hand) {
     for (const sub of chkCaptures(c, st.table)) {
-      const taken = [c, ...st.table.filter(t => sub.includes(t.id))];
-      const clears = st.table.length === sub.length ? 30 : 0;
-      const haya = taken.some(x => x.s === 'dinari' && x.r === 7) ? 20 : 0;
-      const din = taken.filter(x => x.s === 'dinari').length * 3;
-      const sev = taken.filter(x => x.r === 7).length * 5;
-      opts.push({ c, sub, sc: clears + haya + din + sev + sub.length });
+      const idSet = new Set(sub);
+      const taken = [c, ...st.table.filter(t => idSet.has(t.id))];
+      const rem = st.table.filter(t => !idSet.has(t.id));
+      const remSum = rem.reduce((a, x) => a + x.r, 0);
+      const clears = rem.length === 0 && anyLeftAfter ? (st.diff === 'hard' ? 160 : 30) : 0;
+      const haya = taken.some(x => x.s === 'dinari' && x.r === 7) ? (st.diff === 'hard' ? 1000 : 20) : 0;
+      const sev = taken.filter(x => x.r === 7).length * (st.diff === 'hard' ? 120 : 5);
+      const dinTaken = taken.filter(x => x.s === 'dinari').length;
+      const din = st.diff === 'hard'
+        ? dinTaken * (needDin ? 45 : 20) + (needDin && dinTaken > 0 && myDin + dinTaken >= 6 ? 80 : 0)
+        : dinTaken * 3;
+      const six = st.diff === 'hard' ? taken.filter(x => x.r === 6).length * 25 : 0;
+      const leavePenalty = st.diff === 'hard' && rem.length > 0 && remSum <= 10 ? -90 : 0;
+      const sc = clears + haya + din + sev + six + taken.length * (st.diff === 'hard' ? 6 : 1) + leavePenalty;
+      opts.push({ c, sub, sc });
     }
   }
   if (opts.length) {
@@ -398,9 +458,21 @@ function chkBotStep(st) {
       opts.sort((a, b) => b.sc - a.sc);
       chkLocalPlay(st, seat, opts[0].c.id, opts[0].sub);
     }
+  } else if (st.diff === 'hard') {
+    const tableSum = st.table.reduce((a, x) => a + x.r, 0);
+    const ranked = hand.slice().map(c => {
+      const sc = (c.s === 'dinari' && c.r === 7 ? -1000 : 0)
+        + (c.r === 7 ? -180 : 0)
+        + (c.s === 'dinari' ? (needDin ? -110 : -60) : 0)
+        + (c.r === 6 ? -25 : 0)
+        + (tableSum + c.r <= 10 ? -120 : 0)
+        - c.r;
+      return { c, sc };
+    }).sort((a, b) => b.sc - a.sc);
+    chkLocalPlay(st, seat, ranked[0].c.id, []);
   } else {
-    const pick = st.diff === 'hard'
-      ? hand.slice().sort((a, b) => (a.r === 7 ? 100 : a.s === 'dinari' ? 20 + a.r : a.r) - (b.r === 7 ? 100 : b.s === 'dinari' ? 20 + b.r : b.r))[0]
+    const pick = st.diff === 'med'
+      ? hand.slice().sort((a, b) => (a.r === 7 ? 100 : a.r) - (b.r === 7 ? 100 : b.r))[0]
       : hand[0];
     chkLocalPlay(st, seat, pick.id, []);
   }
@@ -595,11 +667,14 @@ function recordResultOnce(st) {
 
 function showRules(game) {
   const html = game === 'chkobba'
-    ? `<h3>${I('book', 18)} قواعد الشكبة</h3><ul class="xg-rules-list">
-        <li>الكل 40 ورقة (ديناري، كور، سبادة، تريفل) من 1 إلى 10.</li>
-        <li>في دورك: إذا فمّا ورقة في الطاولة بنفس الرقم لازمك تهزّها، وإلا تنجم تهز مجموع أوراق يساوي رقم ورقتك، وإلا ترمي ورقة.</li>
-        <li>إذا نظّفت الطاولة الكل تعمل <b>شكبة</b> (+1 نقطة).</li>
-        <li>نهاية الطرح: الكرطة (الأكثر أوراق +1)، الديناري (+1)، السبعة الحية 7 ديناري (+1)، البرميلة أكثر سبعات (+1).</li>
+    ? `<h3>${I('book', 18)} قواعد الشكبة التونسية</h3><ul class="xg-rules-list">
+        <li><b>الأوراق (40):</b> 4 ألوان (ديناري، كور، سبادة، تريفل) × 10. القيم: الآس = 1، من 2 إلى 7 برقمها، المجيرة (Q) = 8، الكوال (J) = 9، الراي (K) = 10.</li>
+        <li><b>القصّ والبداية:</b> قبل التوزيع يقصّ اللاعب ويرى ورقة: إمّا يحتفظ بها في يده أو يرميها على الطاولة. توزّع 3 أوراق لكل لاعب و4 أوراق على الطاولة (القصّة محسوبة ضمنها).</li>
+        <li><b>التوزيع المستمر:</b> عند فراغ الأيدي توزّع 3 أوراق لكل لاعب دون أوراق جديدة على الطاولة، حتى تنتهي الكومة. القصّ بالتداول كل جولة.</li>
+        <li><b>الأخذ:</b> في دورك تلعب ورقة واحدة فتأخذ ورقة بنفس القيمة أو أوراقًا مجموعها يساوي قيمتها. إذا وُجدت ورقة بنفس القيمة فأخذها <b>إجباري</b> قبل المجموع. إذا لم تأخذ شيئًا تبقى ورقتك على الطاولة، وآخر من أخذ يأخذ الباقي نهاية الجولة.</li>
+        <li><b>الشكبة:</b> إفراغ الطاولة = +1 نقطة. لا تُحسب الشكبة بآخر ورقة في الكومة.</li>
+        <li><b>حساب النقاط:</b> الكارطة لأكثر أوراق (+1، التعادل 20–20 دون نقطة) · الديناري لأكثر أوراق ديناري بشرط <b>6 على الأقل</b> (+1، التعادل دون نقطة) · الحيّة صاحب 7 الديناري (+1) · البرميلة 3 سبعات أو سبعتان مع 3 ستّات (+1)، وإذا كان لكل لاعب سبعتان وستّتان فهي <b>باجي</b> دون نقطة.</li>
+        <li><b>الفوز:</b> اللعب إلى <b>11 أو 21</b> حسب الاختيار، وأول من يصل يفوز.</li>
       </ul><button type="button" class="xg-act-btn" id="xg-rclose">رجوع</button>`
     : `<h3>${I('book', 18)} قواعد الأونو</h3><ul class="xg-rules-list">
         <li>ارمي ورقة من نفس اللون ولا نفس الرقم/الرمز فوق الطاولة، أو ورقة جوكر (تبديل لون / +4).</li>
@@ -665,7 +740,7 @@ function openSetup(game, focus) {
       <div class="xg-sec">
         <h4>${isChk ? 'نقاط الفوز' : 'نظام الفوز'}</h4>
         <div class="xg-row">
-          ${(isChk ? [11, 21, 31] : [1, 200, 500]).map(v => `<button type="button" class="xg-chip ${cfg.target === v ? 'on' : ''}" data-t="${v}">${v === 1 ? 'طرح سريع' : v + ' نقطة'}</button>`).join('')}
+          ${(isChk ? [11, 21] : [1, 200, 500]).map(v => `<button type="button" class="xg-chip ${cfg.target === v ? 'on' : ''}" data-t="${v}">${v === 1 ? 'طرح سريع' : v + ' نقطة'}</button>`).join('')}
         </div>
       </div>
       ${isChk ? '' : `<div class="xg-sec">
@@ -726,16 +801,19 @@ function openSetup(game, focus) {
 
 function startLocal(game, cfg) {
   closeAll();
+  if (game === 'chkobba') preloadChkCards();
   recordedSig = '';
   const st = game === 'chkobba' ? chkLocalNew(cfg) : unoLocalNew(cfg);
   active = { game, online: false, st, selCard: null, remMs: 0 };
   mountBoard();
   renderBoard();
-  scheduleBot();
+  if (game === 'chkobba' && st.phase === 'cut' && st.cutter === 0) openCutModal(st.cutCard, false);
+  else scheduleBot();
 }
 
 function startOnline(game, joinMsg) {
   closeAll();
+  if (game === 'chkobba') preloadChkCards();
   recordedSig = '';
   active = { game, online: true, lobby: null, st: null, myId: '', code: '', selCard: null, remMs: 0 };
   openSub(`<h3>${game === 'chkobba' ? 'شكبة' : 'أونو'}</h3><div style="text-align:center;color:#f3d58a">جاري الاتصال بالسيرفر...</div><button type="button" class="xg-ibtn" id="xg-c" style="justify-content:center">إلغاء</button>`).querySelector('#xg-c').onclick = closeAll;
@@ -753,8 +831,10 @@ function onNet(game, d) {
     const prev = active.st;
     const isNewSeq = !prev || prev.seq !== d.st.seq;
     active.st = d.st; active.remMs = d.remaining || 0; active.deadline = Date.now() + active.remMs;
+    const needMyCut = active.game === 'chkobba' && d.st.phase === 'cut' && d.st.cutter === d.st.mySeat && d.st.cutCard;
     const keepModal = subOv && prev && !d.st.roundOver && !d.st.over && (
       subOv.querySelector('#xg-rclose') ||
+      (needMyCut && subOv.querySelector('#xg-cut-keep')) ||
       ((subOv.querySelector('#xg-cap-x') || subOv.querySelector('#xg-col-x')) && d.st.turn === prev.turn)
     );
     if (!keepModal) closeSub();
@@ -766,6 +846,7 @@ function onNet(game, d) {
       if (d.st.lastPlay.action === 'catch') flash('قفشتو! +2');
     }
     if (d.st.roundOver || d.st.over) showRoundModal();
+    else if (needMyCut && !(subOv && subOv.querySelector('#xg-cut-keep'))) openCutModal(d.st.cutCard, true);
     if (d.st.over) recordResultOnce(d.st);
     return;
   }
@@ -843,6 +924,33 @@ function mountBoard() {
   }, 500);
 }
 
+function openCutModal(card, isOnline) {
+  const el = openSub(`
+    <h3>قصّ الكومة — اختار قرارك</h3>
+    <div style="display:flex;justify-content:center;padding:8px 0">
+      <div class="xg-card chk-c cut-pv">${chkCardHtml(card)}</div>
+    </div>
+    <div style="text-align:center;color:#f3e8d2;font-size:12.5px;line-height:1.6">
+      هذي الورقة اللي قصّيتها: يا تحتفظ بها في يدك (محسوبة من أوراقك الـ3) يا ترميها على الطاولة (محسوبة من الأربعة).
+    </div>
+    <div class="xg-row c2">
+      <button type="button" class="xg-act-btn green" id="xg-cut-keep">احتفظ بها</button>
+      <button type="button" class="xg-act-btn crimson" id="xg-cut-tbl">ارمِها على الطاولة</button>
+    </div>
+  `);
+  const pick = choice => {
+    closeSub();
+    if (isOnline) sendNet('chkobba', { t: 'cut', choice });
+    else if (active && active.st) {
+      chkLocalCut(active.st, 0, choice);
+      renderBoard();
+      scheduleBot();
+    }
+  };
+  el.querySelector('#xg-cut-keep').onclick = () => pick('keep');
+  el.querySelector('#xg-cut-tbl').onclick = () => pick('table');
+}
+
 function openCapturePicker(cardId, options, isOnline) {
   const st = active.st;
   const el = openSub(`
@@ -852,7 +960,7 @@ function openCapturePicker(cardId, options, isOnline) {
         <button type="button" class="xg-cap-opt" data-i="${i}">
           ${sub.map(id => {
             const c = st.table.find(t => t.id === id);
-            return `<span class="xg-card sm">${chkCardHtml(c)}</span>`;
+            return `<span class="xg-card chk-c sm">${chkCardHtml(c)}</span>`;
           }).join('')}
         </button>
       `).join('')}
@@ -903,10 +1011,10 @@ function showRoundModal() {
         <span>${d.delta ? '+' + d.delta[t] + ' | ' : ''}المجموع: <b>${sc}</b> / ${st.target}</span>
       </div>`).join('')}</div>
       ${d.awards ? `<div style="font-size:12px;color:#f3e8d2;text-align:center;line-height:1.8">
-        ${d.awards.cards >= 0 ? `الكرطة: ${esc(labelOf(d.awards.cards))} · ` : ''}
-        ${d.awards.dinari >= 0 ? `الديناري: ${esc(labelOf(d.awards.dinari))} · ` : ''}
-        ${d.awards.haya >= 0 ? `السبعة الحية: ${esc(labelOf(d.awards.haya))} · ` : ''}
-        ${d.awards.bermila >= 0 ? `البرميلة: ${esc(labelOf(d.awards.bermila))}` : ''}
+        ${d.awards.cards >= 0 ? `الكارطة: ${esc(labelOf(d.awards.cards))} · ` : 'الكارطة: تعادل · '}
+        ${d.awards.dinari >= 0 ? `الديناري: ${esc(labelOf(d.awards.dinari))} · ` : 'الديناري: — · '}
+        ${d.awards.haya >= 0 ? `الحيّة: ${esc(labelOf(d.awards.haya))} · ` : ''}
+        ${d.awards.bermila >= 0 ? `البرميلة: ${esc(labelOf(d.awards.bermila))}` : (d.bermilaBaji ? 'البرميلة: باجي' : '')}
       </div>` : ''}`;
   } else {
     const heroIdx = st.over ? st.winner : st.roundWinner;
@@ -955,9 +1063,15 @@ function showRoundModal() {
         st.hands = Array.from({ length: st.n }, () => []);
         st.captured = Array.from({ length: st.n }, () => []);
         st.chkobbas = Array.from({ length: st.n }, () => 0);
-        st.dealer = (st.dealer + 1) % st.n; st.turn = (st.dealer + 1) % st.n;
+        st.dealer = (st.dealer + 1) % st.n;
+        st.cutter = (st.dealer + 1) % st.n;
+        st.turn = st.cutter;
         st.lastCapturer = -1; st.round++; st.roundOver = false; st.summary = null; st.lastPlay = null;
-        chkLocalDeal(st);
+        chkStartCut(st);
+        renderBoard();
+        if (st.cutter === 0) openCutModal(st.cutCard, false);
+        else scheduleBot();
+        return;
       } else {
         const deck = unoMakeDeck();
         st.hands = Array.from({ length: st.n }, () => deck.splice(0, 7));
@@ -977,7 +1091,9 @@ function showRoundModal() {
 function scheduleBot() {
   clearTimeout(botTmr);
   if (!active || active.online || !active.st || active.st.over || active.st.roundOver) return;
-  if (active.st.turn === 0) return;
+  if (active.game === 'chkobba' && active.st.phase === 'cut') {
+    if (active.st.cutter === 0) return;
+  } else if (active.st.turn === 0) return;
   botTmr = setTimeout(() => {
     if (!active || active.online || !active.st || active.st.over || active.st.roundOver) return;
     if (active.game === 'chkobba') chkBotStep(active.st);
@@ -1014,6 +1130,7 @@ function patchXgHand(handEl, cards, attrName, htmlFn, clsFn, onClick) {
       el.setAttribute(attrName, k);
       el.className = cls;
       el.setAttribute('style', stStr);
+      el.dataset.arc = stStr;
       el.innerHTML = htmlFn(c);
       el._onXgClick = () => onClick(c.id);
       el._xgBound = 1;
@@ -1070,9 +1187,10 @@ function renderBoard() {
     const myTeam = st.teams === 2 && st.players.length === 4 ? mySeat % 2 : mySeat;
     const deckCnt = active.online ? st.deckCount : st.deck.length;
     const stkL = Math.max(1, Math.min(12, Math.round(deckCnt / 3.3))) + 'px';
-    const sbHtml = `<span class="xg-meta ${myTurn ? 'turn-me' : ''}"><span>الجولة ${st.round}</span><span class="sep">·</span><span>${myTurn ? '<b>دورك</b>' : 'دور ' + esc(st.players[st.turn].name)}</span></span>` + (active.online ? `<span class="xg-timer" id="xg-tm"></span>` : '');
+    const cutting = st.phase === 'cut';
+    const sbHtml = `<span class="xg-meta ${myTurn ? 'turn-me' : ''}"><span>الجولة ${st.round}</span><span class="sep">·</span><span>${cutting ? (st.cutter === mySeat ? '<b>دورك تقصّ</b>' : 'يقصّ ' + esc(st.players[st.cutter].name)) : (myTurn ? '<b>دورك</b>' : 'دور ' + esc(st.players[st.turn].name))}</span></span>` + (active.online ? `<span class="xg-timer" id="xg-tm"></span>` : '');
     if (sb.dataset.k !== sbHtml) { sb.innerHTML = sbHtml; sb.dataset.k = sbHtml; }
-    const activeCaps = active.selCard ? chkCaptures(hand.find(c => c.id === active.selCard) || { r: -1 }, st.table) : [];
+    const activeCaps = !cutting && active.selCard ? chkCaptures(hand.find(c => c.id === active.selCard) || { r: -1 }, st.table) : [];
     const pickIds = new Set(activeCaps.flat());
     const dkHtml = `<div class="hmt-draw-dock xg-draw-dock" aria-label="كومة السحب"><span class="hmt-draw-num">${deckCnt}</span><div class="hmt-deck-stack ${deckCnt <= 0 ? 'empty' : ''}" style="--stk-l:${stkL}"><div class="hmt-deck-top"></div></div></div>`;
     if (deckSlot.dataset.k !== dkHtml) { deckSlot.innerHTML = dkHtml; deckSlot.dataset.k = dkHtml; }
@@ -1091,11 +1209,11 @@ function renderBoard() {
       </div>`;
     }).join('');
     if (oppsSlot.dataset.k !== opHtml) { oppsSlot.innerHTML = opHtml; oppsSlot.dataset.k = opHtml; }
-    const cHtml = `<div class="xg-status">${myTurn ? 'دورك — اختار ورقة' : 'دور ' + esc(st.players[st.turn].name)}</div>
+    const cHtml = `<div class="xg-status">${cutting ? (st.cutter === mySeat ? 'اقصّ الكومة — اختار قرارك' : 'في انتظار ' + esc(st.players[st.cutter].name) + ' يقصّ الورقة...') : (myTurn ? 'دورك — اختار ورقة' : 'دور ' + esc(st.players[st.turn].name))}</div>
       <div class="xg-table-row">${st.table.length ? st.table.map(c => {
         const rot = ((c.id * 7) % 7 - 3).toFixed(1);
-        return `<div class="xg-card table-c ${pickIds.has(c.id) ? 'pick' : ''}" style="transform:rotate(${rot}deg)">${chkCardHtml(c)}</div>`;
-      }).join('') : '<div class="xg-empty-tbl">الطاولة فارغة — أول ورقة تتطيح هنا</div>'}</div>`;
+        return `<div class="xg-card chk-c table-c ${pickIds.has(c.id) ? 'pick' : ''}" style="transform:rotate(${rot}deg)">${chkCardHtml(c)}</div>`;
+      }).join('') : `<div class="xg-empty-tbl">${cutting ? 'جاري القصّ قبل التوزيع...' : 'الطاولة فارغة'}</div>`}</div>`;
     if (centerEl.dataset.k !== cHtml) { centerEl.innerHTML = cHtml; centerEl.dataset.k = cHtml; }
     const chkMiniAv = t => {
       if (st.teams === 2 && st.players.length === 4) return '';
@@ -1108,9 +1226,9 @@ function renderBoard() {
     fitXgHand(handEl, hand.length, false);
     patchXgHand(
       handEl, hand, 'data-cid', chkCardHtml,
-      c => `xg-card ${myTurn && chkCaptures(c, st.table).length ? 'playable' : ''} ${!myTurn ? 'dim' : ''}`,
+      c => `xg-card chk-c ${!cutting && myTurn && chkCaptures(c, st.table).length ? 'playable' : ''} ${cutting || !myTurn ? 'dim' : ''}`,
       cardId => {
-        if (!myTurn) return;
+        if (cutting || !myTurn) return;
         const card = hand.find(c => c.id === cardId);
         if (!card) return;
         const caps = chkCaptures(card, st.table);

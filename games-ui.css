@@ -275,6 +275,9 @@
 .xg-card.uno-c.table-c{width:clamp(56px,15.5vh,76px);height:clamp(84px,23vh,112px)}
 .xg-card.dim{opacity:.76}
 .xg-card img,.xg-card svg{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.xg-card.chk-c{background:#fff;border-color:rgba(0,0,0,.2)}
+.xg-card.chk-c img{object-fit:contain;background:#fff}
+.xg-card.cut-pv{width:92px;height:133px;aspect-ratio:0.691;cursor:default;box-shadow:0 6px 18px rgba(0,0,0,.55)}
 
 /* ===== Curved Player Hand Fan (Bottom Center, Clear of Espresso Cups & Scoresheet) ===== */
 .xg-hand-wrap{

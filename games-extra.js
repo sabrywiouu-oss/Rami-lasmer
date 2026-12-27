@@ -74,22 +74,54 @@ function chkCaptures(card, table) {
   return out;
 }
 
-function chkDealHands(st) {
+function chkDealCards(st, firstDeal) {
   for (let k = 0; k < 3; k++) {
     for (let i = 0; i < st.n; i++) {
-      if (st.deck.length > 0) {
+      if (st.hands[i].length < 3 && st.deck.length > 0) {
         st.hands[i].push(st.deck.shift());
       }
     }
   }
+  if (firstDeal) {
+    while (st.table.length < 4 && st.deck.length > 0) {
+      st.table.push(st.deck.shift());
+    }
+  }
+}
+
+function chkStartCut(st) {
+  st.phase = 'cut';
+  st.cutCard = st.deck.length > 0 ? st.deck.pop() : null;
+  st.turn = st.cutter;
+}
+
+function chkCut(st, seat, choice) {
+  if (st.over || st.roundOver || st.phase !== 'cut') return { ok: false, err: 'not_cut_phase' };
+  if (seat !== st.cutter) return { ok: false, err: 'not_cutter' };
+  if (choice !== 'keep' && choice !== 'table') return { ok: false, err: 'bad_choice' };
+  const card = st.cutCard;
+  if (card) {
+    if (choice === 'keep') st.hands[st.cutter].push(card);
+    else st.table.push(card);
+  }
+  st.cutCard = null;
+  st.cutChoice = choice;
+  st.phase = 'play';
+  chkDealCards(st, true);
+  st.turn = st.cutter;
+  st.lastPlay = { seat: st.cutter, action: 'cut', choice, card: choice === 'table' ? card : null };
+  st.seq++;
+  return { ok: true, choice, card };
 }
 
 function chkCreateMatch(S, players) {
   const deck = chkDeck();
   const n = players.length;
+  const dealer = n - 1;
+  const cutter = (dealer + 1) % n;
   const st = {
     game: 'chkobba',
-    target: S.target,
+    target: S.target === 11 ? 11 : 21,
     n,
     teams: n === 4 ? 2 : n,
     deck,
@@ -98,8 +130,12 @@ function chkCreateMatch(S, players) {
     captured: Array.from({ length: n }, () => []),
     chkobbas: Array.from({ length: n }, () => 0),
     scores: Array.from({ length: n === 4 ? 2 : n }, () => 0),
-    dealer: 0,
-    turn: 1 % n,
+    dealer,
+    cutter,
+    phase: 'cut',
+    cutCard: null,
+    cutChoice: null,
+    turn: cutter,
     lastCapturer: -1,
     round: 1,
     over: false,
@@ -108,7 +144,7 @@ function chkCreateMatch(S, players) {
     summary: null,
     seq: 1,
   };
-  chkDealHands(st);
+  chkStartCut(st);
   return st;
 }
 
@@ -134,6 +170,7 @@ function chkScoreRound(st) {
     sixes: groups.map(g => g.filter(c => c.r === 6).length),
     haya: groups.map(g => g.some(c => c.s === 'dinari' && c.r === 7)),
     chkobbas: chkPts,
+    bermilaBaji: false,
     awards: { cards: -1, dinari: -1, haya: -1, bermila: -1 },
   };
   const awardUnique = (arr) => {
@@ -141,19 +178,25 @@ function chkScoreRound(st) {
     const idxs = arr.map((v, i) => (v === max ? i : -1)).filter(i => i >= 0);
     return idxs.length === 1 ? idxs[0] : -1;
   };
-  // الكرطة
+  // الكارطة (التعادل 20-20 دون نقطة)
   const wCards = awardUnique(detail.cards);
   if (wCards >= 0) { delta[wCards] += 1; detail.awards.cards = wCards; }
-  // الديناري
+  // الديناري (الأكثر بشرط 6 على الأقل، التعادل دون نقطة)
   const wDin = awardUnique(detail.dinari);
-  if (wDin >= 0) { delta[wDin] += 1; detail.awards.dinari = wDin; }
-  // السبعة الحية (7 ديناري)
+  if (wDin >= 0 && detail.dinari[wDin] >= 6) { delta[wDin] += 1; detail.awards.dinari = wDin; }
+  // الحيّة (صاحب 7 ديناري)
   const wHaya = detail.haya.findIndex(Boolean);
   if (wHaya >= 0) { delta[wHaya] += 1; detail.awards.haya = wHaya; }
-  // البرميلة (أكثر سبعات، وإلا أكثر ستات)
-  let wBerm = awardUnique(detail.sevens);
-  if (wBerm < 0) wBerm = awardUnique(detail.sixes);
-  if (wBerm >= 0) { delta[wBerm] += 1; detail.awards.bermila = wBerm; }
+  // البرميلة: 3 سبعات، أو سبعتان مع 3 ستّات (إذا لكل لاعب سبعتان وستّتان = باجي، لا أحد يأخذها)
+  const bermWinners = detail.sevens
+    .map((sv, i) => (sv >= 3 || (sv === 2 && detail.sixes[i] >= 3) ? i : -1))
+    .filter(i => i >= 0);
+  if (bermWinners.length === 1) {
+    delta[bermWinners[0]] += 1;
+    detail.awards.bermila = bermWinners[0];
+  } else {
+    detail.bermilaBaji = true;
+  }
 
   for (let t = 0; t < tCount; t++) st.scores[t] += delta[t];
   detail.delta = delta;
@@ -178,18 +221,20 @@ function chkNextRound(st) {
   st.captured = Array.from({ length: st.n }, () => []);
   st.chkobbas = Array.from({ length: st.n }, () => 0);
   st.dealer = (st.dealer + 1) % st.n;
-  st.turn = (st.dealer + 1) % st.n;
+  st.cutter = (st.dealer + 1) % st.n;
+  st.turn = st.cutter;
+  st.cutChoice = null;
   st.lastCapturer = -1;
   st.round++;
   st.roundOver = false;
   st.summary = null;
   st.lastPlay = null;
-  chkDealHands(st);
+  chkStartCut(st);
   st.seq++;
 }
 
 function chkPlay(st, seat, cardId, capIds) {
-  if (st.over || st.roundOver || seat !== st.turn) return { ok: false, err: 'not_turn' };
+  if (st.over || st.roundOver || st.phase === 'cut' || seat !== st.turn) return { ok: false, err: 'not_turn' };
   const hand = st.hands[seat];
   const idx = hand.findIndex(c => c.id === cardId);
   if (idx < 0) return { ok: false, err: 'card_missing' };
@@ -216,7 +261,7 @@ function chkPlay(st, seat, cardId, capIds) {
     st.table = st.table.filter(c => !idSet.has(c.id));
     st.captured[seat].push(card, ...capturedCards);
     st.lastCapturer = seat;
-    // Check Chkobba (clearing table when NOT the very last card of the whole round)
+    // الشكبة: إفراغ الطاولة = نقطة، ولا تُحسب بآخر ورقة في الكومة/الجولة
     const anyLeft = st.deck.length > 0 || st.hands.some(h => h.length > 0);
     if (st.table.length === 0 && anyLeft) {
       st.chkobbas[seat] += 1;
@@ -231,7 +276,7 @@ function chkPlay(st, seat, cardId, capIds) {
 
   if (st.hands.every(h => h.length === 0)) {
     if (st.deck.length > 0) {
-      chkDealHands(st);
+      chkDealCards(st, false);
     } else {
       chkScoreRound(st);
     }
@@ -239,31 +284,77 @@ function chkPlay(st, seat, cardId, capIds) {
   return { ok: true, gotChkobba };
 }
 
-function chkAuto(st) {
-  if (st.roundOver && !st.over) { chkNextRound(st); return; }
-  if (st.over) return;
-  const seat = st.turn;
-  const hand = st.hands[seat];
-  if (!hand.length) return;
-  // Prefer capture with 7 dinari or most cards; otherwise toss lowest non-7 card
+function chkTeamDinari(st, seat) {
+  const t = st.n === 4 ? seat % 2 : seat;
+  let cnt = 0;
+  for (let i = 0; i < st.n; i++) {
+    if ((st.n === 4 ? i % 2 : i) !== t) continue;
+    for (const c of st.captured[i]) if (c.s === 'dinari') cnt++;
+  }
+  return cnt;
+}
+
+function chkPickCut(card) {
+  if (!card) return 'table';
+  if (card.s === 'dinari' && card.r === 7) return 'keep';
+  if (card.r === 7) return 'keep';
+  if (card.s === 'dinari' && card.r >= 5) return 'keep';
+  if (card.r === 6) return 'keep';
+  return 'table';
+}
+
+// Hard Bot AI: prioritizes 7 dinari > 7s > dinari (chasing 6 dinari) & avoids leaving table sum <= 10.
+function chkPickMove(st, seat) {
+  const hand = st.hands[seat] || [];
+  if (!hand.length) return null;
+  const myDin = chkTeamDinari(st, seat);
+  const needDin = myDin < 6;
+  const anyLeftAfter = st.deck.length > 0 || st.hands.some((h, i) => (i === seat ? h.length > 1 : h.length > 0));
   let best = null;
   for (const c of hand) {
     const caps = chkCaptures(c, st.table);
     for (const sub of caps) {
-      const taken = [c, ...st.table.filter(t => sub.includes(t.id))];
-      const clears = st.table.length === sub.length ? 20 : 0;
-      const haya = taken.some(x => x.s === 'dinari' && x.r === 7) ? 15 : 0;
-      const din = taken.filter(x => x.s === 'dinari').length * 2;
-      const sev = taken.filter(x => x.r === 7).length * 4;
-      const sc = clears + haya + din + sev + sub.length;
+      const idSet = new Set(sub);
+      const taken = [c, ...st.table.filter(t => idSet.has(t.id))];
+      const rem = st.table.filter(t => !idSet.has(t.id));
+      const remSum = rem.reduce((a, x) => a + x.r, 0);
+      const clears = rem.length === 0 && anyLeftAfter ? 160 : 0;
+      const haya = taken.some(x => x.s === 'dinari' && x.r === 7) ? 1000 : 0;
+      const sev = taken.filter(x => x.r === 7).length * 120;
+      const dinTaken = taken.filter(x => x.s === 'dinari').length;
+      const din = dinTaken * (needDin ? 45 : 20) + (needDin && dinTaken > 0 && myDin + dinTaken >= 6 ? 80 : 0);
+      const six = taken.filter(x => x.r === 6).length * 25;
+      const leavePenalty = rem.length > 0 && remSum <= 10 ? -90 : 0;
+      const sc = haya + sev + din + clears + six + taken.length * 6 + leavePenalty;
       if (!best || sc > best.sc) best = { card: c, cap: sub, sc };
     }
   }
-  if (best) chkPlay(st, seat, best.card.id, best.cap);
-  else {
-    const c = hand.slice().sort((a, b) => (a.r === 7 ? 100 : a.r) - (b.r === 7 ? 100 : b.r))[0];
-    chkPlay(st, seat, c.id, []);
+  if (best) return best;
+  const tableSum = st.table.reduce((a, x) => a + x.r, 0);
+  let toss = null;
+  for (const c of hand) {
+    const newSum = tableSum + c.r;
+    const isHaya = c.s === 'dinari' && c.r === 7 ? -1000 : 0;
+    const isSev = c.r === 7 ? -180 : 0;
+    const isDin = c.s === 'dinari' ? (needDin ? -110 : -60) : 0;
+    const isSix = c.r === 6 ? -25 : 0;
+    const sumPenalty = newSum <= 10 ? -120 : 0;
+    const sc = isHaya + isSev + isDin + isSix + sumPenalty - c.r;
+    if (!toss || sc > toss.sc) toss = { card: c, cap: [], sc };
   }
+  return toss;
+}
+
+function chkAuto(st) {
+  if (st.roundOver && !st.over) { chkNextRound(st); return; }
+  if (st.over) return;
+  if (st.phase === 'cut') {
+    chkCut(st, st.cutter, chkPickCut(st.cutCard));
+    return;
+  }
+  const seat = st.turn;
+  const mv = chkPickMove(st, seat);
+  if (mv) chkPlay(st, seat, mv.card.id, mv.cap);
 }
 
 function chkView(st, seat, players) {
@@ -273,6 +364,9 @@ function chkView(st, seat, players) {
     target: st.target,
     round: st.round,
     dealer: st.dealer,
+    cutter: st.cutter,
+    phase: st.phase || 'play',
+    cutCard: st.phase === 'cut' && seat === st.cutter ? st.cutCard : null,
     turn: st.turn,
     mySeat: seat,
     deckCount: st.deck.length,
@@ -675,7 +769,7 @@ function message(w, g, m, ip, isBannedFn) {
         R = {
           code, game: g, own: id, quick: true, rm: new Set(), P: [], st: null, key: '', t: Date.now(), seen: Date.now(),
           S: g === 'chkobba'
-            ? { n: pickNum(s.n, [2, 4], 2), target: pickNum(s.target, [11, 21, 31], 21) }
+            ? { n: pickNum(s.n, [2, 4], 2), target: pickNum(s.target, [11, 21], 21) }
             : { n: pickNum(s.n, [2, 3, 4], 4), target: pickNum(s.target, [1, 200, 500], 200), stacking: !!s.stacking },
         };
         pool.set(code, R);
@@ -688,7 +782,7 @@ function message(w, g, m, ip, isBannedFn) {
       R = {
         code, game: g, own: id, quick: false, rm: new Set(), P: [], st: null, key: '', t: Date.now(), seen: Date.now(),
         S: g === 'chkobba'
-          ? { n: pickNum(s.n, [2, 4], 2), target: pickNum(s.target, [11, 21, 31], 21) }
+          ? { n: pickNum(s.n, [2, 4], 2), target: pickNum(s.target, [11, 21], 21) }
           : { n: pickNum(s.n, [2, 3, 4], 2), target: pickNum(s.target, [1, 200, 500], 200), stacking: !!s.stacking },
       };
       pool.set(code, R);
@@ -765,7 +859,12 @@ function message(w, g, m, ip, isBannedFn) {
   if (!R.st) return;
 
   if (g === 'chkobba') {
-    if (m.t === 'play') {
+    if (m.t === 'cut') {
+      const choice = m.choice === 'keep' ? 'keep' : m.choice === 'table' ? 'table' : '';
+      const res = chkCut(R.st, seat, choice);
+      if (!res.ok) tx(w, g, { t: 'action_err', err: res.err });
+      else sendState(g, R);
+    } else if (m.t === 'play') {
       const cardId = Number(m.cardId);
       if (!Number.isInteger(cardId)) return;
       const capIds = Array.isArray(m.capIds) ? m.capIds.map(Number).filter(Number.isInteger) : [];
@@ -848,6 +947,6 @@ module.exports = {
   message,
   leave,
   // Exported for automated tests
-  chk: { createMatch: chkCreateMatch, captures: chkCaptures, play: chkPlay, scoreRound: chkScoreRound, nextRound: chkNextRound, auto: chkAuto, view: chkView, deck: chkDeck },
+  chk: { createMatch: chkCreateMatch, cut: chkCut, captures: chkCaptures, play: chkPlay, scoreRound: chkScoreRound, nextRound: chkNextRound, pickMove: chkPickMove, pickCut: chkPickCut, auto: chkAuto, view: chkView, deck: chkDeck },
   uno: { createMatch: unoCreateMatch, canPlay: unoCanPlay, play: unoPlay, draw: unoDraw, pass: unoPass, say: unoSay, catchUno: unoCatch, auto: unoAuto, view: unoView, deck: unoDeck, cardPoints: unoCardPoints },
 };

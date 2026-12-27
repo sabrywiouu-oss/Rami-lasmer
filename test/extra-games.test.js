@@ -26,9 +26,12 @@ test('chkobba captures prioritize single rank match over sums', () => {
   assert.deepEqual(chk.captures(card, tableNoSingle), [[2, 3]]);
 });
 
-test('chkobba clears table for chkobba bonus and hides opponent hand in view', () => {
+test('chkobba clears table for chkobba bonus (except last card) and hides opponent hand in view', () => {
   const players = [{ id: 'a', name: 'A', w: 1 }, { id: 'b', name: 'B', w: 1 }];
   const st = chk.createMatch({ n: 2, target: 21 }, players);
+  assert.equal(st.phase, 'cut');
+  assert.equal(chk.play(st, 0, st.cutCard.id, []).ok, false, 'cannot play during cut phase');
+  st.phase = 'play';
   st.turn = 0;
   st.table = [{ id: 99, s: 'dinari', r: 5 }];
   st.hands[0] = [{ id: 100, s: 'coeur', r: 5 }];
@@ -45,10 +48,29 @@ test('chkobba clears table for chkobba bonus and hides opponent hand in view', (
   assert.equal(res.gotChkobba, true);
   assert.equal(st.chkobbas[0], 1);
   assert.equal(st.table.length, 0);
+
+  // Clearing the table with the very last card of the round/deck does NOT count as chkobba
+  const stLast = chk.createMatch({ n: 2, target: 11 }, players);
+  stLast.phase = 'play';
+  stLast.turn = 0;
+  stLast.deck = [];
+  stLast.table = [{ id: 201, s: 'coeur', r: 4 }];
+  stLast.hands[0] = [{ id: 202, s: 'spada', r: 4 }];
+  stLast.hands[1] = [];
+  const lastRes = chk.play(stLast, 0, 202, [201]);
+  assert.equal(lastRes.ok, true);
+  assert.equal(lastRes.gotChkobba, false);
+  assert.equal(stLast.chkobbas[0], 0);
+  assert.equal(stLast.roundOver, true);
 });
 
-test('chkobba scoring awards cards, dinari, haya (7 dinari), and bermila', () => {
+test('chkobba scoring covers Carta tie, Dinari >= 6, Haya, Bermila, Baji, and target 11/21 only', () => {
   const players = [{ id: 'a', name: 'A', w: 1 }, { id: 'b', name: 'B', w: 1 }];
+  assert.equal(chk.createMatch({ n: 2, target: 11 }, players).target, 11);
+  assert.equal(chk.createMatch({ n: 2, target: 21 }, players).target, 21);
+  assert.equal(chk.createMatch({ n: 2, target: 31 }, players).target, 21);
+
+  // Team 0 wins all 4 categories + 1 chkobba = 5
   const st = chk.createMatch({ n: 2, target: 11 }, players);
   st.deck = [];
   st.table = [];
@@ -62,13 +84,119 @@ test('chkobba scoring awards cards, dinari, haya (7 dinari), and bermila', () =>
   st.captured[1] = Array.from({ length: 18 }, (_, i) => ({ id: 50 + i, s: 'spada', r: 2 }));
   st.chkobbas = [1, 0];
   chk.scoreRound(st);
-  // Team 0 gets: 1 chkobba + 1 cards + 1 dinari + 1 haya + 1 bermila = 5
   assert.equal(st.scores[0], 5);
   assert.equal(st.scores[1], 0);
   assert.equal(st.summary.awards.cards, 0);
   assert.equal(st.summary.awards.dinari, 0);
   assert.equal(st.summary.awards.haya, 0);
   assert.equal(st.summary.awards.bermila, 0);
+  assert.equal(st.summary.bermilaBaji, false);
+
+  // Carta 20-20 tie = no point; Dinari 5 vs 4 (<6) = no point; Bermila 2 sevens + 2 sixes each = باجي
+  const stTie = chk.createMatch({ n: 2, target: 21 }, players);
+  stTie.deck = [];
+  stTie.table = [];
+  stTie.hands = [[], []];
+  stTie.captured[0] = [
+    { id: 1, s: 'dinari', r: 7 },
+    { id: 2, s: 'coeur', r: 7 },
+    { id: 3, s: 'coeur', r: 6 },
+    { id: 4, s: 'spada', r: 6 },
+    ...Array.from({ length: 16 }, (_, i) => ({ id: 10 + i, s: i < 4 ? 'dinari' : 'coeur', r: 1 })), // 5 dinari total
+  ];
+  stTie.captured[1] = [
+    { id: 31, s: 'spada', r: 7 },
+    { id: 32, s: 'trifla', r: 7 },
+    { id: 33, s: 'dinari', r: 6 },
+    { id: 34, s: 'trifla', r: 6 },
+    ...Array.from({ length: 16 }, (_, i) => ({ id: 50 + i, s: i < 3 ? 'dinari' : 'spada', r: 2 })), // 4 dinari total
+  ];
+  chk.scoreRound(stTie);
+  assert.equal(stTie.summary.awards.cards, -1, '20-20 tie awards no Carta point');
+  assert.equal(stTie.summary.awards.dinari, -1, '5 dinari must NOT win Dinari point (<6)');
+  assert.equal(stTie.summary.awards.haya, 0, '7 of dinari wins Haya');
+  assert.equal(stTie.summary.awards.bermila, -1, '2 sevens + 2 sixes each is باجي');
+  assert.equal(stTie.summary.bermilaBaji, true);
+  assert.equal(stTie.scores[0], 1);
+  assert.equal(stTie.scores[1], 0);
+
+  // Bermila tie-breaker: 2 sevens + 3 sixes beats 2 sevens + 1 six; Dinari 6 vs 4 wins
+  const stSix = chk.createMatch({ n: 2, target: 21 }, players);
+  stSix.deck = [];
+  stSix.table = [];
+  stSix.hands = [[], []];
+  stSix.captured[0] = [
+    { id: 1, s: 'coeur', r: 7 },
+    { id: 2, s: 'spada', r: 7 },
+    { id: 3, s: 'trifla', r: 6 },
+    ...Array.from({ length: 15 }, (_, i) => ({ id: 10 + i, s: i < 4 ? 'dinari' : 'coeur', r: 1 })),
+  ];
+  stSix.captured[1] = [
+    { id: 31, s: 'dinari', r: 7 },
+    { id: 32, s: 'trifla', r: 7 },
+    { id: 33, s: 'dinari', r: 6 },
+    { id: 34, s: 'coeur', r: 6 },
+    { id: 35, s: 'spada', r: 6 },
+    ...Array.from({ length: 17 }, (_, i) => ({ id: 50 + i, s: i < 4 ? 'dinari' : 'spada', r: 2 })), // 6 dinari total
+  ];
+  chk.scoreRound(stSix);
+  assert.equal(stSix.summary.awards.dinari, 1, '6 dinari wins Dinari point');
+  assert.equal(stSix.summary.awards.bermila, 1, '2 sevens + 3 sixes wins Bermila');
+  assert.equal(stSix.summary.bermilaBaji, false);
+});
+
+test('chkobba hard bot prioritizes 7 dinari, sevens, dinari (reaching 6), and avoids leaving sum <= 10', () => {
+  const players = [{ id: 'a', name: 'A', w: 1 }, { id: 'b', name: 'B', w: 1 }];
+  const st = chk.createMatch({ n: 2, target: 11 }, players);
+  st.phase = 'play';
+  st.turn = 0;
+  st.deck = [{ id: 999, s: 'coeur', r: 1 }];
+  // Option A captures 7 of dinari; Option B captures plain 7 of spades
+  st.table = [
+    { id: 1, s: 'dinari', r: 7 },
+    { id: 2, s: 'spada', r: 5 },
+    { id: 3, s: 'coeur', r: 10 },
+  ];
+  st.hands[0] = [
+    { id: 10, s: 'trifla', r: 7 },
+    { id: 11, s: 'coeur', r: 5 },
+  ];
+  const mvHaya = chk.pickMove(st, 0);
+  assert.equal(mvHaya.card.id, 10);
+  assert.deepEqual(mvHaya.cap, [1], 'hard bot must prioritize 7 of dinari');
+
+  // When tossing (no capture), avoid leaving sum <= 10 and avoid tossing dinari/7
+  const stToss = chk.createMatch({ n: 2, target: 11 }, players);
+  stToss.phase = 'play';
+  stToss.turn = 0;
+  stToss.table = [{ id: 1, s: 'coeur', r: 6 }];
+  stToss.hands[0] = [
+    { id: 2, s: 'spada', r: 2 },   // leaves sum 8 (<= 10 penalty)
+    { id: 3, s: 'dinari', r: 8 },  // dinari penalty
+    { id: 4, s: 'trifla', r: 9 },  // leaves sum 15 (> 10), non-dinari
+  ];
+  const mvToss = chk.pickMove(stToss, 0);
+  assert.equal(mvToss.card.id, 4, 'hard bot avoids leaving sum <= 10 and avoids tossing dinari');
+
+  // Chases 6th dinari over plain non-7 capture when team has 5 dinari
+  const stDin = chk.createMatch({ n: 2, target: 11 }, players);
+  stDin.phase = 'play';
+  stDin.turn = 0;
+  stDin.captured[0] = Array.from({ length: 5 }, (_, i) => ({ id: 80 + i, s: 'dinari', r: i + 1 }));
+  stDin.table = [
+    { id: 1, s: 'dinari', r: 4 },
+    { id: 2, s: 'spada', r: 5 },
+    { id: 3, s: 'coeur', r: 10 },
+  ];
+  stDin.hands[0] = [
+    { id: 10, s: 'trifla', r: 4 },
+    { id: 11, s: 'coeur', r: 5 },
+  ];
+  const mvDin = chk.pickMove(stDin, 0);
+  assert.equal(mvDin.card.id, 10, 'hard bot chases reaching 6 dinari');
+
+  assert.equal(chk.pickCut({ id: 1, s: 'dinari', r: 7 }), 'keep');
+  assert.equal(chk.pickCut({ id: 2, s: 'spada', r: 2 }), 'table');
 });
 
 test('uno deck has 108 authentic cards', () => {
@@ -143,47 +271,128 @@ test('online extra-game server validates cardId integers and deduplicates round-
   gamesExtra.leave(s2);
 });
 
-test('chkobba starts with empty table, dealer=0, opponent plays first, and deals all 40 cards evenly in 2p & 4p', () => {
+test('chkobba cut phase (keep/table), hidden cutCard, rotating cutter, 3-hand + 4-table deal, and no extra table cards on redeal', () => {
   for (const n of [2, 4]) {
-    const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, w: 1 }));
-    const st = chk.createMatch({ n, target: 21 }, players);
-    assert.equal(st.table.length, 0, `expected empty table for ${n}p`);
-    assert.equal(st.dealer, 0);
-    assert.equal(st.turn, 1 % n);
-    assert.ok(st.hands.every(h => h.length === 3));
-    assert.equal(st.deck.length, 40 - 3 * n);
+    for (const choice of ['keep', 'table']) {
+      const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, w: 1 }));
+      const st = chk.createMatch({ n, target: 21 }, players);
+      assert.equal(st.phase, 'cut');
+      assert.equal(st.dealer, n - 1);
+      assert.equal(st.cutter, 0);
+      assert.ok(st.cutCard, 'cutter must receive a cutCard');
 
-    const v0 = chk.view(st, 0, players);
-    assert.equal(v0.dealer, 0);
-    assert.equal(v0.table.length, 0);
+      // Cut card visible ONLY to cutter
+      assert.deepEqual(chk.view(st, 0, players).cutCard, st.cutCard);
+      assert.equal(chk.view(st, 1, players).cutCard, null);
+      assert.equal(chk.cut(st, 1, 'keep').ok, false, 'non-cutter cannot cut');
 
-    // Track total dealt cards per seat through a full round
-    const dealt = Array(n).fill(3);
-    let safety = 0;
-    while (!st.roundOver && safety < 200) {
-      safety++;
-      const actor = st.turn;
-      const beforeLens = st.hands.map(h => h.length);
-      chk.auto(st);
-      if (!st.roundOver) {
-        for (let i = 0; i < n; i++) {
-          const played = i === actor ? 1 : 0;
-          const diff = st.hands[i].length - (beforeLens[i] - played);
-          if (diff > 0) dealt[i] += diff;
+      const cutCardId = st.cutCard.id;
+      const cutRes = chk.cut(st, 0, choice);
+      assert.equal(cutRes.ok, true);
+      assert.equal(st.phase, 'play');
+      assert.equal(st.turn, 0);
+      assert.equal(st.table.length, 4, `expected 4 table cards after ${choice} cut in ${n}p`);
+      assert.ok(st.hands.every(h => h.length === 3), `expected 3 cards per hand in ${n}p`);
+      assert.equal(st.deck.length, 40 - 4 - 3 * n);
+      if (choice === 'keep') {
+        assert.ok(st.hands[0].some(c => c.id === cutCardId), 'kept cut card must be in cutter hand');
+      } else {
+        assert.ok(st.table.some(c => c.id === cutCardId), 'tabled cut card must be on table');
+      }
+
+      // Subsequent redeal adds 3 per player with NO new table cards
+      const beforeTable = st.table.length;
+      const afterCutDeck = st.deck.length;
+      const dealt = Array(n).fill(3);
+      let safety = 0;
+      while (!st.roundOver && safety < 200) {
+        safety++;
+        const actor = st.turn;
+        const beforeLens = st.hands.map(h => h.length);
+        const deckBefore = st.deck.length;
+        chk.auto(st);
+        if (!st.roundOver && st.deck.length < deckBefore) {
+          assert.equal(beforeLens.every((l, i) => l - (i === actor ? 1 : 0) === 0), true);
+          for (let i = 0; i < n; i++) dealt[i] += st.hands[i].length;
         }
       }
-    }
-    assert.equal(st.roundOver, true);
-    assert.ok(dealt.every(d => d === 40 / n), `expected even ${40 / n} cards per player in ${n}p, got ${dealt}`);
-    assert.equal(st.captured.reduce((a, c) => a + c.length, 0), 40);
+      assert.equal(st.roundOver, true);
+      assert.ok(beforeTable === 4 && afterCutDeck === 40 - 4 - 3 * n);
+      assert.ok(dealt.every(d => d === (40 - 4) / n), `expected even ${(40 - 4) / n} hand cards per player in ${n}p, got ${dealt}`);
+      assert.equal(st.captured.reduce((a, c) => a + c.length, 0), 40);
 
-    // Next round also starts with empty table and rotated dealer
-    if (!st.over) {
-      chk.nextRound(st);
-      assert.equal(st.table.length, 0);
-      assert.equal(st.dealer, 1 % n);
-      assert.equal(st.turn, (st.dealer + 1) % n);
+      // Next round rotates cutter and enters cut phase again
+      if (!st.over) {
+        chk.nextRound(st);
+        assert.equal(st.phase, 'cut');
+        assert.equal(st.dealer, 0);
+        assert.equal(st.cutter, 1 % n);
+        assert.equal(st.table.length, 0);
+      }
     }
+  }
+});
+
+test('online chkobba cut message validates cutter and starts play phase', () => {
+  const gamesExtra = require('../games-extra');
+  const makeSock = () => ({
+    readyState: 1,
+    messages: [],
+    send(msg) { this.messages.push(JSON.parse(msg)); },
+    close() { this.readyState = 3; }
+  });
+  const s1 = makeSock(), s2 = makeSock();
+  const code = String(1000 + Math.floor(Math.random() * 9000));
+  const k1 = 'cut-first-key-with-at-least-thirty-two-characters-ok-1';
+  const k2 = 'cut-second-key-with-at-least-thirty-two-characters-ok-2';
+
+  gamesExtra.message(s1, 'chkobba', { t: 'join', code, key: k1, name: 'A', create: { n: 2, target: 11 } }, '127.0.0.1', () => false);
+  const assignedCode = s1.messages.find(m => m.d && m.d.t === 'you').d.code;
+  gamesExtra.message(s2, 'chkobba', { t: 'join', code: assignedCode, key: k2, name: 'B' }, '127.0.0.1', () => false);
+  gamesExtra.message(s1, 'chkobba', { t: 'go' }, '127.0.0.1', () => false);
+
+  const R = s1.XR;
+  assert.equal(R.st.phase, 'cut');
+  // Non-cutter rejected
+  gamesExtra.message(s2, 'chkobba', { t: 'cut', choice: 'keep' }, '127.0.0.1', () => false);
+  assert.equal(R.st.phase, 'cut');
+  // Cutter accepted
+  gamesExtra.message(s1, 'chkobba', { t: 'cut', choice: 'table' }, '127.0.0.1', () => false);
+  assert.equal(R.st.phase, 'play');
+  assert.equal(R.st.table.length, 4);
+  assert.ok(R.st.hands.every(h => h.length === 3));
+
+  gamesExtra.leave(s1);
+  gamesExtra.leave(s2);
+});
+
+test('all 40 Chkobba WebP card assets exist, are preloaded, use contain fit, keep shop back, and rules screen is updated', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const gui = fs.readFileSync(require.resolve('../games-ui.js'), 'utf8');
+  const css = fs.readFileSync(require.resolve('../games-ui.css'), 'utf8');
+  const srv = fs.readFileSync(require.resolve('../server.js'), 'utf8');
+
+  const suits = ['clubs', 'diamonds', 'hearts', 'spades'];
+  const ranks = ['1', '2', '3', '4', '5', '6', '7', 'Q', 'J', 'K'];
+  for (const s of suits) {
+    for (const r of ranks) {
+      const fp = path.join(__dirname, '..', 'public', 'chkobba-cards', `${s}-${r}.webp`);
+      assert.ok(fs.existsSync(fp), `missing Chkobba WebP card: ${s}-${r}.webp`);
+      assert.ok(fs.statSync(fp).size > 0, `empty Chkobba WebP card: ${s}-${r}.webp`);
+    }
+  }
+  assert.equal(gui.includes('back_88ead97a'), false, 'must NOT use back_88ead97a.png');
+  assert.ok(gui.includes("r === 8 ? 'Q' : r === 9 ? 'J' : r === 10 ? 'K' : String(r)"), 'rank mapping Q=8 J=9 K=10 required');
+  assert.ok(gui.includes('/chkobba-cards/${s}-${CHK_FILE_RANK(r)}.webp'), 'games-ui.js must load /chkobba-cards WebP files');
+  assert.ok(gui.includes('function preloadChkCards()'), 'games-ui.js must preload all 40 Chkobba cards');
+  assert.ok(gui.includes('HMT_CARD_BACK_URL'), 'Chkobba must keep shop-selected card back');
+  assert.ok(css.includes('.xg-card.chk-c img{object-fit:contain'), 'Chkobba cards must use object-fit:contain without stretching');
+  assert.ok(srv.includes('CHK_CARD_RE'), 'server.js must serve /chkobba-cards/*.webp');
+
+  // Rules screen includes all updated Tunisian Chkobba rules
+  for (const tok of ['المجيرة', 'الكوال', 'الراي', 'يقصّ', 'إجباري', 'آخر ورقة', 'الكارطة', 'الديناري', 'الحيّة', 'البرميلة', 'باجي', '11', '21']) {
+    assert.ok(gui.includes(tok), `Chkobba rules screen missing: ${tok}`);
   }
 });
 
