@@ -1382,9 +1382,19 @@ html body.ing #stk{background:transparent!important;border:0!important;box-shado
 /* إخفاء أي مساحة مجموعات فارغة حتى لا يظهر مربع فارغ على الطاولة */
 body.ing .mq:empty{display:none!important}
 
-/* نقل أزرار الدردشة والتفاعل الصغيرة إلى الزاوية العلوية اليسرى بدل منتصف اليسار */
+/* زر الرجوع و أزرار الدردشة والتفاعل في الزاوية العلوية اليسرى بدون أي تداخل ومع احترام safe-area */
+body.ing #hmt-back{
+  left:calc(env(safe-area-inset-left,0px) + 6px)!important;
+  top:calc(env(safe-area-inset-top,0px) + 6px)!important;
+  width:28px!important;height:28px!important;border-radius:9px!important;
+  border-width:1px!important;border-color:rgba(243,213,138,.5)!important;
+  background:rgba(12,8,5,.78)!important;box-shadow:0 2px 5px rgba(0,0,0,.42)!important;
+}
+body.ing #hmt-back svg{width:15px!important;height:15px!important}
 body.ing #lx-rx{
-  top:6px!important;left:6px!important;right:auto!important;bottom:auto!important;
+  top:calc(env(safe-area-inset-top,0px) + 6px)!important;
+  left:calc(env(safe-area-inset-left,0px) + 40px)!important;
+  right:auto!important;bottom:auto!important;
   z-index:24!important;gap:4px!important;flex-direction:row!important;
 }
 body.ing #lx-rx > button{
@@ -1394,7 +1404,10 @@ body.ing #lx-rx > button{
 }
 body.ing #lx-rx > button svg{width:15px!important;height:15px!important}
 body.ing #lx-rx.open .lx-rx-tray{
-  position:fixed!important;top:38px!important;left:6px!important;right:auto!important;z-index:40!important;
+  position:fixed!important;
+  top:calc(env(safe-area-inset-top,0px) + 38px)!important;
+  left:calc(env(safe-area-inset-left,0px) + 40px)!important;
+  right:auto!important;z-index:40!important;
 }
 
 /* خلفية الطاولة والكراسي والأرضية الحقيقية */
@@ -1411,8 +1424,8 @@ body.ing #lx-rx.open .lx-rx-tray{
 
 /* ===== كومة السحب أعلى يمين القماش الأسود داخل الإطار الخشبي (بعيدًا عن الشيشة والتطريز) ===== */
 .hmt-draw-dock{
-  position:absolute;top:clamp(48px,12.5vh,60px);right:clamp(128px,16vw,156px);bottom:auto;left:auto;
-  z-index:16;display:flex;align-items:center;gap:clamp(6px,1vw,10px);
+  position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:clamp(108px,14vw,152px);bottom:auto;left:auto;
+  z-index:16;display:flex;align-items:center;gap:clamp(5px,0.9vw,8px);
   direction:ltr;pointer-events:none;
 }
 .hmt-draw-num{
@@ -1522,32 +1535,38 @@ body.ing #lx-rx.open .lx-rx-tray{
 /* إخفاء شارة اللاعب المكررة أسفل اليسار */
 body.ing #tb .p-me{display:none!important}
 
-/* أزرار الزاوية العلوية اليسرى الصغيرة الشفافة (تُبقي الشيشة يمينًا واضحة تمامًا) */
+/* أزرار الزاوية العلوية اليسرى الصغيرة الشفافة (تُبقي الشيشة يمينًا واضحة تمامًا ولا تتداخل مع الرجوع/الشات) */
 body.ing #fb,body.ing #fsb{
   display:inline-flex!important;align-items:center;justify-content:center;gap:4px;
-  position:fixed!important;top:6px!important;height:28px!important;min-width:28px!important;
+  position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 6px)!important;height:28px!important;min-width:28px!important;
   padding:0 7px!important;border-radius:9px!important;z-index:24!important;
   background:rgba(12,8,5,.72)!important;border:1px solid rgba(243,213,138,.42)!important;
   color:#f6e6be!important;font:700 10.5px Rubik,sans-serif!important;
   cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.38)!important;
   transition:transform .12s ease;
 }
-body.ing #fb{left:70px!important;right:auto!important;width:auto!important}
+body.ing #fb{left:calc(env(safe-area-inset-left,0px) + 106px)!important;right:auto!important;width:auto!important}
 body.ing #fb svg{width:13px;height:13px}
-body.ing #fsb{left:132px!important;right:auto!important;width:28px!important;padding:0!important;font-size:14px!important}
+body.ing #fsb{left:calc(env(safe-area-inset-left,0px) + 168px)!important;right:auto!important;width:28px!important;padding:0!important;font-size:14px!important}
 body.ing #fsb svg{width:14px;height:14px}
 body.ing #vb{
-  position:fixed!important;top:40px!important;left:50%!important;right:auto!important;
+  position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 40px)!important;left:50%!important;right:auto!important;
   transform:translateX(-50%)!important;width:max-content!important;max-width:90vw!important;
   z-index:30!important;margin:0!important;
 }
 
 /* معلومات الهدف والمنعة في شريط علوي صغير شفاف بجانب أزرار أعلى اليسار */
 body.ing .inf{
-  top:6px!important;left:166px!important;right:auto!important;z-index:12!important;
+  top:calc(env(safe-area-inset-top,0px) + 6px)!important;left:calc(env(safe-area-inset-left,0px) + 202px)!important;right:auto!important;z-index:12!important;
   background:rgba(12,8,5,.68)!important;border:1px solid rgba(217,171,85,.34)!important;
   color:#ffe7a8!important;border-radius:9px!important;
-  padding:3px 8px!important;font:700 clamp(8.5px,2vh,11px) Rubik,sans-serif!important;
+  padding:3px 7px!important;font:700 clamp(8.5px,2vh,10.5px) Rubik,sans-serif!important;
+}
+@media (max-width:760px) and (orientation:landscape){
+  body.ing .inf{
+    top:calc(env(safe-area-inset-top,0px) + 39px)!important;
+    left:calc(env(safe-area-inset-left,0px) + 6px)!important;
+  }
 }
 /* شبكة اختيار شكل ظهر الورق داخل الإعدادات */
 .cb-grid{
@@ -1686,48 +1705,52 @@ body.ing #tb .pn2.rm-circ.on .rm-circ-av{
 }
 .rm-circ-fan i:first-child{margin-left:0}
 
-/* مناطق المجموعات النازلة (تداخل ~60% وميلان واقعي ثابت لكل ورقة ومجموعة) */
+/* مناطق التركيبات المهبوطة: كل لاعب قدامو، موجهة ليه، بدون قص ولا scroll، وبعثرة ثابتة */
 body.ing .mq{
-  z-index:5!important;padding:3px!important;display:flex!important;flex-wrap:wrap!important;
-  gap:8px 11px!important;align-content:center!important;justify-content:center!important;
+  z-index:5!important;padding:0!important;display:block!important;
+  overflow:visible!important;pointer-events:none!important;
+  align-content:flex-start!important;justify-content:center!important;
 }
 body.ing .mq .mg{
-  --u:clamp(5.8px,1.72vh,8.8px)!important;
-  flex:none!important;display:inline-flex!important;flex-wrap:nowrap!important;width:auto!important;
-  padding:2px 5px 2px 2px!important;border-radius:6px!important;
-  background:rgba(255,255,255,.04)!important;
-  border:1px solid rgba(243,213,138,.28)!important;
-  box-shadow:0 2px 6px rgba(0,0,0,.4)!important;
-  transform:rotate(var(--mr,0deg));
+  --u:clamp(3.6px,1.4vh,7.8px)!important;
+  position:absolute!important;pointer-events:auto!important;
+  display:inline-flex!important;flex-wrap:nowrap!important;width:auto!important;
+  padding:2px 4px 2px 2px!important;border-radius:6px!important;
+  background:rgba(255,255,255,.03)!important;
+  border:1px solid rgba(243,213,138,.26)!important;
+  box-shadow:0 2px 6px rgba(0,0,0,.38)!important;
+  transform-origin:center center!important;
+  transform:rotate(calc(var(--base-rot,0deg) + var(--mr,0deg)))!important;
   transition:transform 140ms ease,border-color 140ms ease,box-shadow 140ms ease;
 }
 body.ing .mq .mg .cd{
-  transform:translate(var(--cx,0px),var(--cy,0px)) rotate(var(--cr,0deg));
+  transform:translate(var(--cx,0px),var(--cy,0px)) rotate(var(--cr,0deg))!important;
   box-shadow:0 2px 5px rgba(0,0,0,.42)!important;
 }
 body.ing .mq .sm .cd+.cd{margin-left:-3em!important}
 body.ing .mq .mg.ok{
-  border-color:#7ef5b7!important;box-shadow:0 0 0 2px rgba(126,245,183,.45)!important;
+  border-color:#7ef5b7!important;box-shadow:0 0 0 2px rgba(126,245,183,.48)!important;
 }
 body.ing .mq .mg.drop-hi{
   border-color:#7ef5b7!important;
-  box-shadow:0 0 0 3px rgba(126,245,183,.6),0 6px 16px rgba(0,0,0,.5)!important;
-  transform:rotate(var(--mr,0deg)) scale(1.08)!important;
+  box-shadow:0 0 0 3px rgba(126,245,183,.62),0 6px 16px rgba(0,0,0,.52)!important;
+  transform:rotate(calc(var(--base-rot,0deg) + var(--mr,0deg))) scale(1.1)!important;
   z-index:20!important;
 }
-body.ing .mq-l{transform:rotate(6deg);transform-origin:left center}
-body.ing .mq-r{transform:rotate(-6deg);transform-origin:right center}
-body.ing .n4 .mq .mg{--u:clamp(5.4px,1.58vh,8px)!important}
-body.ing .n2 .mq-t{top:18vh!important;left:16vw!important;right:16vw!important;height:22vh!important}
-body.ing .n2 .mq-me{top:50vh!important;bottom:auto!important;left:17vw!important;right:17vw!important;height:15vh!important}
-body.ing .n3 .mq-l{top:18vh!important;left:14vw!important;width:28vw!important;height:33vh!important}
-body.ing .n3 .mq-r{top:18vh!important;right:14vw!important;width:28vw!important;height:33vh!important}
-body.ing .n3 .mq-me{top:50vh!important;bottom:auto!important;left:17vw!important;right:17vw!important;height:15vh!important}
-body.ing .n4 .mq-t{top:17vh!important;left:16vw!important;right:16vw!important;height:20vh!important}
-body.ing .n4 .mq-l{top:34vh!important;left:13vw!important;width:28vw!important;height:24vh!important}
-body.ing .n4 .mq-r{top:34vh!important;right:13vw!important;width:28vw!important;height:24vh!important}
-body.ing .n4 .mq-me{top:52vh!important;bottom:auto!important;left:17vw!important;right:17vw!important;height:14vh!important}
+/* 2 لاعبين: الفوق واللوطة بعرض كامل مريح */
+body.ing .n2 .mq-t{top:56px!important;bottom:auto!important;left:112px!important;right:164px!important;height:calc(25vh - 10px)!important}
+body.ing .n2 .mq-me{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 124px)!important;left:112px!important;right:164px!important;height:calc(22vh - 6px)!important}
+/* 3 لاعبين: اليمين واليسار ياخذو الارتفاع الكل مع فاصل 6px مضمون عن الوسط */
+body.ing .n3 .mq-l{top:56px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 124px)!important;left:96px!important;right:auto!important;width:calc(25% - 48px)!important;height:auto!important}
+body.ing .n3 .mq-r{top:64px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 124px)!important;right:96px!important;left:auto!important;width:calc(25% - 48px)!important;height:auto!important}
+body.ing .n3 .mq-me{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 124px)!important;left:calc(25% + 54px)!important;right:calc(25% + 54px)!important;height:calc(22vh - 4px)!important}
+/* 4 لاعبين: اليمين واليسار بالارتفاع الكل مع فاصل 6px مضمون عن الفوق واللوطة */
+body.ing .n4 .mq-t{top:56px!important;bottom:auto!important;left:calc(18% + 72px)!important;right:calc(18% + 72px)!important;height:clamp(64px,19vh,86px)!important}
+body.ing .n4 .mq-me{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 122px)!important;left:calc(18% + 72px)!important;right:calc(18% + 72px)!important;height:clamp(64px,18.5vh,84px)!important}
+body.ing .n4 .mq-l{top:56px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 122px)!important;left:92px!important;right:auto!important;width:calc(18% - 26px)!important;height:auto!important}
+body.ing .n4 .mq-r{top:64px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 122px)!important;right:92px!important;left:auto!important;width:calc(18% - 26px)!important;height:auto!important}
 /* كومة الرمي في الوسط: آخر 6 أوراق مبعثرة بوضوح والورقة العليا بارزة */
+body.ing .dk2{top:41%!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important}
 body.ing #dsc .dp{box-shadow:0 2px 6px rgba(0,0,0,.46)!important;transition:transform 140ms ease}
 body.ing #dsc .dp.top{box-shadow:0 4px 12px rgba(0,0,0,.58),0 0 0 1px rgba(243,213,138,.45)!important}
 
@@ -1809,14 +1832,14 @@ body.ing #hand .cd.dg{
     bottom:var(--hmt-st-b)!important;
     max-width:56vw!important;
   }
-  body.ing .dk2{top:44%!important}
-  body.ing #dsc{width:40px!important;height:56px!important}
-  body.ing #dsc .cd{font-size:7.6px!important}
+  body.ing .dk2{top:41%!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important}
+  body.ing #dsc{width:38px!important;height:52px!important}
+  body.ing #dsc .cd{font-size:7.2px!important}
   .rm-sheet{width:clamp(70px,8.8vw,84px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:6px}
   .rm-mini-av{width:13px;height:13px}
-  .hmt-draw-dock{top:48px;right:clamp(124px,15.5vw,152px);bottom:auto;gap:5px}
-  .hmt-deck-stack{width:38px;height:54px}
-  .hmt-draw-num{font-size:14px}
+  .hmt-draw-dock{top:calc(env(safe-area-inset-top,0px) + 6px);right:clamp(96px,14vw,138px);bottom:auto;gap:4px}
+  .hmt-deck-stack{width:34px;height:48px}
+  .hmt-draw-num{font-size:13px}
   body.ing .ab{bottom:var(--hmt-ab-b)!important;padding:2px 3px!important;gap:3px!important}
   body.ing .ab .bt{min-height:19px!important;padding:1px 5px!important;font-size:8.5px!important}
   body.ing #hand{left:clamp(96px,16vw,175px)!important;right:clamp(120px,28vw,285px)!important;bottom:var(--hmt-hand-b)!important;padding:10px 6px 8px!important}
@@ -1824,11 +1847,11 @@ body.ing #hand .cd.dg{
 
 /* تخطيط عمودي للهاتف: فصل مناطق المجموعات عن اليد والأزرار */
 @media (orientation:portrait){
-  body.ing .mq-t{top:14vh!important;left:6vw!important;right:6vw!important;height:18vh!important}
-  body.ing .mq-l{top:30vh!important;left:3vw!important;width:42vw!important;height:20vh!important;transform:rotate(4deg)}
-  body.ing .mq-r{top:30vh!important;right:3vw!important;width:42vw!important;height:20vh!important;transform:rotate(-4deg)}
-  body.ing .mq-me{top:auto!important;bottom:22vh!important;left:5vw!important;right:5vw!important;height:14vh!important}
-  body.ing .dk2{top:44%!important}
+  body.ing .mq-t{top:13vh!important;left:6vw!important;right:6vw!important;height:16vh!important}
+  body.ing .mq-l{top:29vh!important;bottom:29vh!important;left:2vw!important;width:30vw!important;height:auto!important}
+  body.ing .mq-r{top:29vh!important;bottom:29vh!important;right:2vw!important;width:30vw!important;height:auto!important}
+  body.ing .mq-me{top:auto!important;bottom:22vh!important;left:6vw!important;right:6vw!important;height:15vh!important}
+  body.ing .dk2{top:46%!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important}
 }
 
 /* أنيميشن التوزيع: زر التخطّي، إخفاء مؤقت للأوراق، وقلب الأوراق عند الهبوط */

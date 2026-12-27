@@ -1,6 +1,6 @@
 {
   "files": {
-    "/": 17,
+    "/": 18,
     "/manifest.json": 2,
     "/icon.png": 3,
     "/ace_of_spades.png": 1,
@@ -57,7 +57,7 @@
     "/king_of_clubs2.png": 1,
     "/red_joker.png": 1,
     "/black_joker.png": 1,
-    "/enhancements.css": 26,
+    "/enhancements.css": 27,
     "/enhancements.js": 23,
     "/games-ui.css": 11,
     "/games-ui.js": 16,
@@ -113,8 +113,8 @@
     "/chkobba-cards/spades-K.webp": 1
   },
   "sizes": {
-    "/": 176489,
-    "/enhancements.css": 125871,
+    "/": 179674,
+    "/enhancements.css": 128349,
     "/enhancements.js": 82021,
     "/games-ui.css": 25491,
     "/games-ui.js": 78060,
