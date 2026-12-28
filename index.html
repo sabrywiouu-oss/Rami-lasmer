@@ -979,6 +979,11 @@ body.ing #tb .mq-me{left:calc(50% - 165px)!important;top:178px!important;width:3
 body.ing #tb .mq-me .mg{flex-direction:row!important}
 body.ing #tb .mq-me .mg .cd+.cd{margin-top:0!important;margin-left:-3.25em!important}
 body.ing #tb .dk2{top:56%!important}
+body.ing #tb .mq-t{left:calc(50% - 160px)!important;top:70px!important;width:320px!important;height:96px!important}
+body.ing #tb .mq-me{left:calc(50% - 160px)!important;top:168px!important;width:320px!important;height:92px!important}
+body.ing #tb .mq-me .mg{flex-direction:column!important}
+body.ing #tb .mq-me .mg .cd+.cd{margin-left:0!important;margin-top:-5.3em!important}
+body.ing #tb .mq .mg,body.ing #tb .mq .mg .cd{transition:none!important}
 body.ing #tb .sideg .pn2{position:relative!important}
 body.ing #tb .sideg .rm-circ-core{position:relative!important;z-index:2!important}
 body.ing #tb .sideg .rm-circ-fan{position:absolute!important;left:50%!important;top:24px!important;right:auto!important;bottom:auto!important;width:0!important;height:0!important;margin:0!important;transform:none!important;display:block!important;z-index:1!important}
@@ -987,14 +992,16 @@ body.ing .ab{left:auto!important;right:6px!important;top:4px!important;bottom:au
 </style>
 <script>
 /* كل لاعب تراكيبو قدامو: مراوح متوازية على الجنب، أعمدة للفوقاني، ومتاعي يمين ويسار */
-function fitMq(){document.querySelectorAll('.mq').forEach(q=>{const gs=[...q.querySelectorAll('.mg')],W=q.clientWidth,H=q.clientHeight;if(!gs.length||!H)return;
-const side=q.matches('.mq-l,.mq-r'),me=q.matches('.mq-me'),a=35*Math.PI/180,c=Math.cos(a),n=Math.sin(a),gap=33;
-for(let u=9;u>=3;u-=.2){gs.forEach(g=>g.style.setProperty('--u',u.toFixed(1)+'px','important'));
-const d=gs.map(g=>({g,w:g.offsetWidth,h:g.offsetHeight}));let pos=[],ok=true;
-if(side){let x=0,y=0,cw=0;for(const m of d){const bw=m.w*c+m.h*n,bh=m.w*n+m.h*c;if(pos.length&&y+bh>H){x+=cw+3;y=0;cw=0}pos.push([m.g,x+(bw-m.w)/2,y+(bh-m.h)/2]);if(x+bw>W||bh>H)ok=false;cw=Math.max(cw,bw);y+=(m.h+1)/c}}
-else if(me){let L=W/2-gap,R=W/2+gap;d.forEach((m,k)=>{if(k%2){pos.push([m.g,R,0]);R+=m.w+5}else{L-=m.w;pos.push([m.g,L,0]);L-=5}if(m.h>H)ok=false});ok=ok&&L+5>=0&&R-5<=W}
-else{const h=Math.ceil(d.length/2),sum=a=>a.reduce((s,m)=>s+m.w+8,-8),A=d.slice(0,h),B=d.slice(h),mid=Math.max(0,Math.min(90,W-sum(d)-8)),t=sum(d)+(B.length?mid:0);let x=(W-t)/2;d.forEach((m,k)=>{if(k==h)x+=mid;pos.push([m.g,x,0]);x+=m.w+8;if(m.h>H)ok=false});ok=ok&&t<=W}
-if(ok||u<3.2){pos.forEach(([g,l,t])=>{g.style.left=l+'px';g.style.top=t+'px'});break}}})}
+function fitMq(){const zs=[...document.querySelectorAll('.mq')].map(q=>({q,W:q.clientWidth,H:q.clientHeight,gs:[...q.querySelectorAll('.mg')]})).filter(z=>z.gs.length&&z.H);
+/* قياسة وحدة لكل تركيبة، والباقي حساب */
+zs.forEach(z=>z.gs.forEach(g=>g.style.setProperty('--u','8px','important')));
+zs.forEach(z=>z.d=z.gs.map(g=>({g,w:g.offsetWidth/8,h:g.offsetHeight/8})));
+zs.forEach(({q,W,H,d})=>{const side=q.matches('.mq-l,.mq-r'),a=35*Math.PI/180,c=Math.cos(a),n=Math.sin(a);let pos,u;
+for(u=7.6;u>=3;u-=.2){let ok=true;pos=[];const m=d.map(o=>({g:o.g,w:o.w*u,h:o.h*u}));
+if(side){let x=0,y=0,cw=0;for(const o of m){const bw=o.w*c+o.h*n,bh=o.w*n+o.h*c;if(pos.length&&y+bh>H){x+=cw+3;y=0;cw=0}pos.push([o.g,x+(bw-o.w)/2,y+(bh-o.h)/2]);if(x+bw>W||bh>H)ok=false;cw=Math.max(cw,bw);y+=(o.h+1)/c}}
+else{const half=Math.ceil(m.length/2),mid=76,L=m.slice(0,half),R=m.slice(half);let x=W/2-mid/2;for(let k=L.length-1;k>=0;k--){x-=L[k].w;pos.push([L[k].g,x,0]);x-=6}if(x+6<0)ok=false;x=W/2+mid/2;R.forEach(o=>{pos.push([o.g,x,0]);x+=o.w+6});if(x-6>W||m.some(o=>o.h>H))ok=false}
+if(ok)break}
+u=Math.max(u,3);d.forEach(o=>o.g.style.setProperty('--u',u.toFixed(1)+'px','important'));pos.forEach(([g,l,t])=>{g.style.left=l+'px';g.style.top=t+'px'})})}
 addEventListener('resize',()=>requestAnimationFrame(fitMq));
 </script>
 </body></html>
