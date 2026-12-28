@@ -990,6 +990,9 @@ body.ing #tb .mq-t,body.ing #tb .mq-me{left:calc(50% - 150px)!important;width:30
 body.ing #tb .mq-l .mg,body.ing #tb .mq-r .mg{flex-direction:column!important}
 body.ing #tb .mq-l .mg .cd+.cd,body.ing #tb .mq-r .mg .cd+.cd{margin-left:0!important;margin-top:-5.3em!important}
 body.ing #st{top:auto!important;bottom:3px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;white-space:nowrap!important;pointer-events:none!important;z-index:60!important}
+/* وراق الجنب موجهين لمولاهم */
+body.ing #tb .mq-l{--fan:90deg!important}
+body.ing #tb .mq-r{--fan:-90deg!important}
 body.ing #tb .mq-l{left:134px!important;top:98px!important;width:124px!important;height:164px!important}
 body.ing #tb .mq-r{left:calc(100% - 258px)!important;top:98px!important;width:124px!important;height:164px!important}
 body.ing #tb .mq-t,body.ing #tb .mq-me{left:calc(50% - 142px)!important;width:284px!important}
@@ -1007,7 +1010,7 @@ zs.forEach(z=>z.gs.forEach(g=>g.style.setProperty('--u','8px','important')));
 zs.forEach(z=>z.d=z.gs.map(g=>({g,w:g.offsetWidth/8,h:g.offsetHeight/8})));
 zs.forEach(({q,W,H,d})=>{const side=q.matches('.mq-l,.mq-r');let pos,u;
 for(u=7.6;u>=3;u-=.2){let ok=true;pos=[];const m=d.map(o=>({g:o.g,w:o.w*u,h:o.h*u}));
-if(side){const right=q.matches('.mq-r');let x=0,y=0,rh=0;for(const o of m){if(x&&x+o.w>W){x=0;y+=rh+4;rh=0}pos.push([o.g,right?W-x-o.w:x,y]);if(o.w>W||y+o.h>H)ok=false;x+=o.w+3;rh=Math.max(rh,o.h)}}
+if(side){const right=q.matches('.mq-r');let x=0,y=0,cw=0;for(const o of m){const bw=o.h,bh=o.w;if(y&&y+bh>H){y=0;x+=cw+4;cw=0}const l=right?W-x-bw:x;pos.push([o.g,l+(bw-o.w)/2,y+(bh-o.h)/2]);y+=bh+4;cw=Math.max(cw,bw);if(x+bw>W||bh>H)ok=false}}
 else{const half=Math.ceil(m.length/2),mid=76,L=m.slice(0,half),R=m.slice(half);let x=W/2-mid/2;for(let k=L.length-1;k>=0;k--){x-=L[k].w;pos.push([L[k].g,x,0]);x-=6}if(x+6<0)ok=false;x=W/2+mid/2;R.forEach(o=>{pos.push([o.g,x,0]);x+=o.w+6});if(x-6>W||m.some(o=>o.h>H))ok=false}
 if(ok)break}
 u=Math.max(u,3);d.forEach(o=>o.g.style.setProperty('--u',u.toFixed(1)+'px','important'));pos.forEach(([g,l,t])=>{g.style.left=l+'px';g.style.top=t+'px'})})}
