@@ -633,7 +633,7 @@ if(n<=4&&R.every(c=>c.r==R[0].r)&&new Set(R.map(c=>c.s)).size==R.length)return v
 if(!R.every(c=>c.s==R[0].s))return 0;
 for(const hi of[0,1]){const rs=R.map(c=>c.r==1&&hi?14:c.r).sort((a,b)=>a-b);if(new Set(rs).size<rs.length)continue;
 const lo=rs[0],top=rs[rs.length-1],span=top-lo+1;if(span-rs.length>J)continue;const ex=n-span,up=Math.min(ex,14-top),st=lo-(ex-up);if(st<1)continue;
-let t=0;for(let r=st;r<st+n;r++)t+=val(r);return t}return 0}
+let t=0;for(let r=st;r<st+n;r++)t+=r==1?1:val(r);return t}return 0}
 function pos(cs){if(cs.every(c=>!c.r||c.r==cs.find(x=>x.r).r))return 0;
 for(const a of[cs,[...cs].reverse()])for(const hi of[0,1]){const v=c=>c.r==1&&hi?14:c.r,i=a.findIndex(c=>c.r),st=v(a[i])-i;
 if(st>=1&&st+a.length-1<=14&&a.every((c,k)=>!c.r||(c.s==a[i].s&&v(c)==st+k)))return{a,st}}return 0}
@@ -953,20 +953,6 @@ body.ing #tb .mq-t .mg .cd+.cd,body.ing #tb .mq-me .mg .cd+.cd{margin-top:-5.3em
 body.ing #tb .mq-l .mg,body.ing #tb .mq-r .mg{flex-direction:row!important}
 body.ing #tb .mq-l .mg .cd+.cd,body.ing #tb .mq-r .mg .cd+.cd{margin-left:-3.1em!important}
 body.ing #tb .mq .mg .cd{position:relative!important}
-body.ing #tb .mq .mg .cd:nth-child(1){z-index:19!important}
-body.ing #tb .mq .mg .cd:nth-child(2){z-index:18!important}
-body.ing #tb .mq .mg .cd:nth-child(3){z-index:17!important}
-body.ing #tb .mq .mg .cd:nth-child(4){z-index:16!important}
-body.ing #tb .mq .mg .cd:nth-child(5){z-index:15!important}
-body.ing #tb .mq .mg .cd:nth-child(6){z-index:14!important}
-body.ing #tb .mq .mg .cd:nth-child(7){z-index:13!important}
-body.ing #tb .mq .mg .cd:nth-child(8){z-index:12!important}
-body.ing #tb .mq .mg .cd:nth-child(9){z-index:11!important}
-body.ing #tb .mq .mg .cd:nth-child(10){z-index:10!important}
-body.ing #tb .mq .mg .cd:nth-child(11){z-index:9!important}
-body.ing #tb .mq .mg .cd:nth-child(12){z-index:8!important}
-body.ing #tb .mq .mg .cd:nth-child(13){z-index:7!important}
-body.ing #tb .mq .mg .cd:nth-child(14){z-index:6!important}
 body.ing #tb .mq-l{--fan:-35deg}body.ing #tb .mq-r{--fan:35deg}
 body.ing #tb .dk2{top:57%!important}
 body.ing #tb #stk-dock{top:auto!important;bottom:14px!important;right:12px!important;left:auto!important}
@@ -990,6 +976,9 @@ body.ing #tb .mq-t,body.ing #tb .mq-me{left:calc(50% - 150px)!important;width:30
 body.ing #tb .mq-l .mg,body.ing #tb .mq-r .mg{flex-direction:column!important}
 body.ing #tb .mq-l .mg .cd+.cd,body.ing #tb .mq-r .mg .cd+.cd{margin-left:0!important;margin-top:-5.3em!important}
 body.ing #st{top:auto!important;bottom:3px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;white-space:nowrap!important;pointer-events:none!important;z-index:60!important}
+/* تخفيف على التليفون */
+body.ing *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;will-change:auto!important}
+body.ing #tb .sideg .rm-circ-fan i{box-shadow:none!important}
 /* وراق الجنب موجهين لمولاهم */
 body.ing #tb .mq-l{--fan:90deg!important}
 body.ing #tb .mq-r{--fan:-90deg!important}
