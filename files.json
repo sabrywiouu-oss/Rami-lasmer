@@ -1,6 +1,6 @@
 {
   "files": {
-    "/": 39,
+    "/": 41,
     "/manifest.json": 2,
     "/icon.png": 3,
     "/ace_of_spades.png": 1,
@@ -113,7 +113,7 @@
     "/chkobba-cards/spades-K.webp": 1
   },
   "sizes": {
-    "/": 172341,
+    "/": 173337,
     "/enhancements.css": 124033,
     "/enhancements.js": 79531,
     "/games-ui.css": 25491,
