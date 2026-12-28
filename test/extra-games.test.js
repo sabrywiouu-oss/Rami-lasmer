@@ -515,7 +515,7 @@ test('games-ui.css and enhancements.css use table-new.webp with old decor remove
   assert.equal(srv.includes('table_scene'), false, 'server.js must not reference missing table_scene.jpg');
   assert.equal(html.includes('table_scene'), false, 'index.html must not reference missing table_scene.jpg');
   assert.equal(gui.includes('table_scene'), false, 'games-ui.js must not reference missing table_scene.jpg');
-  assert.ok(/\.hmt-draw-dock\{[\s\S]{0,160}top:/.test(enh) && /\.hmt-draw-dock\{[\s\S]{0,160}right:/.test(enh), 'draw dock must sit top-right');
+  assert.ok(/\.hmt-draw-dock\{[\s\S]{0,160}bottom:/.test(enh) && /\.hmt-draw-dock\{[\s\S]{0,160}right:/.test(enh), 'draw dock must sit bottom-right');
   assert.ok(/body\.ing #fb\{[\s\S]{0,80}left:/.test(enh), '#fb must sit top-left');
   assert.ok(/body\.ing #fsb\{[\s\S]{0,80}left:/.test(enh), '#fsb must sit top-left');
   assert.ok(/\.hmt-table-bg\{[\s\S]{0,220}pointer-events:none/.test(enh), '.hmt-table-bg must have pointer-events:none');
@@ -536,13 +536,14 @@ test('games-ui.css and enhancements.css use table-new.webp with old decor remove
   assert.ok(enh.includes('transition:transform 150ms') && css.includes('transition:transform 150ms'), 'hand transitions must animate transform only (150ms)');
   assert.equal(/transition\s*:[^;]*margin-left/.test(enh), false, 'enhancements.css must not transition margin-left');
   assert.equal(/transition\s*:[^;]*margin-left/.test(css), false, 'games-ui.css must not transition margin-left');
-  assert.ok(enh.includes('margin-left:-2.65em!important'), 'melds must expose >=47% of each card width');
+  assert.ok(html.includes('margin-top:-5.3em!important'), 'column melds must use -5.3em vertical overlap');
+  assert.ok(html.includes('margin-left:-3.1em!important'), 'side fan melds must use -3.1em horizontal overlap');
   assert.ok(enh.includes('body.ing #rl-snow-cv,body.ing #rl-xmas-fx{display:none!important}'), 'snow and xmas fx must be completely stopped/hidden in gameplay');
   assert.equal(/\.rm-sheet\{[^}]*drop-shadow/.test(enh), false, '.rm-sheet must not use expensive drop-shadow');
   assert.equal(/\.xg-sheet\{[^}]*drop-shadow/.test(css), false, '.xg-sheet must not use expensive drop-shadow');
   assert.equal(/\.xg-top\{[^}]*backdrop-filter/.test(css), false, '.xg-top must not use backdrop-filter');
   assert.equal(/\.xg-ibtn\{[^}]*backdrop-filter/.test(css), false, '.xg-ibtn must not use backdrop-filter');
-  assert.ok(html.includes('visMin=0.60'), 'Rummy hand fit() must enforce >=60% visible card width');
+  assert.ok(html.includes('visMin=0.60'), 'Rummy hand fit() must enforce 60% visible card width');
   assert.ok(html.includes('function patchMelds('), 'index.html must define keyed patchMelds()');
   assert.ok(html.includes('dragRaf=requestAnimationFrame('), 'pointer drag must move inside requestAnimationFrame');
   assert.ok(html.includes('translate3d('), 'pointer drag must use translate3d transform only');
@@ -637,7 +638,7 @@ test('real canvas snow physics tracks scrolled cards via WeakMap and capture scr
   // Physics engine constraints, scroll tracking, and targets
   for (const tok of [
     'function initSnowFX()',
-    'const MAX_FLAKES=80',
+    'const MAX_FLAKES=35',
     'const MAX_H=12',
     'new Float32Array(cols)',
     'new WeakMap()',
@@ -661,6 +662,6 @@ test('real canvas snow physics tracks scrolled cards via WeakMap and capture scr
   assert.ok(appJs.includes('window.RL_SNOW'), 'Settings snow toggle must call window.RL_SNOW');
 
   // Cache-busting query versions preserved
-  assert.ok(html.includes('/enhancements.css?v=25'), 'index.html must load enhancements.css?v=25');
-  assert.ok(html.includes('/enhancements.js?v=21'), 'index.html must load enhancements.js?v=21');
+  assert.ok(html.includes('/enhancements.css?v=30'), 'index.html must load enhancements.css?v=30');
+  assert.ok(html.includes('/enhancements.js?v=30'), 'index.html must load enhancements.js?v=30');
 });

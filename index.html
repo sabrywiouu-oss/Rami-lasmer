@@ -676,7 +676,8 @@ window.HMT_FLY_DRAW=function(fromEl,toEl,src){
     const fc=document.createElement('div');
     fc.className='hmt-fly-card';
     const cbUrl=src||window.HMT_CARD_BACK_URL();
-    fc.style.cssText=`left:${a.left}px;top:${a.top}px;width:${Math.max(36,a.width)}px;height:${Math.max(52,a.height)}px;background-image:url("${cbUrl}")`;
+    const bg=(cbUrl&&cbUrl!==window.HMT_DECK_BACK_URI)?`url("${cbUrl}"),url("${window.HMT_DECK_BACK_URI}")`:`url("${window.HMT_DECK_BACK_URI}")`;
+    fc.style.cssText=`left:${a.left}px;top:${a.top}px;width:${Math.max(36,a.width)}px;height:${Math.max(52,a.height)}px;background-image:${bg}`;
     document.body.appendChild(fc);
     const dx=(b.left+b.width*0.5)-(a.left+a.width*0.5);
     const dy=(b.top+b.height*0.5)-(a.top+a.height*0.5);
@@ -699,8 +700,39 @@ window.HMT_FLY_DEAL=function(){
     });
   }catch(_){}
 };
-window.HMT_PRELOAD=()=>{if(window.__HMT_PL)return;window.__HMT_PL=1;const urls=['/table-new.webp','/paper.png',...window.HMT_CHARS.map(c=>c.src),window.HMT_DECK_BACK_URI,window.HMT_CARD_BACK_URL(),'/uno_back.jpg','/red_joker.png','/black_joker.png'];SN.forEach(su=>{for(let r=1;r<=13;r++)urls.push('/'+(CN[r]||r)+'_of_'+su+(r>10?'2':'')+'.png')});urls.forEach(u=>{if(!u)return;const im=new Image();im.decoding='async';im.src=u})};
-setTimeout(()=>{try{window.HMT_PRELOAD()}catch(_){}},600);
+const _hmtPreloaded=new Set();
+const _hmtLoadImg=(u,hi)=>{if(typeof Image==='undefined'||!u||_hmtPreloaded.has(u))return;const im=new Image();im.decoding='async';if(hi)im.fetchPriority='high';im.src=u;_hmtPreloaded.add(u)};
+const _hmtCardUrl=c=>'/'+(c.r?(CN[c.r]||c.r)+'_of_'+SN[c.s]+(c.r>10?'2':''):(c.s?'red_joker':'black_joker'))+'.png';
+window.HMT_PRELOAD=()=>{
+  if(typeof Image==='undefined')return;
+  const cbUrl=window.HMT_CARD_BACK_URL();
+  if(cbUrl&&cbUrl!==window.HMT_DECK_BACK_URI)_hmtLoadImg(cbUrl,1);
+  _hmtLoadImg('/table-new.webp',1);
+  _hmtLoadImg(window.HMT_DECK_BACK_URI,1);
+  _hmtLoadImg('/paper.png',0);
+  _hmtLoadImg('/uno_back.jpg',0);
+  window.__HMT_PL=1;
+};
+let _hmtFaceTimer=0,_hmtFaceQ=[];
+window.HMT_PRELOAD_FACES=(urgentCards)=>{
+  if(typeof Image==='undefined')return;
+  const cbUrl=window.HMT_CARD_BACK_URL();
+  if(cbUrl&&cbUrl!==window.HMT_DECK_BACK_URI)_hmtLoadImg(cbUrl,1);
+  if(Array.isArray(urgentCards))urgentCards.forEach(c=>{if(c)_hmtLoadImg(_hmtCardUrl(c),1)});
+  if(window.__HMT_FACE_PL)return;
+  window.__HMT_FACE_PL=1;
+  const all=[...window.HMT_CHARS.map(c=>c.src),'/red_joker.png','/black_joker.png'];
+  SN.forEach(su=>{for(let r=1;r<=13;r++)all.push('/'+(CN[r]||r)+'_of_'+su+(r>10?'2':'')+'.png')});
+  _hmtFaceQ=all.filter(u=>u&&!_hmtPreloaded.has(u));
+  const pump=()=>{
+    _hmtFaceTimer=0;
+    const batch=_hmtFaceQ.splice(0,4);
+    batch.forEach(u=>_hmtLoadImg(u,0));
+    if(_hmtFaceQ.length)_hmtFaceTimer=setTimeout(pump,180);
+  };
+  pump();
+};
+if(typeof Image!=='undefined')setTimeout(()=>{try{window.HMT_PRELOAD()}catch(_){}},300);
 let MY=0,HOST=1,ONL=0;const me=()=>G.P[MY],req=()=>S.mane;
 let TQ=null,LTN=-1,HB=0;function toast(t,all){if(TQ)TQ.push({t,all});const e=$('#ts');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',2600)}
 function modal(h){if(G&&!h)G.mod='';$('#mo').innerHTML=h?`<div class="md"><div class="mc">${h}</div></div>`:''}
@@ -773,7 +805,7 @@ function deal(q){endV();const n=G.P.length;G.tn=0;G.tkM=0;G.stock=mk();G.disc=[]
 G.dealer=(G.dealer+1)%n;G.turn=G.dealer;G.phase='play';G.P.forEach(p=>{p.hand=[];p.melded=0;p.pend=[];p.ord=0});
 // توزيع بالدور: صاحب الدور 3 أوراق والباقي ورقتين ورقتين، ثم ورقتين لكل واحد حتى 14 (وصاحب الدور 15)
 for(let r=0;r<7;r++)for(let k=0;k<n;k++)G.P[(G.turn+k)%n].hand.push(...G.stock.splice(0,r==0&&k==0?3:2));
-modal('');render();setTimeout(()=>{if(window.HMT_FLY_DEAL)window.HMT_FLY_DEAL()},90)}
+modal('');if(window.HMT_PRELOAD_FACES)window.HMT_PRELOAD_FACES((G.P[MY]?G.P[MY].hand:[]).concat(G.disc.slice(-5)));render();setTimeout(()=>{if(window.HMT_FLY_DEAL)window.HMT_FLY_DEAL()},90)}
 
 let BM=0,LT={};
 function combos(h,jk){const C=[],R=h.filter(c=>c.r);
@@ -804,6 +836,7 @@ function patchMelds(ze,items){const keep=new Set(items.map(x=>x.key));const exis
 function patchHand(hd,ids,M,selSet){const keep=new Set(ids.map(String));const existing=new Map();[...hd.querySelectorAll('.cd')].forEach(el=>{const id=el.dataset.i;if(!keep.has(id))el.remove();else existing.set(id,el)});let prev=null;ids.forEach((id,idx)=>{const k=String(id),sel=selSet.has(id);let el=existing.get(k);if(!el){const tmp=document.createElement('div');tmp.innerHTML=card(M.get(id),sel);el=tmp.firstElementChild;el.classList.remove('an');existing.set(k,el)}else{const hasS=el.classList.contains('s');if(hasS!==sel)el.classList.toggle('s',sel)}const zi=String(idx+1);if(el.style.zIndex!==zi)el.style.zIndex=zi;if(prev){if(prev.nextElementSibling!==el)prev.insertAdjacentElement('afterend',el)}else if(hd.firstElementChild!==el){hd.insertBefore(el,hd.firstElementChild)}prev=el})}
 function render(){if(!G)return;if(D&&D.on){RQ=1;return}RQ=0;
 const p=me(),X=T[S.table],n=G.P.length,pos=n==2?['','t']:n==3?['','r','l']:['','r','t','l'],W=i=>pos[(i-MY+n)%n]||'me';
+if(!window.__HMT_FACE_PL&&window.HMT_PRELOAD_FACES)window.HMT_PRELOAD_FACES(p.hand.concat(G.disc.slice(-5)));
 const tb=$('#tb');tb.style.cssText=`background:${X[1]};border-color:${X[2]}`;document.body.dataset.th=X[4]||'';tb.dataset.th=X[4]||'';
 const pnl=(q,i)=>{const s=avSrc(i),w=W(i),cnt=q.hand.length,rg=window.HMT_CHAR_RING(q.name);if(w=='me')return '';const fn=Math.min(w=='t'?7:14,cnt),fan=fn?`<div class="rm-circ-fan" aria-hidden="true">${Array.from({length:fn},(_,k)=>{const md=(fn-1)/2,rt=((k-md)*8).toFixed(1),dy=(Math.abs(k-md)*1.4).toFixed(1);const sd=w=='l'?90:-90;return w=='t'?`<i style="transform:translateY(${dy}px) rotate(${rt}deg)"></i>`:`<i style="transform:rotate(${(sd+(k-md)*11).toFixed(1)}deg) translateY(-12px)"></i>`}).join('')}</div>`:'';return `<div class="pn2 rm-circ p-${w}${G.turn==i?' on':''}" data-p="${i}" style="--bot-ring:${rg}"><div class="rm-circ-core"><span class="rm-circ-av" data-s="${s.length}:${q.name}" style="--bot-ring:${rg}">${s?`<img src="${s}" alt="${q.name}">`:q.name[0]}</span><span class="rm-circ-cnt" aria-label="${cnt}">${cnt}</span><div class="rm-circ-meta"><b class="rm-circ-nm">${q.name}</b><small class="rm-circ-sc">${q.score}${q.melded?' '+RLI('check',10):''}</small></div></div>${fan}</div>`};
 const sheetH=`<img class="hmt-paper-bg" src="/paper.png" alt="" aria-hidden="true" draggable="false"><div class="rm-sheet-in"><div class="rm-sheet-h"><span>النقاط</span><span>/${S.target}</span></div>${G.P.map((q,i)=>{const as=avSrc(i),rg=window.HMT_CHAR_RING(q.name);return `<div class="rm-sheet-r${i==MY?' me':''}"><span class="rm-sheet-p">${as?`<img class="rm-mini-av" src="${as}" alt="" style="--bot-ring:${rg}">`:''}<i>${q.name}</i></span><b>${q.score}</b></div>`}).join('')}</div>`;

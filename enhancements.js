@@ -631,9 +631,10 @@ function addXmasFX(){
 function initSnowFX(){
   if(document.getElementById('rl-snow-cv'))return;
   const STORE_K='snow';
-  const MAX_FLAKES=80;
+  const MAX_FLAKES=35;
   const MAX_H=12;
   const BIN_W=4;
+  const FRAME_MS=1000/30;
   const prefersReduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
   const readEnabled=()=>{try{const v=localStorage.getItem(STORE_K);if(v==='0')return false;if(v==='1')return true}catch(_){}return!prefersReduced()};
   let enabled=readEnabled();
@@ -643,18 +644,24 @@ function initSnowFX(){
   document.body.appendChild(cv);
   const ctx=cv.getContext('2d');
   if(!ctx)return;
-  let vw=0,vh=0,dpr=1,raf=0,lastTs=0,mode='';
+  let vw=0,vh=0,dpr=1,raf=0,scrollRaf=0,lastTs=0,lastFrameTs=0,mode='';
   const flakes=[];
   let banks=new WeakMap();
-  let activeSurfaces=[];
+  let cachedScene={mode:'',items:[],clipEl:null};
+  let cachedSurfaces=[];
+  let cachedByKey=new Map();
+  let sceneDirty=true;
+  let rectsDirty=true;
   let activeKey='';
   const resize=()=>{
     vw=Math.max(1,window.innerWidth||document.documentElement.clientWidth||360);
     vh=Math.max(1,window.innerHeight||document.documentElement.clientHeight||640);
-    dpr=Math.min(window.devicePixelRatio||1,2);
-    cv.width=Math.round(vw*dpr);
-    cv.height=Math.round(vh*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
+    dpr=1;
+    cv.width=vw;
+    cv.height=vh;
+    ctx.setTransform(1,0,0,1,0,0);
+    sceneDirty=true;
+    rectsDirty=true;
     renderNow();
   };
   const hash01=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -685,12 +692,6 @@ function initSnowFX(){
     if(prev&&Math.abs(prev.w-w)<14)return prev;
     return makeBank(el,key,w);
   };
-  const isVis=el=>{
-    if(!el||!el.isConnected)return false;
-    const r=el.getBoundingClientRect();
-    if(r.width<24||r.height<14)return false;
-    return r.bottom>0&&r.top<vh&&r.right>0&&r.left<vw;
-  };
   const isRoomModal=(root)=>{
     if(!root)return false;
     if(root.querySelector('.setup-sec,.xg-sec,.room-code,.xg-code-big,#lx-code,#xg-jcode'))return true;
@@ -699,46 +700,44 @@ function initSnowFX(){
     return/إنشاء غرفة|ادخل بالكود|ادخل لغرفة|العب ضد بوت|ضد البوت|الغرفة|طاولة عامّة/.test(txt);
   };
   const detectScene=()=>{
-    if(!enabled||document.hidden)return{mode:'',items:[]};
+    if(!enabled||document.hidden)return{mode:'',items:[],clipEl:null};
     // Chkobba/UNO setup or join-code modal
     const xgSub=document.querySelector('.xg-sub-ov .xg-box');
     if(xgSub&&isRoomModal(xgSub)){
-      const clip=xgSub.getBoundingClientRect();
-      const out=[{el:xgSub,key:'xgbox',clip:null,pad:4,rTop:16}];
+      const out=[{el:xgSub,key:'xgbox',useClip:false,pad:4,rTop:16}];
       xgSub.querySelectorAll('.xg-sec,.xg-code-big,input:not([type=range]):not([type=checkbox]):not([type=file])').forEach((el,i)=>{
-        out.push({el,key:'xg:'+i,clip,pad:2,rTop:10});
+        out.push({el,key:'xg:'+i,useClip:true,pad:2,rTop:10});
       });
-      return{mode:'xg',items:out};
+      return{mode:'xg',items:out,clipEl:xgSub};
     }
     // Active gameplay (no snow on game table)
-    if(document.body.classList.contains('ing')||document.querySelector('.xg-ov'))return{mode:'',items:[]};
+    if(document.body.classList.contains('ing')||document.querySelector('.xg-ov'))return{mode:'',items:[],clipEl:null};
     // Settings / Profile / Shop overlays over home
-    if(document.querySelector('.ov:not(.rl-auth-ov)'))return{mode:'',items:[]};
+    if(document.querySelector('.ov:not(.rl-auth-ov)'))return{mode:'',items:[],clipEl:null};
     // Rummy #mo modal
     const moMc=document.querySelector('#mo .mc');
     if(moMc){
-      if(!isRoomModal(moMc))return{mode:'',items:[]};
-      const clip=moMc.getBoundingClientRect();
-      const out=[{el:moMc,key:'rmbox',clip:null,pad:4,rTop:16}];
+      if(!isRoomModal(moMc))return{mode:'',items:[],clipEl:null};
+      const out=[{el:moMc,key:'rmbox',useClip:false,pad:4,rTop:16}];
       moMc.querySelectorAll('.setup-sec,.room-code,input:not([type=range]):not([type=checkbox]):not([type=file])').forEach((el,i)=>{
-        out.push({el,key:'rm:'+i,clip,pad:2,rTop:10});
+        out.push({el,key:'rm:'+i,useClip:true,pad:2,rTop:10});
       });
-      return{mode:'rm',items:out};
+      return{mode:'rm',items:out,clipEl:moMc};
     }
     // Home screen
     const home=document.getElementById('home');
     if(home&&home.style.display!=='none'){
-      const homeClip=home.getBoundingClientRect();
+      const homeClip=home;
       const out=[];
       home.querySelectorAll('.card:not(.red)').forEach((el,i)=>{
-        out.push({el,key:'hc:'+i,clip:homeClip,pad:Math.min(8,Math.max(3,el.offsetWidth*0.025)),rTop:10});
+        out.push({el,key:'hc:'+i,useClip:true,pad:Math.min(8,Math.max(3,el.offsetWidth*0.025)),rTop:10});
       });
       home.querySelectorAll('input:not([type=range]):not([type=checkbox]):not([type=file])').forEach((el,i)=>{
-        out.push({el,key:'hi:'+i,clip:homeClip,pad:Math.min(6,Math.max(2,el.offsetWidth*0.02)),rTop:8});
+        out.push({el,key:'hi:'+i,useClip:true,pad:Math.min(6,Math.max(2,el.offsetWidth*0.02)),rTop:8});
       });
-      return{mode:'home',items:out};
+      return{mode:'home',items:out,clipEl:homeClip};
     }
-    return{mode:'',items:[]};
+    return{mode:'',items:[],clipEl:null};
   };
   const deposit=(bank,u,amt)=>{
     const cols=bank.cols,h=bank.h,cap=bank.cap;
@@ -781,7 +780,7 @@ function initSnowFX(){
     return surfaces[surfaces.length-1].key;
   };
   const spawnFlake=(randomY,surfaces)=>{
-    const s=surfaces&&surfaces.length?surfaces:activeSurfaces;
+    const s=surfaces&&surfaces.length?surfaces:cachedSurfaces;
     const tKey=pickTarget(s);
     const tSurf=tKey?s.find(x=>x.key===tKey):null;
     const r=1.15+Math.random()*2.05;
@@ -846,9 +845,6 @@ function initSnowFX(){
     grad.addColorStop(0,'rgba(255,255,255,0.97)');
     grad.addColorStop(0.62,'rgba(235,244,250,0.94)');
     grad.addColorStop(1,'rgba(205,222,235,0.88)');
-    ctx.shadowColor='rgba(0,0,0,0.22)';
-    ctx.shadowBlur=3;
-    ctx.shadowOffsetY=1.5;
     ctx.fillStyle=grad;
     ctx.fill();
     ctx.restore();
@@ -856,11 +852,13 @@ function initSnowFX(){
   const collectSurfaces=(sc)=>{
     const surfaces=[];
     const byKey=new Map();
+    const sharedClip=sc.clipEl&&sc.clipEl.isConnected?sc.clipEl.getBoundingClientRect():null;
     for(let i=0;i<sc.items.length;i++){
       const it=sc.items[i];
-      if(!isVis(it.el))continue;
+      if(!it.el||!it.el.isConnected)continue;
       const r=it.el.getBoundingClientRect();
-      const clipRect=it.clip?it.clip:null;
+      if(r.width<24||r.height<14||r.bottom<=0||r.top>=vh||r.right<=0||r.left>=vw)continue;
+      const clipRect=it.useClip?sharedClip:null;
       if(clipRect&&(r.top<clipRect.top+1||r.top>clipRect.bottom-1||r.right<clipRect.left||r.left>clipRect.right))continue;
       const pad=Math.min(8,Math.max(2,it.pad||r.width*0.025));
       const sf={el:it.el,key:it.key,r,bank:getBank(it.el,it.key,r.width),clip:clipRect,pad};
@@ -869,15 +867,32 @@ function initSnowFX(){
     }
     return{surfaces,byKey};
   };
+  const syncCache=()=>{
+    if(sceneDirty){
+      cachedScene=detectScene();
+      sceneDirty=false;
+      rectsDirty=true;
+    }
+    if(!cachedScene.mode){
+      cachedSurfaces=[];
+      cachedByKey.clear();
+      rectsDirty=false;
+      return false;
+    }
+    if(rectsDirty){
+      const res=collectSurfaces(cachedScene);
+      cachedSurfaces=res.surfaces;
+      cachedByKey=res.byKey;
+      rectsDirty=false;
+    }
+    return true;
+  };
   const renderNow=()=>{
     if(!enabled||document.hidden){ctx.clearRect(0,0,vw,vh);return}
-    const sc=detectScene();
-    if(!sc.mode){ctx.clearRect(0,0,vw,vh);cv.style.display='none';activeSurfaces=[];mode='';return}
+    if(!syncCache()){ctx.clearRect(0,0,vw,vh);cv.style.display='none';mode='';return}
     cv.style.display='block';
-    const {surfaces}=collectSurfaces(sc);
-    activeSurfaces=surfaces;
     ctx.clearRect(0,0,vw,vh);
-    for(let i=0;i<surfaces.length;i++)drawBank(surfaces[i]);
+    for(let i=0;i<cachedSurfaces.length;i++)drawBank(cachedSurfaces[i]);
     for(let i=0;i<flakes.length;i++){
       const f=flakes[i];
       const swayX=f.x+Math.sin(f.age*f.freq+f.phase)*f.amp;
@@ -891,29 +906,33 @@ function initSnowFX(){
   };
   const step=(ts)=>{
     raf=0;
-    if(!enabled||document.hidden){ctx.clearRect(0,0,vw,vh);return}
-    const dt=lastTs?Math.min(0.05,Math.max(0.004,(ts-lastTs)/1000)):0.016;
+    if(!enabled||document.hidden||inGame()){stopSnow();return}
+    if(lastFrameTs&&(ts-lastFrameTs)<FRAME_MS-1){
+      raf=requestAnimationFrame(step);
+      return;
+    }
+    lastFrameTs=ts;
+    const dt=lastTs?Math.min(0.06,Math.max(0.016,(ts-lastTs)/1000)):(FRAME_MS/1000);
     lastTs=ts;
-    const sc=detectScene();
-    if(!sc.mode){
-      ctx.clearRect(0,0,vw,vh);
-      cv.style.display='none';
-      activeSurfaces=[];
-      mode='';
+    if(sceneDirty||rectsDirty){
+      if(!syncCache()){
+        stopSnow();
+        return;
+      }
+      const nextKey=cachedScene.mode+':'+cachedScene.items.length;
+      if(cachedScene.mode!==mode){
+        mode=cachedScene.mode;
+        activeKey=nextKey;
+        flakes.length=0;
+      }else if(nextKey!==activeKey){
+        activeKey=nextKey;
+      }
+    }else if(!cachedScene.mode){
+      stopSnow();
       return;
     }
     cv.style.display='block';
-    const nextKey=sc.mode+':'+sc.items.length;
-    if(sc.mode!==mode){
-      mode=sc.mode;
-      activeKey=nextKey;
-      flakes.length=0;
-    }else if(nextKey!==activeKey){
-      activeKey=nextKey;
-    }
-    // Live bounding rects guarantee snow moves 1:1 with cards on scroll
-    const {surfaces,byKey}=collectSurfaces(sc);
-    activeSurfaces=surfaces;
+    const surfaces=cachedSurfaces,byKey=cachedByKey;
     ensureFlakes(surfaces);
     ctx.clearRect(0,0,vw,vh);
     // Draw accumulated snow banks on cards
@@ -958,23 +977,59 @@ function initSnowFX(){
     raf=requestAnimationFrame(step);
   };
   const inGame=()=>document.body.classList.contains('ing')||!!document.querySelector('.xg-ov');
-  const stopSnow=()=>{if(raf){cancelAnimationFrame(raf);raf=0}if(cv.style.display!=='none'){ctx.clearRect(0,0,vw,vh);cv.style.display='none'}activeSurfaces=[];mode=''};
-  const onScroll=()=>{if(!enabled||document.hidden||inGame())return;renderNow()};
+  const stopSnow=()=>{
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0}
+    if(cv.style.display!=='none'){ctx.clearRect(0,0,vw,vh);cv.style.display='none'}
+    cachedScene={mode:'',items:[],clipEl:null};
+    cachedSurfaces=[];
+    cachedByKey.clear();
+    sceneDirty=true;
+    rectsDirty=true;
+    mode='';
+  };
+  const onScroll=()=>{
+    if(!enabled||document.hidden||inGame())return;
+    rectsDirty=true;
+    if(!scrollRaf){
+      scrollRaf=requestAnimationFrame(()=>{
+        scrollRaf=0;
+        if(!enabled||document.hidden||inGame())return;
+        renderNow();
+      });
+    }
+  };
   const kick=()=>{
     if(!enabled||document.hidden||inGame()){stopSnow();return}
-    const sc=detectScene();
-    if(!sc.mode){stopSnow();return}
+    sceneDirty=true;
+    rectsDirty=true;
+    if(!syncCache()){stopSnow();return}
+    const nextKey=cachedScene.mode+':'+cachedScene.items.length;
+    if(cachedScene.mode!==mode){
+      mode=cachedScene.mode;
+      activeKey=nextKey;
+      flakes.length=0;
+    }else if(nextKey!==activeKey){
+      activeKey=nextKey;
+    }
     cv.style.display='block';
-    if(!raf){lastTs=0;raf=requestAnimationFrame(step)}
+    if(!raf){lastTs=0;lastFrameTs=0;raf=requestAnimationFrame(step)}
   };
   let lastInGame=inGame();
-  const kickIfChanged=()=>{const ig=inGame();if(ig&&lastInGame){stopSnow();return}lastInGame=ig;kick()};
+  const kickIfChanged=()=>{
+    const ig=inGame();
+    if(ig&&lastInGame){stopSnow();return}
+    lastInGame=ig;
+    sceneDirty=true;
+    rectsDirty=true;
+    kick();
+  };
   const onResize=()=>{if(inGame()){stopSnow();return}resize()};
   resize();
   window.addEventListener('resize',onResize,{passive:true});
   window.addEventListener('scroll',onScroll,{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=0}}
+    if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=0}if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0}}
     else kick();
   });
   new MutationObserver(()=>kickIfChanged()).observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -991,14 +1046,12 @@ function initSnowFX(){
       enabled=!!on;
       try{localStorage.setItem(STORE_K,enabled?'1':'0')}catch(_){}
       if(!enabled){
-        if(raf){cancelAnimationFrame(raf);raf=0}
-        ctx.clearRect(0,0,vw,vh);
-        cv.style.display='none';
+        stopSnow();
       }else{
         kick();
       }
     },
-    reset:()=>{banks=new WeakMap();flakes.length=0;ctx.clearRect(0,0,vw,vh)}
+    reset:()=>{banks=new WeakMap();flakes.length=0;sceneDirty=true;rectsDirty=true;ctx.clearRect(0,0,vw,vh)}
   };
   kick();
 }
